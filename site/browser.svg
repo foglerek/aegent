@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" fill="none">
+  <defs>
+    <radialGradient id="fade">
+      <stop stop-color="white"/>
+      <stop offset=".72" stop-color="white" stop-opacity=".78"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="edge"><rect width="480" height="360" fill="url(#fade)"/></mask>
+    <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.15" fill="#aa91ee"/>
+    </pattern>
+    <linearGradient id="paper" x2=".3" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#f7f5ff"/>
+    </linearGradient>
+    <linearGradient id="back" x2="1" y2=".6">
+      <stop stop-color="#eee8ff"/><stop offset="1" stop-color="#c5a9ff"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-40%" width="170%" height="200%">
+      <feDropShadow dx="0" dy="12" stdDeviation="15" flood-color="#6336b0" flood-opacity=".16"/>
+    </filter>
+    <path id="spark" d="M0-13Q1-1 11 0Q1 1 0 13Q-1 1-11 0Q-1-1 0-13"/>
+  </defs>
+  <g mask="url(#edge)">
+    <rect width="480" height="360" fill="#efe8ff"/>
+    <rect width="480" height="360" fill="url(#dots)"/>
+  </g>
+  <g transform="rotate(-7 225 170)" stroke-width="1.5">
+    <rect x="70" y="89" width="296" height="205" rx="18" fill="url(#back)" stroke="#b599fb"/>
+    <rect x="83" y="74" width="296" height="205" rx="18" fill="#eee8ff" stroke="#b599fb"/>
+    <rect x="96" y="59" width="296" height="205" rx="18" fill="url(#paper)" stroke="#a482ed" filter="url(#shadow)"/>
+    <path d="M96 99H392" stroke="#dacafc"/>
+    <g fill="#b298f1">
+      <circle cx="117" cy="79" r="4"/><circle cx="131" cy="79" r="4"/><circle cx="145" cy="79" r="4"/>
+    </g>
+    <g stroke-linecap="round" stroke-width="8" stroke="#dcd5ec">
+      <path d="M126 126H235" stroke="#a893d4" stroke-width="10"/>
+      <path d="M126 150H315M329 150h31M126 169h64m16 0h105M126 235h42m16 0h54"/>
+    </g>
+    <rect x="115" y="187" width="193" height="29" rx="7" fill="#e7dcff"/>
+    <path d="M129 201.5h52m15 0h79" stroke="#a06aee" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <use href="#spark" transform="translate(68 82) scale(1.2)" fill="#8853e8"/>
+  <use href="#spark" transform="translate(47 111) scale(.6)" fill="#b293f1"/>
+  <use href="#spark" transform="translate(418 136) scale(.85)" fill="#a373f0"/>
+  <use href="#spark" transform="translate(242 321) scale(.72)" fill="#9863f1"/>
+</svg>

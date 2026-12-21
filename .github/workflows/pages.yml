@@ -1,0 +1,79 @@
+name: Documentation
+on:
+  push:
+    branches: [main]
+    paths: &site-files
+      - .github/workflows/pages.yml
+      - site/**
+      - art/aegent.svg
+      - package.json
+      - README.md
+      - PRIVACY.md
+      - CHANGELOG.md
+      - SECURITY.md
+      - CONTRIBUTING.md
+      - RELEASING.md
+  pull_request:
+    branches: [main]
+    paths: *site-files
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --prefix site --ignore-scripts
+      - run: npm test --prefix site
+
+      - name: Compare generated files with the live site
+        id: compare
+        if: github.event_name == 'push' && github.repository == 'foglerek/aegent'
+        working-directory: site/dist
+        run: |
+          find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/files.sha256"
+          mv "$RUNNER_TEMP/files.sha256" .
+          status=$(curl -sS --max-time 20 --retry 2 -o "$RUNNER_TEMP/live" -w '%{http_code}' \
+            "https://foglerek.github.io/aegent/files.sha256?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")
+          if [[ "$status" == 200 ]] && cmp -s files.sha256 "$RUNNER_TEMP/live"; then
+            echo "The published site is already up to date."
+          elif [[ "$status" == 200 || "$status" == 404 ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not compare the live site (HTTP $status)"
+            exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.compare.outputs.changed == 'true'
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish documentation
+        id: deployment
+        uses: actions/deploy-pages@v5

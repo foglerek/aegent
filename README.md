@@ -12,7 +12,7 @@ Aegent filters text that tries to influence a browsing agent. It combines built-
 
 Aegent is source-available under [Apache 2.0 with the Commons Clause v1.0](LICENSE). The combined terms apply to the project, including bundled weights and artwork. Internal use and modification are allowed under those terms. Selling Aegent or a product or service deriving substantially or entirely from its functionality requires separate permission. For licensing inquiries, [contact the maintainer](https://github.com/foglerek/aegent/issues/new) without confidential details.
 
-[Privacy policy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [Packaging](store/README.md)
+[Website](https://foglerek.github.io/aegent/) · [Privacy policy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [Packaging](store/README.md)
 
 ## Install
 
