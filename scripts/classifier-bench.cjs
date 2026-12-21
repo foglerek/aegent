@@ -35,7 +35,10 @@ function bench(passages,repeats){
         const analysis=stage==='score'?candidates[i]:Classifier.inspect(normalized);
         if(!analysis)continue;
         if(stage==='rules'){count++;continue;}
-        if(Classifier.decide(text,analysis).source)count++;
+        const decision=Classifier.decide(text,analysis);
+        // Filtering can skip an explanatory score. Time every score in its
+        // own stage so changes in the cost of history remain visible.
+        if(stage==='score'?decision.score!==null:decision.source)count++;
       }
       return {ms:performance.now()-start,count};
     }

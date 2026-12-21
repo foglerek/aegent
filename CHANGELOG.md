@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Preserve more research passages about how agents browse and how bot rules work. Keep direct requests, limits on automated access and attempts to control an answer filtered.
+- Use the local model to distinguish an instruction to an agent from an instruction to someone discussing AI. Older history entries stay visible and need a fresh match to block again.
+- Skip duplicate checks in repetitive text and defer scoring short rule matches until inspection or history needs the score.
+- Add paired research and browsing scenarios to the Chrome and Firefox checks. Provide a repeatable way to measure the effect of overriding rules at different model scores.
+
 ## 0.6.0 · Alpha
 
 - Hold the page until the initial scan finishes. Slow or incomplete documents can stay blank. A script reading raw text can still see it before filtering.

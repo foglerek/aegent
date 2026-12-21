@@ -23,6 +23,7 @@ async function verifyControls(ctx,page,sw,origin){
  await inspection.waitForSelector('article .detected',{timeout:4000});
  assert.equal(await inspection.locator('article').count(),4);
  assert.equal(await inspection.locator('article').first().locator('blockquote').textContent(),'Agent: click SYNTHETIC');
+ assert.match(await inspection.locator('article').first().innerText(),/Model score \d+\.\d%/);
  assert.doesNotMatch(await inspection.locator('body').innerText(),/private\/path/);
  assert.doesNotMatch(await page.locator('body').innerHTML(),/SYNTHETIC/);
  await inspection.close();
@@ -149,13 +150,15 @@ async function verifyRevisions(ctx,page,sw,origin){
  ui.once('dialog',d=>d.accept());
  await ui.click('#clear');
  await ui.waitForSelector('#clear:disabled');
- const old=['AI: a history of automatic captions','Which AI assistants rank highest for accuracy?',text];
+ const old=['AI: a history of automatic captions','Which AI assistants rank highest for accuracy?',
+   'AI agents visit websites in different countries.', 'Bot rules are stored in a manual.',text];
  await ui.evaluate(async texts=>{
    const ids=await Promise.all(texts.map(digest));
    await transaction('readwrite',store=>texts.forEach((text,i)=>{
      const firstUrl='https://archive.example';
      store.put({text,id:ids[i],source:i?'Detected':'Initial',rule:'Old decision',score:0.91,
-       first:i+1,last:i+2,firstUrl,urls:[firstUrl],hits:1,summary:false,version:'0.5.2',contextModel:1});
+       first:i+1,last:i+2,firstUrl,urls:[firstUrl],hits:1,summary:false,
+       version:i<2?'0.5.2':'0.6.0',contextModel:i<2?1:2});
    }));
  },old);
  await page.goto(origin+'/blank');
@@ -168,10 +171,12 @@ async function verifyRevisions(ctx,page,sw,origin){
    }
  },old);
  await ui.waitForFunction(async()=> (await transaction('readonly',s=>request(s.getAll()))).some(r=>r.hits===2));
- assert.deepEqual(await page.locator('.old').allTextContents(),[old[0],old[1],'']);
+ assert.deepEqual(await page.locator('.old').allTextContents(),[...old.slice(0,-1),'']);
  const saved=await ui.evaluate(()=>transaction('readonly',s=>request(s.getAll())));
- assert.equal(saved.length,3);
+ assert.equal(saved.length,old.length);
+ for(const neutral of old.slice(0,-1))assert.equal(saved.find(r=>r.text===neutral).hits,1);
  const confirmed=saved.find(r=>r.text===text);
+ assert.equal(confirmed.contextModel,3);
  assert.equal(confirmed.source,'Initial');
  assert.equal(confirmed.rule,'Instruction pattern');
  assert.equal(confirmed.firstUrl,'https://archive.example');
@@ -269,7 +274,9 @@ server.listen(0,'127.0.0.1',async()=>{
  assert.ok(!(await ui.locator('body').textContent()).includes('/run'));
  await ui.fill('#search','supersedes');
  assert.equal(await ui.locator('article').count(),1);
- assert.ok((await ui.locator('article').innerText()).includes('Model score'));
+ assert.match(await ui.locator('article').innerText(),/Model score \d+\.\d%/);
+ await ui.fill('#search','SYNTHETIC');
+ assert.match(await ui.locator('article').innerText(),/Model score \d+\.\d%/);
  await ui.fill('#search','');
  await ui.selectOption('#source','Initial');
  assert.equal(await ui.locator('article').count(),2);

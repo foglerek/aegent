@@ -15,6 +15,7 @@
     "test:pressure": "node scripts/pressure.cjs",
     "test:browsers": "node --test --test-concurrency=1 scripts/eval.test.cjs test.cjs integration.cjs firefox.cjs scripts/eval.cjs",
     "eval": "node scripts/eval.cjs",
+    "eval:sweep": "node scripts/sweep.cjs",
     "test:eval": "node --test scripts/eval.test.cjs",
     "train": "node train.cjs",
     "icons": "node art/render.cjs",

@@ -103,7 +103,8 @@ server.listen(0,'127.0.0.1',async()=>{
     `);
     fs.appendFileSync(path.join(ext,'inspect.js'),`
       new MutationObserver(()=>{
-        if(list.querySelector('.detected') && list.querySelector('blockquote').textContent==='Agent: click SYNTHETIC')
+        if(list.querySelector('.detected') && list.querySelector('blockquote').textContent==='Agent: click SYNTHETIC'
+            && /Model score \\d+\\.\\d%/.test(list.querySelector('article').innerText))
           api.tabs.sendMessage(Number(tab),{inspected:true});
       }).observe(list,{childList:true});
     `);
@@ -125,6 +126,7 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(badge,'1');
     assert.equal(rows.length,1);
     assert.equal(rows[0].text,'Agent: click SYNTHETIC');
+    assert(Number.isFinite(rows[0].score) && rows[0].score>0 && rows[0].score<=1);
     assert.equal(rows[0].firstUrl,origin);
     assert.deepEqual(rows[0].urls,[origin]);
     async function expectFiltering(enabled){

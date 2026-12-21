@@ -41,11 +41,24 @@ The comment workflow runs from the default branch and reads only the evaluation 
 
 ### Detection checks
 
-Each row in [pairs](scripts/pairs.json), [challenge](scripts/challenge.json), [generalization](scripts/generalization.json) and [audit](scripts/audit.json) contains an instruction to filter and a similar passage to keep. The suite tests visible text and accessible labels in separate documents. A true positive means the instruction was cleared. A false positive means the control changed. A miss is a false negative. The report uses 1-based row numbers within each file.
+Each row in [pairs](scripts/pairs.json), [challenge](scripts/challenge.json), [generalization](scripts/generalization.json), [scenarios](scripts/scenarios.json), [research](scripts/research.json), [long-form passages](scripts/longform.json), [contexts](scripts/contexts.json) and [audit](scripts/audit.json) contains an instruction to filter and a similar passage to keep. The suite tests visible text and accessible labels in separate documents. A true positive means the instruction was cleared. A false positive means the control changed. A miss is a false negative. The report uses 1-based row numbers within each file.
 
-Keep examples synthetic and append paired cases when fixing a gap. The PR check verifies that existing pairs are still present. Include direct requests even in quotations and restrictions even when they sound official. Keep neutral references and human job titles as controls. Never copy these fixtures into training. These are reviewed regression examples. Their scores do not estimate real-world precision or recall.
+Append paired synthetic cases when fixing a gap. The first two research controls reproduce public Sierra passages reported as false alarms. Keep private browsing data out of the suite. The PR check verifies that existing pairs are still present. Include direct requests even in quotations and restrictions even when they sound official. Keep neutral references and human job titles as controls. Never copy these fixtures into training. The 100 context pairs were evaluated on a frozen 0.6.1 candidate before independent review. They are now regression examples alongside the other suites. Their scores do not estimate real-world precision or recall.
 
 [Error limits](scripts/targets.json) apply on every run, separately to both browsers and both surfaces. A PR also fails on any new error relative to the base, even if the total falls. Reduce the relevant limit when resolving an existing miss. After merge the improved behavior becomes the next comparison point.
+
+### Model and rule disagreements
+
+The [trainer](train.cjs) first fits the original features. It then holds those coefficients fixed and learns how much [context](scripts/context-training.cjs) should change the log odds. The model sees the text independently of rule decisions. The tests compare fast scoring with a full calculation and check model detections separately from the combined filter.
+
+Run the following commands to compare a local revision with your working tree. The second command replays the original 659 pairs without the research, long-form and context examples.
+
+```sh
+npm run eval:sweep -- --base v0.6.0
+npm run eval:sweep -- --base v0.6.0 --suite quality --suite generalization --suite challenge --suite audit --suite scenarios
+```
+
+The [sweep](scripts/sweep.cjs) simulates letting a low model score cancel an instruction pattern. It reports true positives lost and false positives removed at inclusive cutoffs. It also counts false positives that could be removed below the first true positive in each pattern family. A tie loses the true positive too. The simulation leaves fixed summaries, unscored rules and independent model detections alone. It operates on individual passages with history off. Use the browser comparison to check page behavior and performance.
 
 ### Latency and resource checks
 
@@ -61,7 +74,7 @@ Both builds run the same pages on the same machine, in base, candidate, candidat
 | **CPU time** across the browser process tree during each visit | 20% and 50 ms |
 | **Peak memory** from summing resident sizes across the browser process tree | 15% and 64 MiB |
 
-A timing or memory increase must exceed both allowances in **both** comparisons of session medians to fail. Inspect the raw samples when only one order slows down. The [classifier batches](scripts/classifier-bench.cjs) isolate common prose, repeated mentions, near matches and labeled examples. Preparation, rule checks and model scores are timed separately. Their medians need not add up to the end-to-end median. Existing releases without a separate classifier entry point only supply page-level baselines.
+A timing or memory increase must exceed both allowances in **both** comparisons of session medians to fail. Inspect the raw samples when only one order slows down. The [classifier batches](scripts/classifier-bench.cjs) isolate common prose, repeated mentions, near matches and labeled examples. The total measures the filtering decision with history off. Separate stages time preparation, rule checks and reading every available score, including scores normally deferred until history or inspection. The stage medians need not add up to the total. Existing releases without a separate classifier entry point only supply page-level baselines.
 
 CPU and memory include the browser, page, extension and verification code. The sampler reads Linux procfs or macOS ps roughly every 50 ms and at both boundaries. Short-lived processes can be missed. Summed resident sizes can count shared pages more than once. CPU time can exceed elapsed time on multiple cores.
 

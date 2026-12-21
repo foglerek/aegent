@@ -167,6 +167,14 @@
     const normalized=Classifier.prepare(text,variants);
     return normalized && Classifier.inspect(normalized,summaryOnly);
   }
+  function excerpt(id,text,item){
+    const row={id,text:text.slice(0,32000),truncated:text.length>32000,
+      rule:item.rule,source:item.source};
+    // Avoid keeping the original text or a DOM callback in the inspector
+    // for large passages. Short rows share the decision's cached score.
+    if(text.length>Classifier.cacheLimit)return {...row,score:item.score};
+    return {...row,get score(){return item.score;}};
+  }
   function evaluate(text,candidate,node,key,apply){
     if(!candidate)return;
     let memo=seen.get(node);
@@ -174,7 +182,7 @@
     let item=localCache.get(text);
     if(!item){
       item=Classifier.decide(text,candidate);
-      if(item.source && text.length<=16000){
+      if(item.source && text.length<=Classifier.cacheLimit){
         if(localCache.size>=200)localCache.delete(localCache.keys().next().value);
         localCache.set(text,item);
       }
@@ -186,8 +194,7 @@
       sequence++;
       if(!api.extension.inIncognitoContext){
         if(recent.size>=100)recent.delete(recent.keys().next().value);
-        recent.set(id,{id,text:text.slice(0,32000),truncated:text.length>32000,
-          rule:matchInfo.rule,source:matchInfo.source,score:matchInfo.score});
+        recent.set(id,excerpt(id,text,matchInfo));
       }
       return true;
     }
