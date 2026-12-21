@@ -28,6 +28,7 @@ jobs:
             "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$BASE_COMMIT" --jq .version)
           node scripts/release-version.cjs "$previous"
       - run: npm ci
+      - run: python3 .github/scripts/test_benchmark.py
       - run: npx playwright install --with-deps chromium --no-shell
       - run: npm run train && git diff --exit-code -- extension/weights.js
       - run: npm run package

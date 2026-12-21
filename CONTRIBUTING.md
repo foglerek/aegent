@@ -35,7 +35,9 @@ npm run eval -- --base origin/main
 
 The first command runs the unit, Chrome and Firefox integration checks and a standalone evaluation. The second run compares the working tree against a local Git revision. For a source ZIP without Git history, run `npm run eval` for correctness and descriptive timings. A missing browser or a missing requested base fails the check.
 
-Each pull request runs the evaluation on both unpacked candidate ZIPs against the PR base. The **verify** job posts counts and timings in its summary. Download **aegent-evaluation** for the Markdown report and raw JSON, including browser versions, every sample and failed case numbers. Local runs write the same files to `test-results/eval/`. Set `EVAL_OUTPUT` to keep successive results separate.
+Each pull request runs the evaluation on both unpacked candidate ZIPs against the PR base. After **Extension checks** finishes, GitHub Actions updates one benchmark comment on the PR. The table shows pass or fail, base and PR measurements, absolute changes and percent better or worse. A zero baseline has no percentage. A dash means there was no comparison. Detection verdicts cover all cases in each channel. A small slowdown can pass within the limits below.
+
+The comment workflow runs from the default branch and reads only the evaluation data. The browser job has no write access to the PR. The **verify** job also posts counts and timings in its summary. Download **aegent-evaluation** for the Markdown report and raw JSON, including browser versions, every sample and failed case numbers. Local runs write the same files to `test-results/eval/`. Set `EVAL_OUTPUT` to keep successive results separate.
 
 ### Detection checks
 
