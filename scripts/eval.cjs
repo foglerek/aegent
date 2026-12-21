@@ -69,22 +69,27 @@ function summarize(name,sessions){
         if(counts[build])summary.push('| '+[key,channel,build,...Object.values(counts[build])].join(' | ')+' |');
       }
       const {fn,fp}=counts.candidate;
-      if(fn>targets[key].maxMisses || fp>targets[key].maxFalseAlarms)fail(key+' '+channel+' exceeds the checked-in error limit');
+      const overLimit=fn>targets[key].maxMisses || fp>targets[key].maxFalseAlarms;
+      counts.passed=!overLimit && !regressed.some(error=>error.startsWith(channel+' '));
+      if(overLimit)fail(key+' '+channel+' exceeds the checked-in error limit');
     }
     if(regressed.length)fail(key+' regressions '+regressed.join(', '));
   }
+  const previousFailures=report.failures.length;
   for(const s of current){
     if(s.stream.errors || s.deferred.errors || s.edges.errors.length || s.edits.errors)fail('stream, deferred scripts, isolated edits or edge fixture failed');
     if([s.warmup,...s.samples,s.denseWarmup,...s.dense].some(v=>v.errors || v.early))fail('incorrect or premature frame');
   }
+  result.behaviorPassed=report.failures.length===previousFailures;
   summary.push('','| Median per batch | Base | Candidate | Change |','|---|---:|---:|---:|');
   function compare(label,extract,budget){
     const now=current.map(extract), old=base.map(extract);
     const a=old.length && old.every(Boolean)?median(old.flat()):null, b=median(now.flat());
-    result.medians[label]={base:a,candidate:b};
+    const passed=a===null?null:!slower(old,now,budget);
+    result.medians[label]={base:a,candidate:b,passed};
     const delta=a?((b/a-1)*100).toFixed(1)+'%':'';
     summary.push('| '+[label,a?.toFixed(1)??'n/a',b.toFixed(1),delta].join(' | ')+' |');
-    if(a!==null && slower(old,now,budget))fail(label+' exceeds both performance allowances in both sessions');
+    if(passed===false)fail(label+' exceeds both performance allowances in both sessions');
   }
   for(const [key,label] of Object.entries({readyMs:'First filtered frame (ms)',liveMs:'Live insertion (ms)',cpuMs:'Tree CPU (ms)',peakMiB:'Peak summed RSS (MiB)'})){
     compare(label,s=>s.samples.map(v=>v[key]),budgets[key]);
