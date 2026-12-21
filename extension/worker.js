@@ -6,13 +6,17 @@ const maxEntries=1500;
 function pageAddress(raw){
   try{
     const url=new URL(raw);
-    if (/^https?:$/.test(url.protocol)) return (url.origin+url.pathname).slice(0,1024);
+    if (/^https?:$/.test(url.protocol)) return url.origin;
   }catch{}
   return 'Embedded frame';
 }
 async function save(items,address){
   const ids=await Promise.all(items.map(x=>digest(x.text)));
-  return transaction('readwrite',async store=>{
+  return transaction('readwrite',async (store,settings)=>{
+    if(!await request(settings.get('history'))){
+      // Keep the badge independent of persistent history.
+      return items.map(item=>item.source?{counted:true}:null);
+    }
     const results=[];
     for(const [i,item] of items.entries()){
       const id=ids[i];
@@ -25,7 +29,7 @@ async function save(items,address){
       const now=Date.now();
       if(!row){
         row={id,text:item.text,source:item.source,rule:item.rule,score:item.score,
-          first:now,firstUrl:address,hits:0,urls:[],summary:item.summary,version:'0.3.0'};
+          first:now,firstUrl:address,hits:0,urls:[],summary:item.summary,version:api.runtime.getManifest().version};
       }
       row.last=now;
       row.hits++;
@@ -47,7 +51,7 @@ async function handle(tabId,msg,sender){
     return;
   }
   const results=await save(msg.items,pageAddress(sender.url));
-  const count=results.filter(r=>r?.saved).length+(msg.extra||0);
+  const count=results.filter(r=>r?.saved||r?.counted).length+(msg.extra||0);
   if(count){
     const n=Number(await api.action.getBadgeText({tabId}))||0;
     await api.action.setBadgeText({tabId,text:String(n+count)});

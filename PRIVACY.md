@@ -1,0 +1,23 @@
+# Aegent privacy policy
+
+Applies to Aegent 0.4.0 for desktop Chrome and Firefox.
+
+## What the extension sees
+
+Aegent reads and changes page text on permitted HTTP and HTTPS sites, including frames. It examines visible and hidden text, comments, page descriptions, titles, tooltips, alternative text, and accessibility labels. This can include private communications and other sensitive information. The filter runs locally, including when history is off. It may remove legitimate site notices. It never grants access to a site.
+
+## Where data goes
+
+The extension runs its rules and model on your device. It sends no page content, browsing activity, analytics or model inputs to the developer, advertisers or external services. It does not sell data or use your history to train models. Text matches are used for filtering, badge counts and, if enabled, review and repeat detection. Opening a link to GitHub takes you to an external site subject to its own privacy practices.
+
+## Optional history
+
+Saving starts **off**. Click the toolbar icon and select **Save blocked passages on this device** to enable it. Aegent saves matched text, time and count, rule, model score when available, version, first site origin and up to ten recent distinct origins per passage. Origins include the scheme, host and any non-default port. New records omit paths, URL credentials, queries and fragments. The passage itself can still contain sensitive information, including full URLs. Earlier releases may have saved paths.
+
+Up to 1,500 recently matched passages are stored in the browser profile’s IndexedDB without additional encryption. A passage over 32,000 UTF-16 units is counted but not saved. Aegent skips recording in private browsing contexts. People with access to your browser profile may see saved data. Records have no time limit and remain until removed, evicted or the storage is cleared.
+
+## Your controls
+
+Turn saving off to stop new records and history lookups. Existing entries remain visible. Use **Remove** for one entry or **Clear corpus** for all saved entries. Reload open pages to discard per-page decisions. Disable the extension and reload to stop page changes. Use a separate profile for testing.
+
+For questions, [open an issue](https://github.com/foglerek/aegent/issues/new) without private data. Report security concerns [privately](https://github.com/foglerek/aegent/security/advisories/new).

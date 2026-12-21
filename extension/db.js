@@ -1,6 +1,8 @@
 const database=new Promise((resolve,reject)=>{
-  const req=indexedDB.open('passages',1);
+  const req=indexedDB.open('passages',2);
   req.onupgradeneeded=()=>{
+    req.result.createObjectStore('settings');
+    if(req.result.objectStoreNames.contains('entries'))return;
     const store=req.result.createObjectStore('entries',{keyPath:'id'});
     store.createIndex('recent','last');
   };
@@ -14,12 +16,12 @@ function request(req){
   });
 }
 async function transaction(mode,fn){
-  const db=await database, tx=db.transaction('entries',mode);
+  const db=await database, tx=db.transaction(['entries','settings'],mode);
   const done=new Promise((resolve,reject)=>{
     tx.oncomplete=resolve;
     tx.onabort=()=>reject(tx.error);
   });
-  const [value]=await Promise.all([fn(tx.objectStore('entries')),done]);
+  const [value]=await Promise.all([fn(tx.objectStore('entries'),tx.objectStore('settings')),done]);
   return value;
 }
 async function digest(s){

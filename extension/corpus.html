@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agent Text Filter · Corpus</title>
+<title>Aegent · Blocked passages</title>
 <link rel="icon" href="icons/32.png">
 <link rel="stylesheet" href="corpus.css">
 <script defer src="db.js"></script><script defer src="corpus.js"></script>
@@ -13,17 +13,22 @@
 <main>
 <div class="bar"><h1>Blocked passages</h1><button id="refresh">Refresh</button></div>
 <p>Review and search untrusted page text. Model scores estimate attempted influence, including claims of authority. They are not verified probabilities of harm.</p>
+<section class="history">
+<label><input type="checkbox" id="history" disabled> Save blocked passages on this device</label>
+<p>History is optional. Saved text and site origins can contain sensitive data. Turning this off stops recording and lookups. Existing entries stay until cleared or evicted.</p>
+</section>
 <section class="stats">
 <div>Saved passages<b id="total">–</b></div>
 <div>Model detections<b id="detected">–</b></div>
 <div>Times blocked<b id="hits">–</b></div>
 </section>
-<div class="tools"><input type="search" id="search" aria-label="Search passages and URLs" placeholder="Search passages, rules or URLs…">
+<div class="tools"><input type="search" id="search" aria-label="Search passages and sites" placeholder="Search passages, rules or URLs…">
 <select id="source" aria-label="Source"><option value="">All sources</option><option value="Detected">Detected by model</option><option value="Initial">Initial rules</option></select>
 <select id="sort" aria-label="Sort"><option value="last">Most recent</option><option value="hits">Most blocked</option><option value="score">Highest score</option></select></div>
 <div class="bar"><span id="status" role="status"></span><small>Model threshold 90% &nbsp; · &nbsp; Local history</small></div>
 <section id="list"></section>
 <div class="bar"><button id="more" hidden>Show more</button><button class="danger" id="clear">Clear corpus</button></div>
-<p>Initial rules include instruction patterns and the fixed access notice. Detected entries crossed the model threshold. Removing an entry clears its history and persistent cache. Active rules can detect it again. URLs omit credentials, query strings and fragments. This profile keeps up to 1,500 passages.</p>
+<p>Initial rules include instruction patterns and the fixed access notice. Detected entries crossed the model threshold. Removing an entry clears its history and persistent cache. Active rules can detect it again. New records include the site origin only. Older entries may include paths. This profile keeps up to 1,500 passages.</p>
+<p>Filtering can hide legitimate notices. To restore the page, disable Aegent and reload. <a href="https://github.com/foglerek/aegent/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privacy policy on GitHub</a></p>
 </main>
 </body></html>

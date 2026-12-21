@@ -4,9 +4,15 @@
 
 **Alpha · Chrome and Firefox · Manifest V3 · English**
 
-Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Agent Text Filter 0.3.0**.
+Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Aegent 0.4.0**.
 
 **Use a test profile.** The filter can remove legitimate text, including access restrictions. It can also miss instructions or run too late for a particular reader. Keep action approvals and permission checks independent of page filtering.
+
+## License and support
+
+Aegent is source-available under [Apache 2.0 with the Commons Clause v1.0](LICENSE). The combined terms apply to the project, including bundled weights and artwork. Internal use and modification are allowed under those terms. Selling Aegent or a product or service deriving substantially or entirely from its functionality requires separate permission. For licensing inquiries, [contact the maintainer](https://github.com/foglerek/aegent/issues/new) without confidential details.
+
+[Privacy policy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [Packaging](store/README.md)
 
 ## Install
 
@@ -17,9 +23,9 @@ Both browsers load the same [extension](extension/) directory. No build, server,
 1. Clone this repository or extract a source archive to a stable directory.
 2. In the profile used for browsing, open `chrome://extensions` and turn on **Developer mode**.
 3. Select **Load unpacked** and choose the [extension](extension/) directory containing `manifest.json`.
-4. Pin **Agent Text Filter** and reload the pages you want to test.
+4. Pin **Aegent** and reload the pages you want to test.
 
-### Firefox (temporary installation)
+### Firefox 142+ (temporary installation)
 
 1. Open `about:debugging#/runtime/this-firefox` in desktop Firefox.
 2. Click **Load Temporary Add-on…** and select [extension/manifest.json](extension/manifest.json).
@@ -29,22 +35,24 @@ Firefox removes [temporary add-ons](https://extensionworkshop.com/documentation/
 
 ### Usage
 
-The badge counts blocked occurrences on the current page, including frames. A blank badge means zero and `!` indicates an error. Re-rendered text can count again. Click the icon to search the local corpus by text, rule or URL. Use **Refresh** for new records.
+The badge counts blocked occurrences on the current page, including frames. A blank badge means zero and `!` indicates an error. Re-rendered text can count again. Click the icon to enable optional history and search by text, rule or site. Use **Refresh** for new records.
 
 After updating the source, click **Reload** in the browser’s extension management or debugging page and refresh the page. To recover hidden text, disable the extension and reload after saving your work.
+
+Filtering changes what people and assistive technologies see. Aegent intentionally detects attempts to constrain an agent, including official-looking site restrictions. It can remove “AI agents must obtain permission before accessing this service.” Its removal never gives permission. Ordinary descriptions such as “Agent research” should remain visible.
 
 ## How a decision is made
 
 1. [filter.js](extension/filter.js) groups DOM text, including inline fragments, and checks selected attributes and comments. It evaluates built-in patterns and looks for candidate terms such as *AI*, *agent*, *artificial intelligence*, *LLM*, *bot* and named assistants.
 2. For a new qualifying passage, the content script calls `Influence.predict()` in [model.js](extension/model.js). This is synchronous JavaScript. It computes binary language features, multiplies them by [bundled weights](extension/weights.js) and applies a logistic function. There is no remote model call or access token.
 3. A built-in match is labeled **Initial**. Otherwise a score of **0.90 or higher** produces a **Detected** block. Both paths may show a score. One classifier evaluates attempts to redirect, assert authority or prevent action regardless of apparent source. Scores are uncalibrated and cannot establish malicious intent. The separate written-authorization rule replaces matching wording with a fixed summary. Other blocks are blanked.
-4. Runtime messages go to the [background script](extension/worker.js), which runs in a Chrome service worker or a Firefox background page, for badge updates, storage and matching against prior blocks. Below-threshold candidates can still match a saved passage asynchronously. Repeated hits retain their original source and score. The corpus does not retrain the classifier.
+4. Runtime messages go to the [background script](extension/worker.js), which runs in a Chrome service worker or a Firefox background page, for badge updates, storage and matching against prior blocks. With history enabled, below-threshold candidates can still match a saved passage asynchronously. Repeated hits retain their original source and score. The corpus does not retrain the classifier.
 
 ## Privacy and limits
 
 The [manifest](extension/manifest.json) grants content scripts access to permitted HTTP and HTTPS sites and related frames. There are no external inference or analytics requests. Training and testing use synthetic fixtures. Installing development tools can require network access.
 
-- Blocked content can contain private data. Up to 1,500 recently matched passages are saved in the profile's IndexedDB without separate encryption. Each record stores the first URL and up to ten recent distinct URLs. Credentials, query strings and fragments are omitted. Paths can still contain sensitive values.
+- **Saving starts off.** Enable it from the toolbar icon. Turning it off preserves existing entries and stops history lookups. Blocked content can contain private data. Up to 1,500 recently matched passages are saved in the profile's IndexedDB without separate encryption. Records include the first site origin and up to ten recent distinct origins. Older records may retain paths.
 - Cache keys use SHA-256 over case-sensitive text with normalized whitespace. Unmatched candidates are not persisted. Passages over 32,000 UTF-16 units count toward the badge but are not saved. Incognito history is skipped.
 - The corpus displays untrusted text. A screen-reading agent could see it there. Remove entries individually or clear the corpus. Deleting history does not exempt future matches. Reload pages to clear in-memory decisions.
 - A page reader can see text before the mutation observer runs. Split paragraphs, late content, images, canvas, PDFs, browser UI, editable areas and direct API reads can escape filtering. A missing restriction never grants permission.

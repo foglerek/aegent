@@ -1,6 +1,7 @@
 {
   "name": "aegent",
-  "version": "0.3.0-alpha.0",
+  "version": "0.4.0",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "description": "Experimental on-device Chrome and Firefox extension for filtering agent-directed text.",
   "repository": "github:foglerek/aegent",
@@ -12,7 +13,8 @@
     "test": "node test.cjs && node integration.cjs",
     "test:firefox": "node firefox.cjs",
     "train": "node train.cjs",
-    "icons": "node art/render.cjs"
+    "icons": "node art/render.cjs",
+    "package": "python3 scripts/package.py"
   },
   "devDependencies": {
     "playwright": "1.66.0"

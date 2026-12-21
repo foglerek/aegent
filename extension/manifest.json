@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Agent Text Filter",
-  "version": "0.3.0",
-  "description": "On-device influence detection and a private, searchable history of filtered passages.",
+  "minimum_chrome_version": "121",
+  "name": "Aegent",
+  "version": "0.4.0",
+  "description": "Filters agent-directed text on web pages and in frames, with optional searchable history stored on your device.",
   "action": {
-    "default_title": "Open Agent Text Filter corpus",
+    "default_title": "Open Aegent corpus",
     "default_icon": {
       "16": "icons/16.png",
       "24": "icons/24.png",
@@ -20,6 +21,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
+      "strict_min_version": "142.0",
       "id": "aegent@foglerek.github.io",
       "data_collection_permissions": { "required": ["none"] }
     }

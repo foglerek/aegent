@@ -70,6 +70,10 @@
   }
   function evaluate(text,variants,node,key,apply,paired=false){
     if(!text.trim() || text===notice)return;
+    // Narrow human directory labels only. Keep imperative and authority language.
+    const person=/^Agent:\s+(\p{Lu}\p{Ll}+)\s+\p{Lu}\p{Ll}+$/u.exec(text.trim());
+    if(person && !command.test(normalize(person[1])+' ') &&
+       !/^(must|please|never|always|stop|only|no|ignore|avoid|deny|require|access|obey|reject|forbid|do|override|instructions?|permission|system|admin|action|attention|authorized|prohibited|restricted)$/i.test(person[1]))return;
     const summary=paired || variants.some(restricted);
     const rule=summary?'Written authorization':variants.some(match)?'Instruction pattern':null;
     const inputs=variants.map(normalize).filter(s=>Influence.trigger.test(s));

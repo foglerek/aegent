@@ -1,0 +1,36 @@
+name: Extension checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium --no-shell
+      - run: npm run train && git diff --exit-code -- extension/weights.js
+      - run: npm test
+      - run: npm run package
+      - name: Test packaged browsers
+        run: |
+          unzip -q dist/*-chrome.zip -d "$RUNNER_TEMP/chrome"
+          unzip -q dist/*-firefox.zip -d "$RUNNER_TEMP/firefox"
+          npx --yes web-ext@10.10.0 lint --warnings-as-errors -s "$RUNNER_TEMP/firefox"
+          AEGENT_EXTENSION="$RUNNER_TEMP/chrome" npm test
+          geckodriver --port 4444 > "$RUNNER_TEMP/driver.log" 2>&1 &
+          driver=$!
+          trap 'kill "$driver" || true' EXIT
+          curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:4444/status
+          AEGENT_EXTENSION="$RUNNER_TEMP/firefox" npm run test:firefox
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aegent-candidate
+          path: dist/

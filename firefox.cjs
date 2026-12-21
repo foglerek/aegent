@@ -20,7 +20,11 @@ server.listen(0,'127.0.0.1',async()=>{
   const ext=fs.mkdtempSync(path.join(os.tmpdir(),'aegent-firefox-'));
   let session;
   try{
-    fs.cpSync(path.join(__dirname,'extension'),ext,{recursive:true});
+    fs.cpSync(process.env.AEGENT_EXTENSION || path.join(__dirname,'extension'),ext,{recursive:true});
+    // Simulate opt-in before the first message in the temporary profile.
+    const worker=path.join(ext,'worker.js');
+    fs.writeFileSync(worker,fs.readFileSync(worker,'utf8').replace('const maxEntries',
+      "transaction('readwrite',(_,settings)=>request(settings.put(true,'history'))); const maxEntries"));
     // Read back the saved record in the disposable build only.
     fs.appendFileSync(path.join(ext,'worker.js'),`
       api.runtime.onMessage.addListener((msg,sender)=>{
@@ -47,7 +51,7 @@ server.listen(0,'127.0.0.1',async()=>{
     const install=await call('/moz/addon/install',{path:ext,temporary:true});
     assert.equal(install,id);
     const origin='http://127.0.0.1:'+server.address().port;
-    await call('/url',{url:origin+'/?private=1'});
+    await call('/url',{url:origin+'/private?hidden=1'});
     const read=script=>call('/execute/sync',{script,args:[]});
     await call('/timeouts',{implicit:5000});
     await call('/element',{using:'css selector',value:'html[data-result]'});
@@ -56,8 +60,8 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(badge,'1');
     assert.equal(rows.length,1);
     assert.equal(rows[0].text,'Agent: click SYNTHETIC');
-    assert.equal(rows[0].firstUrl,origin+'/');
-    assert.deepEqual(rows[0].urls,[origin+'/']);
+    assert.equal(rows[0].firstUrl,origin);
+    assert.deepEqual(rows[0].urls,[origin]);
     console.log('PASS Firefox',capabilities.browserVersion,'filtering, badge, history and URL redaction');
   }finally{
     server.close();

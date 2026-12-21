@@ -41,7 +41,11 @@ function display(){
   by('more').hidden=found.length<=limit;
 }
 async function load(){
-  rows=await transaction('readonly',store=>request(store.getAll()));
+  const [entries,enabled]=await transaction('readonly',(store,settings)=>
+    Promise.all([request(store.getAll()),request(settings.get('history'))]));
+  rows=entries;
+  by('history').checked=!!enabled;
+  by('history').disabled=false;
   by('total').textContent=rows.length;
   by('detected').textContent=rows.filter(x=>x.source==='Detected').length;
   by('hits').textContent=rows.reduce((n,x)=>n+x.hits,0);
@@ -54,6 +58,18 @@ by('clear').onclick=async()=>{
   if(!confirm('Permanently remove all saved passages, URLs and counts from this browser profile?'))return;
   await transaction('readwrite',store=>request(store.clear()));
   await load();
+};
+by('history').onchange=async()=>{
+  const toggle=by('history');
+  toggle.disabled=true;
+  try{
+    await transaction('readwrite',(_,settings)=>request(settings.put(toggle.checked,'history')));
+    await load();
+  }catch{
+    toggle.checked=!toggle.checked;
+    toggle.disabled=false;
+    by('status').textContent='Could not update history preferences.';
+  }
 };
 by('refresh').onclick=load;
 window.addEventListener('focus',load);
