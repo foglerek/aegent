@@ -121,7 +121,7 @@ article li::marker { color: var(--violet); font-weight: 600 }
 article code { background: var(--tint); padding: .1em .3em; font-size: .88em; border-radius: 4px }
 article pre { overflow: auto; background: var(--ink); color: white; padding: 1rem 1.25rem; border-radius: 10px }
 article pre code { background: none; padding: 0 }
-article table { border-collapse: collapse; font-size: .95rem }
+article table { border-collapse: collapse; font-size: .95rem; margin-bottom: 1em }
 article th, article td { text-align: left; vertical-align: top; padding: .6rem; border: 1px solid var(--line) }
 article th { background: #f8f7fc }
 

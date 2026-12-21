@@ -12,12 +12,15 @@ manifest = json.loads((root / 'extension/manifest.json').read_text())
 version = manifest['version']
 assert version == json.loads((root / 'package.json').read_text())['version']
 files = ['manifest.json','early.js','allowlist.html','allowlist.js','popup.html','popup.js','popup.css','inspect.html','inspect.js','corpus.html','corpus.css','corpus.js','db.js','filter.js',
-         'model.js','weights.js','worker.js', *manifest['icons'].values(), *manifest['action']['default_icon'].values()]
+         'model.js','classifier.js','weights.js','worker.js', *manifest['icons'].values(), *manifest['action']['default_icon'].values()]
 runtime = {name: (root / 'extension' / name).read_bytes() for name in files}
 docs = ['LICENSE','PRIVACY.md','README.md','CHANGELOG.md','SECURITY.md','CONTRIBUTING.md',
         'AGENTS.md','art/aegent.svg','art/toolbar.svg','art/render.cjs','train.cjs',
         'package.json','package-lock.json','test.cjs','integration.cjs','firefox.cjs',
-        'examples.txt','holdout.txt','scripts/package.py','scripts/firefox.json','store/README.md','store/demo.html','store/markers.html']
+        'examples.txt','holdout.txt','scripts/gecko.cjs','scripts/pressure.cjs','scripts/pairs.json',
+        'scripts/audit.json','scripts/fixtures.cjs','scripts/challenge.json','scripts/generalization.json','scripts/classifier-bench.cjs','scripts/eval.cjs','scripts/eval.test.cjs',
+        'scripts/gates.cjs','scripts/resources.cjs','scripts/targets.json',
+        'scripts/package.py','scripts/firefox.json','store/README.md','store/demo.html','store/markers.html']
 checks = []
 
 def archive(label, data):

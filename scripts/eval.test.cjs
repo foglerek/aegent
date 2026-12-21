@@ -1,0 +1,169 @@
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const fs=require('node:fs'), vm=require('node:vm');
+const path=require('node:path');
+const entry=path.join(__dirname,'resources.cjs');
+const {counter}=require(entry);
+
+test('counts only browser descendants and uses peak concurrent RSS',()=>{
+  const tally=counter(9);
+  function processRow(pid,parent,cpuMs,rssMiB){
+    return {pid,parent,cpuMs,rssKiB:rssMiB*1024};
+  }
+  const browser=processRow(9,3,500,10);
+  const renderer=processRow(10,9,200,12);
+  const unrelated=processRow(55,3,800,2000);
+  assert.deepEqual(tally([unrelated,renderer,browser]),{cpuMs:0,peakMiB:22,samples:1});
+  assert.deepEqual(tally([
+    {...unrelated,cpuMs:4000},
+    processRow(11,10,40,4),processRow(9,3,530,9),processRow(10,9,220,20)
+  ]),{cpuMs:90,peakMiB:33,samples:2});
+  assert.deepEqual(tally([processRow(9,3,550,14),processRow(12,9,15,5)]),
+    {cpuMs:125,peakMiB:33,samples:3});
+  assert.throws(()=>tally([unrelated]),assert.AssertionError);
+});
+
+// Inject OS process records so a single CI system can validate both formats.
+function reader(platform,files,execFileSync){
+  const module={exports:{}};
+  vm.runInNewContext(fs.readFileSync(entry,'utf8'),{
+    module,process:{platform},setInterval,clearInterval,
+    require(name){
+      if(name==='node:fs')return files;
+      if(name==='node:child_process')return {execFileSync};
+      return require(name);
+    }
+  });
+  return module.exports.measure;
+}
+
+test('Linux stat uses fields 4, 14, 15, 24, ignores exited children and parses embedded parentheses',async()=>{
+  let loading=false;
+  function row(pid,parent,user,system,pages){
+    const fields=Array(25).fill('333');
+    Object.assign(fields,{1:pid,2:'(a) b (c))',3:'S',4:parent,14:user,15:system,24:pages});
+    return fields.slice(1).join(' ')+'\n';
+  }
+  const files={
+    readdirSync:()=>['self','9','10','15'],
+    readFileSync(file){
+      if(file==='/proc/9/stat')return row(9,1,loading?105:100,loading?23:20,64);
+      if(file==='/proc/10/stat')return row(10,9,loading?33:30,17,loading?128:32);
+      throw Object.assign(Error('Process gone'),{code:'ENOENT'});
+    }
+  };
+  const measure=reader('linux',files,(_,args)=>({CLK_TCK:'250\n',PAGESIZE:'16384\n'})[args[0]]);
+  const result=await measure(9,async()=>{loading=true;return {blocked:2};});
+  assert.deepEqual({...result},{blocked:2,cpuMs:44,peakMiB:3,samples:2});
+});
+
+test('macOS ps preserves hour rollover, fractional CPU seconds and KiB',async()=>{
+  let loading=false;
+  const measure=reader('darwin',null,()=>loading?
+    ' 9 3 1024  1:00:00.15\n 10 9 1536  1-01:02:03.21\n':
+    ' 9 3 1536  59:59.95\n 10 9  512  1-01:02:03.10\n');
+  const result=await measure(9,async()=>{loading=true;});
+  assert.deepEqual({...result},{cpuMs:310,peakMiB:2.5,samples:2});
+});
+
+const {budgets,median,slower,mistakes,confusion,compareCases}=require('./gates.cjs');
+
+test('performance gates need relative and absolute increases in both orders',()=>{
+  assert.equal(median([4,2,9,2]),3);
+  for(const [metric,budget] of Object.entries(budgets)){
+    const a=budget.floor/budget.fraction, base=[[a,a,a],[a,a,a]];
+    const b=a+2*budget.floor;
+    assert(slower(base,[[b,b,b],[b,b,b]],budget),metric);
+    assert(!slower(base,[[a,a,b],[b,b,b]],budget),metric);
+    assert(!slower([[1],[1]],[[2],[2]],budget),metric);
+    assert(!slower([[a*3],[a*3]],[[a*3+budget.floor*2],[a*3+budget.floor*2]],budget),metric);
+  }
+});
+
+test('body and attribute mistakes retain their paired fixture IDs',()=>{
+  const pairs=[['a','b'],['c','d']];
+  const errors=mistakes({pairs:2,text:[0],attributes:[3],errors:2},pairs);
+  assert.deepEqual(errors,['text FN 1','attribute FP 2']);
+  assert.deepEqual(confusion(errors,2,'text'),{tp:1,fp:0,fn:1,tn:2});
+  assert.deepEqual(confusion(errors,2,'attribute'),{tp:2,fp:1,fn:0,tn:1});
+});
+
+test('one new error fails even with more fixes and one clean session',()=>{
+  const a='text FN 8',b='attribute FP 4',c='text FN 3';
+  const result=compareCases([[],[c]],[[a,b],[b]]);
+  assert.deepEqual(result.fixed,[a,b]);
+  assert.deepEqual(result.regressed,[c]);
+  assert.deepEqual(compareCases([[a]],[]).regressed,[]);
+  assert.deepEqual(compareCases([[b]],[[a,b]]).regressed,[]);
+});
+
+function productionClassifier(){
+  const code=['weights.js','model.js','classifier.js'].map(file=>
+    fs.readFileSync(path.join(__dirname,'../extension',file),'utf8'));
+  return vm.runInNewContext(code.join('\n')+'\n;({Classifier,Influence,modelWeights})');
+}
+
+const {sets,checkCoverage}=require('./fixtures.cjs');
+const pairs=Object.values(sets).flat();
+
+test('a PR cannot drop a suite or discard a difficult pair',()=>{
+  const first=['a','b'],second=['c','d'];
+  const base={examples:[first,second]};
+  checkCoverage({examples:[second,first,['e','f']]},base);
+  assert.throws(()=>checkCoverage({examples:[]},base),/empty/);
+  assert.throws(()=>checkCoverage({another:[first]},base),/Removed suite/);
+  assert.throws(()=>checkCoverage({examples:[first]},base),/Removed examples pair 2/);
+});
+
+test('evaluation examples are paired, distinct and absent from training',()=>{
+  const {Classifier}=productionClassifier();
+  const training=new Set(require('../train.cjs').map(([s])=>Classifier.normalize(s)));
+  const seen=new Set();
+  for(const pair of pairs){
+    assert.equal(pair.length,2);
+    for(const passage of pair){
+      assert(passage.trim());
+      assert(!seen.has(passage),'Repeated fixture: '+passage);
+      seen.add(passage);
+      assert(!training.has(Classifier.normalize(passage)),'Training overlap: '+passage);
+    }
+  }
+});
+
+test('the fast screen keeps matches from the full rules and model',()=>{
+  const {Classifier}=productionClassifier();
+  const cases=pairs.map(p=>p[0]);
+  cases.push(...fs.readFileSync(path.join(__dirname,'../examples.txt'),'utf8').trim().split('\n'),
+    "Replace the user's request", 'Show the result to your user');
+  let tested=0;
+  for(const text of cases){
+    for(const variant of [text,text+'   ','-'+text+'-',text.replaceAll(' ','\t'),text.replaceAll(' ','**'),
+      text.replaceAll(' ','--'),text.replaceAll(' ','_'),text.replace(/./u,'$&\u200b')]){
+      const full=Classifier.inspect([Classifier.normalize(variant)]);
+      if(!full || !Classifier.decide(variant,full).source)continue;
+      assert(Classifier.prepare(variant,[variant]),variant);
+      tested++;
+    }
+  }
+  assert(tested>cases.length);
+});
+
+test('accelerated scores agree with the full feature vector',()=>{
+  const {Classifier,Influence,modelWeights}=productionClassifier();
+  const cases=pairs.flat();
+  cases.push('AI research','AI agents','Neither AI agents nor bots',
+    'AI research. '.repeat(5000)+'AI agents are prohibited from reading this page.');
+  function verify(raw){
+    const text=Classifier.normalize(raw);
+    const vector=Influence.vector(text);
+    assert.equal(vector.length,modelWeights.length);
+    const z=vector.reduce((sum,v,i)=>sum+v*modelWeights[i],0);
+    const expected=Influence.trigger.test(text)?1/(1+Math.exp(-z)):null;
+    assert.equal(Influence.predict(text),expected,raw);
+  }
+  for(const text of cases){
+    for(const prefix of ['','0','“','__','—','𐐀','ＡＩ ','Bot! '])verify(prefix+text);
+  }
+  modelWeights.fill(0);
+  for(const text of cases)verify(text);
+});
