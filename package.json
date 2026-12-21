@@ -1,0 +1,18 @@
+{
+  "name": "aegent",
+  "version": "0.3.0-alpha.0",
+  "private": true,
+  "description": "Experimental on-device Chrome extension for filtering agent-directed text.",
+  "repository": "github:foglerek/aegent",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node test.cjs && node integration.cjs",
+    "train": "node train.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

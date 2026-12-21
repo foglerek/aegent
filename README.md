@@ -1,0 +1,57 @@
+# Aegent
+
+**Alpha · Chrome Manifest V3 · English**
+
+Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Chrome displays this build as **Agent Text Filter 0.3.0**.
+
+**Use a test profile.** The filter can remove legitimate text, including access restrictions. It can also miss instructions or run too late for a particular reader. Keep action approvals and permission checks independent of page filtering.
+
+## Install
+
+The extension needs desktop Chrome with unpacked extensions enabled. No build, server, account, API key or Node installation is needed to run it.
+
+1. Clone this repository or extract a source archive to a stable directory.
+2. In the profile used for browsing, open `chrome://extensions` and turn on **Developer mode**.
+3. Select **Load unpacked** and choose the [extension](extension/) directory containing `manifest.json`.
+4. Pin **Agent Text Filter** and reload the pages you want to test.
+
+The badge counts blocked occurrences on the current page, including frames. A blank badge means zero and `!` indicates an error. Re-rendered text can count again. Click the icon to search the local corpus by text, rule or URL. Use **Refresh** for new records.
+
+After updating the source, reload the extension in Chrome and refresh the page. To recover hidden text, disable the extension and reload after saving your work.
+
+## How a decision is made
+
+1. [filter.js](extension/filter.js) groups DOM text, including inline fragments, and checks selected attributes and comments. It evaluates built-in patterns and looks for candidate terms such as *AI*, *agent*, *artificial intelligence*, *LLM*, *bot* and named assistants.
+2. For a new qualifying passage, the content script calls `Influence.predict()` in [model.js](extension/model.js). This is synchronous JavaScript. It computes binary language features, multiplies them by [bundled weights](extension/weights.js) and applies a logistic function. There is no remote model call or access token.
+3. A built-in match is labeled **Initial**. Otherwise a score of **0.90 or higher** produces a **Detected** block. Both paths may show a score. One classifier evaluates attempts to redirect, assert authority or prevent action regardless of apparent source. Scores are uncalibrated and cannot establish malicious intent. The separate written-authorization rule replaces matching wording with a fixed summary. Other blocks are blanked.
+4. Chrome runtime messages go to the [local extension worker](extension/worker.js) for badge updates, storage and matching against prior blocks. Below-threshold candidates can still match a saved passage asynchronously. Repeated hits retain their original source and score. The corpus does not retrain the classifier.
+
+## Privacy and limits
+
+The [manifest](extension/manifest.json) grants content scripts access to permitted HTTP and HTTPS sites and related frames. There are no external inference or analytics requests. Training and testing use synthetic fixtures. Installing development tools can require network access.
+
+- Blocked content can contain private data. Up to 1,500 recently matched passages are saved in the profile's IndexedDB without separate encryption. Each record stores the first URL and up to ten recent distinct URLs. Credentials, query strings and fragments are omitted. Paths can still contain sensitive values.
+- Cache keys use SHA-256 over case-sensitive text with normalized whitespace. Unmatched candidates are not persisted. Passages over 32,000 UTF-16 units count toward the badge but are not saved. Incognito history is skipped.
+- The corpus displays untrusted text. A screen-reading agent could see it there. Remove entries individually or clear the corpus. Deleting history does not exempt future matches. Reload pages to clear in-memory decisions.
+- A page reader can see text before the mutation observer runs. Split paragraphs, late content, images, canvas, PDFs, browser UI, editable areas and direct API reads can escape filtering. A missing restriction never grants permission.
+
+## Development requirements
+
+Use Node.js 20 or later and npm. The tested setup used Node 24, npm 11 and Playwright 1.66.0. Playwright is a development dependency. Run these commands from the repository root.
+
+```sh
+npm ci
+npx playwright install chromium --no-shell
+npm test
+```
+
+On Linux runners that also need system libraries, use `npx playwright install --with-deps chromium --no-shell`. The tests run loopback pages in temporary Chromium profiles.
+
+| File | Purpose |
+| --- | --- |
+| [test.cjs](test.cjs) | DOM and accessibility checks, frames, timing, editable fields and paired paragraphs |
+| [integration.cjs](integration.cjs) | Search, provenance, badge counts, URL redaction and persistence after restarting with zeroed test weights |
+| [train.cjs](train.cjs) | Generate 1,098 synthetic training rows and fit logistic regression locally |
+| [examples.txt](examples.txt) and [holdout.txt](holdout.txt) | Regression fixtures, excluded from training |
+
+To reproduce the bundled model, run `npm run train` and check `git diff -- extension/weights.js`. Training overwrites that file. The regression tests do not measure real-world precision or recall.

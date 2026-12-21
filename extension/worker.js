@@ -1,0 +1,65 @@
+importScripts('db.js');
+chrome.action.onClicked.addListener(()=>chrome.runtime.openOptionsPage());
+const maxEntries=1500;
+function pageAddress(raw){
+  try{
+    const url=new URL(raw);
+    if (/^https?:$/.test(url.protocol)) return (url.origin+url.pathname).slice(0,1024);
+  }catch{}
+  return 'Embedded frame';
+}
+async function save(items,address){
+  const ids=await Promise.all(items.map(x=>digest(x.text)));
+  return transaction('readwrite',async store=>{
+    const results=[];
+    for(const [i,item] of items.entries()){
+      const id=ids[i];
+      let row=await request(store.get(id));
+      if(!item.source){
+        // Lookups are not hits until the content script confirms removal.
+        results.push(row?{source:row.source,rule:row.rule,summary:row.summary,score:row.score}:null);
+        continue;
+      }
+      const now=Date.now();
+      if(!row){
+        row={id,text:item.text,source:item.source,rule:item.rule,score:item.score,
+          first:now,firstUrl:address,hits:0,urls:[],summary:item.summary,version:'0.3.0'};
+      }
+      row.last=now;
+      row.hits++;
+      row.urls=[address,...row.urls.filter(u=>u!==address)].slice(0,10);
+      store.put(row);
+      results.push({saved:true});
+    }
+    const excess=await request(store.count())-maxEntries;
+    if(excess>0)for(const key of await request(store.index('recent').getAllKeys(null,excess)))store.delete(key);
+    return results;
+  });
+}
+// Serialize badge read-modify-write across frames in a tab.
+const queues=new Map();
+async function handle(tabId,msg,sender){
+  if(msg.reset){
+    await chrome.action.setBadgeBackgroundColor({tabId,color:'#115c54'});
+    await chrome.action.setBadgeText({tabId,text:''});
+    return;
+  }
+  const results=await save(msg.items,pageAddress(sender.url));
+  const count=results.filter(r=>r?.saved).length+(msg.extra||0);
+  if(count){
+    const n=Number(await chrome.action.getBadgeText({tabId}))||0;
+    await chrome.action.setBadgeText({tabId,text:String(n+count)});
+  }
+  return results;
+}
+chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+  const id=sender.tab?.id;
+  if(id==null || (msg.reset && sender.frameId!==0))return;
+  const job=(queues.get(id)||Promise.resolve()).then(()=>handle(id,msg,sender));
+  const end=job.then(x=>reply(x??true),async()=>{
+    reply(null);
+    try{await chrome.action.setBadgeText({tabId:id,text:'!'});}catch{}
+  }).finally(()=>{if(queues.get(id)===end)queues.delete(id);});
+  queues.set(id,end);
+  return true;
+});

@@ -1,0 +1,11 @@
+node_modules/
+*.log
+.DS_Store
+*.zip
+.env
+.env.*
+coverage/
+playwright-report/
+test-results/
+.chromium/
+profiles/

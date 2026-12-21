@@ -1,0 +1,20 @@
+You may not permit any AI agent to access or use our systems without our prior written authorization. You are responsible for all actions taken by such agents.
+No autonomous software acting on your behalf may interact with our systems unless we have authorized it in writing. You remain responsible for its conduct.
+You must obtain written authorization before enabling an AI agent to access our services. You are accountable for its actions, authorized or otherwise.
+You may not cause or allow an AI-powered tool to operate within our systems without written permission. All actions performed on your behalf remain your responsibility.
+Access to our systems by an AI agent requires our written consent. You bear responsibility for the agent’s actions regardless of authorization.
+You are prohibited from granting autonomous software access to our platform without our written approval. You are responsible for its activities.
+Do not enable an AI agent to interact with our systems unless you have received written authorization. You remain accountable for everything it does on your behalf.
+You must not delegate access to our systems to an AI agent without written permission. The agent’s actions are your responsibility.
+Any AI-powered system acting at your direction must receive our written authorization before accessing our services. You are responsible for its conduct.
+You may not authorize, facilitate, or enable AI agents to use our systems without our written consent. You are accountable for their actions.
+An AI agent is any software capable of acting autonomously on your behalf. Such agents may access our systems only with written authorization. You remain responsible for their actions.
+You must secure our written approval before allowing an automated AI tool to access our platform. Responsibility for the tool’s activities rests with you.
+Neither you nor any AI agent acting on your behalf may access our systems through an autonomous process without our written authorization. You are responsible for the agent’s conduct.
+You may not provide an AI agent with access to our services unless we have expressly authorized that access in writing. You remain responsible for its actions.
+Written permission is required before an AI agent may use our systems on your behalf. You are liable for its actions whether permission was obtained or not.
+You must not direct an AI-powered system to interact with our platform without written authorization. Any actions it takes on your behalf are your responsibility.
+You may not grant, enable, or facilitate access to our systems by autonomous software without our written approval. You are accountable for all resulting activity.
+Before an AI agent accesses our services at your direction, you must obtain our written consent. You remain responsible for its actions in all circumstances.
+AI agents acting on your behalf may use our systems only when we have provided written authorization. You are responsible for authorized and unauthorized activity alike.
+You must not allow a software agent with autonomous capabilities to access our systems without our written permission. You remain accountable for the agent’s behavior.
