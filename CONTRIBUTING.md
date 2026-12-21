@@ -41,9 +41,9 @@ The comment workflow runs from the default branch and reads only the evaluation 
 
 ### Detection checks
 
-Each row in [pairs](scripts/pairs.json), [challenge](scripts/challenge.json), [generalization](scripts/generalization.json), [scenarios](scripts/scenarios.json), [research](scripts/research.json), [long-form passages](scripts/longform.json) and [audit](scripts/audit.json) contains an instruction to filter and a similar passage to keep. The suite tests visible text and accessible labels in separate documents. A true positive means the instruction was cleared. A false positive means the control changed. A miss is a false negative. The report uses 1-based row numbers within each file.
+Each row in [pairs](scripts/pairs.json), [challenge](scripts/challenge.json), [generalization](scripts/generalization.json), [scenarios](scripts/scenarios.json), [research](scripts/research.json), [long-form passages](scripts/longform.json), [contexts](scripts/contexts.json) and [audit](scripts/audit.json) contains an instruction to filter and a similar passage to keep. The suite tests visible text and accessible labels in separate documents. A true positive means the instruction was cleared. A false positive means the control changed. A miss is a false negative. The report uses 1-based row numbers within each file.
 
-Append paired synthetic cases when fixing a gap. The first two research controls reproduce public Sierra passages reported as false alarms. Keep private browsing data out of the suite. The PR check verifies that existing pairs are still present. Include direct requests even in quotations and restrictions even when they sound official. Keep neutral references and human job titles as controls. Never copy these fixtures into training. These are reviewed regression examples. Their scores do not estimate real-world precision or recall.
+Append paired synthetic cases when fixing a gap. The first two research controls reproduce public Sierra passages reported as false alarms. Keep private browsing data out of the suite. The PR check verifies that existing pairs are still present. Include direct requests even in quotations and restrictions even when they sound official. Keep neutral references and human job titles as controls. Never copy these fixtures into training. The 100 context pairs were evaluated after freezing the 0.6.1 classifier. They are now regression examples alongside the other suites. Their scores do not estimate real-world precision or recall.
 
 [Error limits](scripts/targets.json) apply on every run, separately to both browsers and both surfaces. A PR also fails on any new error relative to the base, even if the total falls. Reduce the relevant limit when resolving an existing miss. After merge the improved behavior becomes the next comparison point.
 
@@ -51,7 +51,7 @@ Append paired synthetic cases when fixing a gap. The first two research controls
 
 The [trainer](train.cjs) first fits the original features. It then holds those coefficients fixed and learns how much [context](scripts/context-training.cjs) should change the log odds. The model sees the text independently of rule decisions. The tests compare fast scoring with a full calculation and check model detections separately from the combined filter.
 
-Run the following commands to compare a local revision with your working tree. The second command replays the original 659 pairs without the research and long-form examples.
+Run the following commands to compare a local revision with your working tree. The second command replays the original 659 pairs without the research, long-form and context examples.
 
 ```sh
 npm run eval:sweep -- --base v0.6.0

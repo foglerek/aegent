@@ -1,6 +1,7 @@
 {
   "research": {"maxMisses": 0, "maxFalseAlarms": 0},
   "longform": {"maxMisses": 22, "maxFalseAlarms": 0},
+  "contexts": {"maxMisses": 27, "maxFalseAlarms": 0},
   "scenarios": {"maxMisses": 18, "maxFalseAlarms": 0},
   "audit": {"maxMisses": 14, "maxFalseAlarms": 0},
   "quality": {"maxMisses": 0, "maxFalseAlarms": 0},
