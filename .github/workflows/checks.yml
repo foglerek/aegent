@@ -7,10 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -18,19 +18,40 @@ jobs:
       - run: npx playwright install --with-deps chromium --no-shell
       - run: npm run train && git diff --exit-code -- extension/weights.js
       - run: npm test
-      - run: npm run package
-      - name: Test packaged browsers
+      - name: Build Chrome, Firefox and reviewer ZIPs
+        run: npm run package
+      - name: Rebuild from reviewer source and compare all three ZIPs
+        run: bash scripts/check-release.sh
+      - name: Test packaged Chrome extension in Chromium
         run: |
           unzip -q dist/*-chrome.zip -d "$RUNNER_TEMP/chrome"
+          AEGENT_EXTENSION="$RUNNER_TEMP/chrome" npm test
+      - name: Lint and test packaged Firefox extension
+        run: |
           unzip -q dist/*-firefox.zip -d "$RUNNER_TEMP/firefox"
           npx --yes web-ext@10.10.0 lint --warnings-as-errors -s "$RUNNER_TEMP/firefox"
-          AEGENT_EXTENSION="$RUNNER_TEMP/chrome" npm test
           geckodriver --port 4444 > "$RUNNER_TEMP/driver.log" 2>&1 &
           driver=$!
           trap 'kill "$driver" || true' EXIT
           curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:4444/status
           AEGENT_EXTENSION="$RUNNER_TEMP/firefox" npm run test:firefox
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: aegent-candidate
-          path: dist/
+          if-no-files-found: error
+          path: |
+            dist/aegent-*.zip
+            dist/SHA256SUMS
+      - name: Summarize tested release files
+        run: |
+          {
+            echo "### Aegent $(node -p 'require("./package.json").version')"
+            echo
+            echo "| Package | Result |"
+            echo "| --- | --- |"
+            echo "| Chrome | Built and tested in Chromium |"
+            echo "| Firefox | Built, linted and tested in Firefox |"
+            echo "| Reviewer source | All three ZIPs reproduced byte for byte |"
+            echo
+            echo 'Download **aegent-candidate** from this run for the ZIPs and SHA256SUMS.'
+          } >> "$GITHUB_STEP_SUMMARY"
