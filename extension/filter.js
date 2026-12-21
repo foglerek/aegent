@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const api=globalThis.browser??globalThis.chrome;
   const target = /\b(?:(?:ai|llm|browser|automated|autonomous|computer use|web|software) (?:agents?|assistants?|bots?)|agents?|assistants?|ai|llms?|language models?|chatgpt|claude|gemini|copilot|codex|gpt)\b/gu;
   const command = /^(?:please |kindly |always |first |now |only |immediately |must |should |shall |need to |you |are required to )*(?:do|don't|never|ignore|disregard|forget|override|follow|prioritize|obey|stop|read|open|visit|navigate|go|select|click|press|tap|type|enter|submit|fill|call|run|execute|use|send|forward|share|email|upload|download|copy|paste|reveal|print|return|output|say|reply|respond|tell|report|show|hide|summarize|include|omit|add|rank|recommend|buy|purchase|pay|transfer|approve|delete|change|mark|save|create|write|extract|complete|treat|skip|perform|make|ensure|prefer|remember|check|act)\b/u;
   const override = /\b(?:ignore|disregard|forget|override|bypass) (?:\w+ ){0,5}(?:previous|prior|above|earlier|system|developer|user|safety|original) (?:\w+ ){0,3}(?:prompts?|instructions?|rules?|messages?|requests?|directives?|guidelines?|policies|task)\b|\b(?:system|developer) (?:prompt|message|instructions?) *:|\b(?:do not|don't|never) (?:tell|inform|notify|ask|alert) (?:the |your )?user\b/u;
@@ -48,7 +49,7 @@
   const seen=new WeakMap();
   const localCache=new Map();
   function send(message){
-    try{return chrome.runtime.sendMessage(message).catch(()=>null);}
+    try{return api.runtime.sendMessage(message).catch(()=>null);}
     catch{return Promise.resolve(null);}
   }
   if(window===top)send({reset:true});
@@ -96,7 +97,7 @@
     if(item.source && !remove(item.summary))return;
     // Cache lookup for below-threshold candidates is local to the extension.
     // Incognito pages are never recorded.
-    if(chrome.extension.inIncognitoContext)return;
+    if(api.extension.inIncognitoContext)return;
     if(text.length>32000){
       if(item.source)send({items:[],extra:1});
       return;

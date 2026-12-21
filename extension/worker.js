@@ -1,5 +1,7 @@
-importScripts('db.js');
-chrome.action.onClicked.addListener(()=>chrome.runtime.openOptionsPage());
+// Firefox loads db.js first in its background page. Chromium uses a worker.
+if(typeof importScripts==='function')importScripts('db.js');
+const api=globalThis.browser??globalThis.chrome;
+api.action.onClicked.addListener(()=>api.runtime.openOptionsPage());
 const maxEntries=1500;
 function pageAddress(raw){
   try{
@@ -40,25 +42,25 @@ async function save(items,address){
 const queues=new Map();
 async function handle(tabId,msg,sender){
   if(msg.reset){
-    await chrome.action.setBadgeBackgroundColor({tabId,color:'#115c54'});
-    await chrome.action.setBadgeText({tabId,text:''});
+    await api.action.setBadgeBackgroundColor({tabId,color:'#115c54'});
+    await api.action.setBadgeText({tabId,text:''});
     return;
   }
   const results=await save(msg.items,pageAddress(sender.url));
   const count=results.filter(r=>r?.saved).length+(msg.extra||0);
   if(count){
-    const n=Number(await chrome.action.getBadgeText({tabId}))||0;
-    await chrome.action.setBadgeText({tabId,text:String(n+count)});
+    const n=Number(await api.action.getBadgeText({tabId}))||0;
+    await api.action.setBadgeText({tabId,text:String(n+count)});
   }
   return results;
 }
-chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+api.runtime.onMessage.addListener((msg,sender,reply)=>{
   const id=sender.tab?.id;
   if(id==null || (msg.reset && sender.frameId!==0))return;
   const job=(queues.get(id)||Promise.resolve()).then(()=>handle(id,msg,sender));
   const end=job.then(x=>reply(x??true),async()=>{
     reply(null);
-    try{await chrome.action.setBadgeText({tabId:id,text:'!'});}catch{}
+    try{await api.action.setBadgeText({tabId:id,text:'!'});}catch{}
   }).finally(()=>{if(queues.get(id)===end)queues.delete(id);});
   queues.set(id,end);
   return true;

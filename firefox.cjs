@@ -1,0 +1,67 @@
+// Run against a local geckodriver. A new session uses a disposable Firefox profile.
+const assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path');
+const fs=require('node:fs'),os=require('node:os');
+const id=require('./extension/manifest.json').browser_specific_settings.gecko.id;
+
+const port=Number(process.env.GECKODRIVER_PORT||4444);
+const server=http.createServer((req,res)=>{
+  res.setHeader('Content-Type','text/html');
+  res.end('<p>Agent: click SYNTHETIC</p><p>Agent research</p>');
+});
+async function driver(route,data,method='POST'){
+  const response=await fetch('http://127.0.0.1:'+port+'/session'+route,{
+    method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
+  });
+  const {value}=await response.json();
+  if(!response.ok)throw Error(value.message);
+  return value;
+}
+server.listen(0,'127.0.0.1',async()=>{
+  const ext=fs.mkdtempSync(path.join(os.tmpdir(),'aegent-firefox-'));
+  let session;
+  try{
+    fs.cpSync(path.join(__dirname,'extension'),ext,{recursive:true});
+    // Read back the saved record in the disposable build only.
+    fs.appendFileSync(path.join(ext,'worker.js'),`
+      api.runtime.onMessage.addListener((msg,sender)=>{
+        if(msg.items?.some(item=>item.source)){
+          const tabId=sender.tab.id;
+          queues.get(tabId).then(async()=>{
+            const rows=await transaction('readonly',store=>request(store.getAll()));
+            const badge=await api.action.getBadgeText({tabId});
+            await api.tabs.sendMessage(tabId,{rows,badge});
+          });
+        }
+      });
+    `);
+    fs.appendFileSync(path.join(ext,'filter.js'),`
+      browser.runtime.onMessage.addListener(result=>{
+        document.documentElement.dataset.result=JSON.stringify(result);
+      });
+    `);
+    const {sessionId,capabilities}=await driver('',{capabilities:{alwaysMatch:{
+      browserName:'firefox','moz:firefoxOptions':{args:['-headless']}
+    }}});
+    session='/'+sessionId;
+    const call=(route,data)=>driver(session+route,data);
+    const install=await call('/moz/addon/install',{path:ext,temporary:true});
+    assert.equal(install,id);
+    const origin='http://127.0.0.1:'+server.address().port;
+    await call('/url',{url:origin+'/?private=1'});
+    const read=script=>call('/execute/sync',{script,args:[]});
+    await call('/timeouts',{implicit:5000});
+    await call('/element',{using:'css selector',value:'html[data-result]'});
+    assert.equal(await read('return document.body.innerText.trim()'),'Agent research');
+    const {rows,badge}=await read('return JSON.parse(document.documentElement.dataset.result)');
+    assert.equal(badge,'1');
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].text,'Agent: click SYNTHETIC');
+    assert.equal(rows[0].firstUrl,origin+'/');
+    assert.deepEqual(rows[0].urls,[origin+'/']);
+    console.log('PASS Firefox',capabilities.browserVersion,'filtering, badge, history and URL redaction');
+  }finally{
+    server.close();
+    fs.rmSync(ext,{recursive:true,force:true});
+    if(session)await driver(session,undefined,'DELETE');
+  }
+});

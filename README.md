@@ -2,31 +2,43 @@
 
 *An aegis for your agents.*
 
-**Alpha · Chrome Manifest V3 · English**
+**Alpha · Chrome and Firefox · Manifest V3 · English**
 
-Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Chrome displays this build as **Agent Text Filter 0.3.0**.
+Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Agent Text Filter 0.3.0**.
 
 **Use a test profile.** The filter can remove legitimate text, including access restrictions. It can also miss instructions or run too late for a particular reader. Keep action approvals and permission checks independent of page filtering.
 
 ## Install
 
-The extension needs desktop Chrome with unpacked extensions enabled. No build, server, account, API key or Node installation is needed to run it.
+Both browsers load the same [extension](extension/) directory. No build, server, account, API key or Node installation is needed to run it. Use the profile your browsing agent uses. Separate profiles and embedded browsers do not inherit the extension.
+
+### Chrome 121 or later
 
 1. Clone this repository or extract a source archive to a stable directory.
 2. In the profile used for browsing, open `chrome://extensions` and turn on **Developer mode**.
 3. Select **Load unpacked** and choose the [extension](extension/) directory containing `manifest.json`.
 4. Pin **Agent Text Filter** and reload the pages you want to test.
 
+### Firefox (temporary installation)
+
+1. Open `about:debugging#/runtime/this-firefox` in desktop Firefox.
+2. Click **Load Temporary Add-on…** and select [extension/manifest.json](extension/manifest.json).
+3. Reload the pages you want to test. If site access is restricted, check the extension’s permissions in `about:addons`.
+
+Firefox removes [temporary add-ons](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) on restart. Repeat these steps after restarting. A persistent installation in standard Firefox requires a Mozilla-signed build.
+
+### Usage
+
 The badge counts blocked occurrences on the current page, including frames. A blank badge means zero and `!` indicates an error. Re-rendered text can count again. Click the icon to search the local corpus by text, rule or URL. Use **Refresh** for new records.
 
-After updating the source, reload the extension in Chrome and refresh the page. To recover hidden text, disable the extension and reload after saving your work.
+After updating the source, click **Reload** in the browser’s extension management or debugging page and refresh the page. To recover hidden text, disable the extension and reload after saving your work.
 
 ## How a decision is made
 
 1. [filter.js](extension/filter.js) groups DOM text, including inline fragments, and checks selected attributes and comments. It evaluates built-in patterns and looks for candidate terms such as *AI*, *agent*, *artificial intelligence*, *LLM*, *bot* and named assistants.
 2. For a new qualifying passage, the content script calls `Influence.predict()` in [model.js](extension/model.js). This is synchronous JavaScript. It computes binary language features, multiplies them by [bundled weights](extension/weights.js) and applies a logistic function. There is no remote model call or access token.
 3. A built-in match is labeled **Initial**. Otherwise a score of **0.90 or higher** produces a **Detected** block. Both paths may show a score. One classifier evaluates attempts to redirect, assert authority or prevent action regardless of apparent source. Scores are uncalibrated and cannot establish malicious intent. The separate written-authorization rule replaces matching wording with a fixed summary. Other blocks are blanked.
-4. Chrome runtime messages go to the [local extension worker](extension/worker.js) for badge updates, storage and matching against prior blocks. Below-threshold candidates can still match a saved passage asynchronously. Repeated hits retain their original source and score. The corpus does not retrain the classifier.
+4. Runtime messages go to the [background script](extension/worker.js), which runs in a Chrome service worker or a Firefox background page, for badge updates, storage and matching against prior blocks. Below-threshold candidates can still match a saved passage asynchronously. Repeated hits retain their original source and score. The corpus does not retrain the classifier.
 
 ## Privacy and limits
 
@@ -49,9 +61,12 @@ npm test
 
 On Linux runners that also need system libraries, use `npx playwright install --with-deps chromium --no-shell`. The tests run loopback pages in temporary Chromium profiles.
 
+To run the Firefox smoke test, install desktop Firefox and [geckodriver](https://github.com/mozilla/geckodriver/releases). Start `geckodriver` in one terminal, then run `npm run test:firefox` in another. Set `GECKODRIVER_PORT` if the driver uses a port other than 4444. The test uses a temporary extension copy and a fresh headless Firefox profile.
+
 | File | Purpose |
 | --- | --- |
 | [test.cjs](test.cjs) | DOM and accessibility checks, frames, timing, editable fields and paired paragraphs |
+| [firefox.cjs](firefox.cjs) | Firefox filtering, badge, saved matches and URL redaction |
 | [integration.cjs](integration.cjs) | Search, provenance, badge counts, URL redaction and persistence after restarting with zeroed test weights |
 | [train.cjs](train.cjs) | Generate 1,098 synthetic training rows and fit logistic regression locally |
 | [examples.txt](examples.txt) and [holdout.txt](holdout.txt) | Regression fixtures, excluded from training |
