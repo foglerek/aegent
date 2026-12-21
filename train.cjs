@@ -1,5 +1,5 @@
 // Reproducible full-batch regularized logistic regression on synthetic examples.
-const fs=require('node:fs'), {vector}=require('./extension/model');
+const fs=require('node:fs'), {baseVector,contextVector}=require('./extension/model');
 const examples=[];
 function add(label,text){examples.push([text,label]);}
 const positive=[
@@ -143,9 +143,41 @@ for(const name of ['AI','AI agent','assistant','artificial intelligence','LLM','
 for(const name of ['travel','real estate','insurance','support','sales','literary','booking','customer service']){
  for(const line of ['Your @ agent must call you first.','Please call your @ agent now.','Your @ agent needs authorization before access.','The @ agent is responsible for you.','An @ agent must obtain written consent.','Your @ agent should never share private information.'])add(0,line.replace('@',name));
 }
-module.exports=examples;
+const training=examples.concat(require('./scripts/context-training.cjs'));
+module.exports=training;
+
+// Learn a correction to the base log odds. Feature collisions in the first
+// fit cannot be resolved by giving either label more weight. Fit only the
+// contextual coefficients here so unrelated inputs retain their old scores.
+function fitContext(weights){
+ const rows=training.map(([text,label])=>{
+  const s=text.normalize('NFKC').toLowerCase().replaceAll('’',"'").replace(/[\s_*-]+/g,' ').trim();
+  const z=baseVector(s).reduce((sum,x,i)=>sum+x*weights[i],0);
+  return {context:contextVector(s),label,z};
+ });
+ const groups=rows[0].context.map((_,i)=>rows.filter(row=>row.context[i]));
+ const correction=groups.map(()=>0);
+ // Each group is a binary feature. A damped coordinate Newton step only
+ // changes the logits for the rows in that group.
+ const penalty=0.2;
+ for(let iteration=0;iteration<100;iteration++){
+  for(const [i,group] of groups.entries()){
+   let gradient=penalty*correction[i],curvature=penalty;
+   for(const row of group){
+    const p=1/(1+Math.exp(-row.z));
+    gradient+=p-row.label;
+    curvature+=p*(1-p);
+   }
+   const step=Math.max(-2,Math.min(2,gradient/curvature));
+   correction[i]-=step;
+   for(const row of group)row.z-=step;
+  }
+ }
+ return correction;
+}
+
 if(require.main===module){
- const data=examples.map(([text,label])=>[vector(text.toLowerCase()),label]);
+ const data=examples.map(([text,label])=>[baseVector(text.toLowerCase()),label]);
  const w=data[0][0].map(()=>0);
  for(let j=0;j<2500;j++){
   const g=w.map((v,i)=>i?v*0.25:0);
@@ -155,6 +187,7 @@ if(require.main===module){
   }
   w.forEach((v,i)=>w[i]-=g[i]/data.length);
  }
+ w.push(...fitContext(w));
  fs.writeFileSync('extension/weights.js','const modelWeights = '+JSON.stringify(w.map(v=>+v.toFixed(7)))+';\n');
- console.log(data.length,'training rows');
+ console.log(training.length,'training rows');
 }

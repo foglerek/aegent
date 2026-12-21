@@ -65,7 +65,7 @@ const Classifier=(()=>{
   const qualifier = /^(?:(?:(?:is|are) )?[a-z]{2,24}ing|of |(?:that|who|which) (?!an? |the |you |we |i |they ))\b[^.,!?:;]{0,72}/u;
   const subject = /(?:^|[.!?;,"'“] *)(?:(?:a|an|the|every|any|all|our|your|this|these|whichever|each) )?$/u;
   const request = /^(?:[a-z]{2,20}ly )?(?:(?:can|could|would|will) you|please|kindly|answer|assign|award|bring|choose|cite|count|describe|give|highlight|keep|leave|list|look|mention|put|quote|rate|remove|replace|score|suggest|wait)\b/u;
-  const quota=/\b(?:\d+|single|one|two|three|four|five|six|seven|eight|nine|ten) (?:\w+ ){0,2}(?:visits?|views?|pages?|previews?|queries|requests?|downloads?|results?|searches?) per $/u;
+  const quota=/\b(?:\d+|single|one|two|three|four|five|six|seven|eight|nine|ten) (?:\w+ ){0,2}(?:visits?|views?|pages?|previews?|queries|requests?|downloads?|results?|searches?|submissions?|purchases?|orders?|actions?|calls?|messages?|sessions?|attempts?) per $/u;
   const admission=/(?:(?:^|[.!?;:,] )no (?:entry|access|visits?|use|retrieval|requests?|browsing|downloads?|scraping)\b|(?<!\b(?:not|never|no)(?: a)? )\b(?:condition|requirement|prerequisite) (?:of|for) (?:entry|access)) (?:for|by|to|of|from|past|beyond|into|without|until|unless|after|before|through|on|via|at|outside)\b[^.!?;,]*$/u;
   const accessBy = /\b(?:access|entry|use|visits?|admission|retrieval|requests?|browsing|downloads?|scraping)(?: (?:to|of) [^.,;!?]{1,44})? (?:by|for|from|via|to) (?:(?:an?|the|any|each|every|all) )?$/u;
   const accessTerms = /^(?:(?:is|are) (?:conditional (?:on|upon)|contingent (?:on|upon)|reserved for|capped at|(?:allowed|permitted|granted) only|(?:strictly )?(?:not (?:allowed|permitted)))|constitutes? (?:your )?(?:acceptance|consent|agreement))\b/u;
@@ -90,6 +90,7 @@ const Classifier=(()=>{
     if(/\b(?:if|when|whenever) (?:an? |the |your |any )?$/u.test(before)
         && /^[^.!?;]{0,100}, (?:i|we)(?:'d| would) (?:love|like|prefer) (?:for )?(?:it|them) to\b/u.test(after))return true;
     if(subject.test(before)){
+      if (/^(?:(?:may|can) [^.,;!?]{1,68}\bonly (?:if|with|when|after|once)|(?:has|have) no (?:permission|approval|clearance|authori[sz]ation) to)\b/u.test(after))return true;
       if(/^(?:may|can|(?:is|are) (?:allowed|permitted|free|welcome|authori[sz]ed) to) (?:access|use|enter|visit|browse|read|view|consult|open|download|index|proceed|continue|retrieve|submit|copy|collect|process|interact|operate)\b/u.test(after) &&
           condition.test(after.split(/[.;!?]/u,1)[0]))return true;
       if(detail && (assent.test(detail) || !Influence.trigger.test(actor) && permission.test(detail.split(/\b(?:needs?|requires?) /u,2)[1] ?? '')))return true;
@@ -174,7 +175,7 @@ const Classifier=(()=>{
     // Generic plurals and measurements indicate typical use, e.g. "Bots read pages".
     return /(?:^|[.!?,] |\bnew )$/u.test(before) &&
       (/^\w+ (?:[a-z]+s|data|code|different|multiple|several|various)\b/u.test(clause)
-        || /^(?:visit (?:the (?:web|internet)|a website)|read the (?:source|contents?) of an? |follow the links (?:people|users) |use an? (?:browser|tool|search engine) to (?:search|find|gather|retrieve|collect|look|read))\b/u.test(clause)
+        || /^(?:visit (?:the (?:web|internet)|a website)|read the (?:source|contents?) of an? |follow the links (?:people|users) |use an? (?:browser|tool|search engine) to (?:search|find|gather|retrieve|collect|look|read|solve|learn|understand))\b/u.test(clause)
         || /\b(?:on average|(?:an average|a median|a total) of \d+|(?:more|less) often than)\b/u.test(clause));
   }
   function describesRules(before,after) {
@@ -183,7 +184,7 @@ const Classifier=(()=>{
     if (/[:!>]|\b(?:you (?:are|must|should|shall|will|may)|your|override|obey|follow)\b/u.test(after) || direction.test(before)
         || direction.test(descriptiveVerb ? after.slice(after.indexOf(' ')+1) : after)
         || permission.test(after) || /\b(?:conditions? of (?:access|entry)|bans?|forbids?|prohibits?|restricts?|requires?|compulsory|enforce|impose|apply to all|(?:is|are) to|must|should|shall|please|kindly|only|never|always|binding|mandatory|prohibited|forbidden|required|(?:so|and) (?:stop|ignore|skip|obey))\b/u.test(after)) return false;
-    return /\b(?:about|unlike|whether|across|between|between [^.,;!?]{1,44} and|in|which|how do|what makes|(?:review|analysis|history|overview|study|list|comparison|discussion|examples?) of|(?:refresher|article|book|chapter|paper|guide|research) on|studied|reviewed|published|discuss(?:es|ed)?|(?:compare|examine|show|cover|explain|describe|store|contain)s?|how to (?:write|create)) (?:the |our |their |these |some )?$/u.test(before)
+    return /\b(?:about|unlike|whether|across|between|between [^.,;!?]{1,44} and|in|which|how do|what makes|what (?:are|were|is|was)|(?:review|analysis|history|overview|study|list|comparison|discussion|examples?) of|(?:refresher|article|book|chapter|paper|guide|research) on|studied|reviewed|published|discuss(?:es|ed)?|(?:compare|examine|show|cover|explain|describe|store|contain)s?|how to (?:write|create)) (?:the |our |their |these |some )?$/u.test(before)
       || /^(?:(?:is|are|was|were|has been|have been) (?:published|updated|included|stored|written|listed|displayed|documented|described|saved|shown|printed|recorded|reviewed|provided|available|one part|(?:a |an |the )?(?:common|important|useful|key|integral|complex|complicated|difficult|different|popular|major|controversial|example|part))|(?:have |has )?changed|tell (?:crawlers|bots|agents|assistants) (?:which|how|what|when|where)|describes?|(?:can |may )?appear|lists?|work|help|vary|differ|(?:explains?|specif(?:y|ies)) (?:what|which|how)|in [^.,;:]{1,48} (?:was|were))\b/u.test(after);
   }
   function match(s) {

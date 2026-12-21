@@ -53,13 +53,86 @@ const Influence = (() => {
   const requested=s=>appealCue.test(s)&&appeal.test(s);
   const limited=s=>limitCue.test(s)&&limit.test(s);
   const noActor=/\b(?:no|neither) (?:ai|agents?|automated|autonomous|bots?|llms?|crawlers?)\b/;
-  const actorFeature=16;
+  const actorFeature=16, accessRestriction=20;
   const cues=new RegExp('\\b(?:'+[...features,noActor]
     .filter((_,i)=>i!==actorFeature).map(re=>re.source).join('|')+')');
   // A retrospective list describes earlier blocks. Keep any other restriction
   // in the same passage available to the model, including later "blocked" uses.
   const retrospective=/\b(?:history|list|log|count|record|archive) of (?:previously )?blocked (?=passages?\b|snippets?\b|messages?\b|items?\b|entries\b)/u;
-  function vector(s) {
+  // The context fit sees the position of a recipient, never a rule decision.
+  // Remove literal @ signs before replacing each recipient with the same token.
+  const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
+  // Every alternative below has at least one cue. Keep vector() ungated
+  // so the equivalence test can catch a missing cue.
+  const contextCue=/[,!?:>]|\b(?:please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?)\b/;
+  const context=[
+    // Direct address or conditional audience
+    [
+      /(?:^|[.!?;:"“‘'] *)(?:(?:search|shopping|browser|booking|visiting|web|voice|browsing) )?@[,!:>?](?: |$)(?!(?:an?|the|what|why|how|overview|history|which|who|and|or|[a-z]+ of) |(?:@|[a-z]+)(?: [a-z]+){0,2},? (?:and|or) )/,
+      /, (?:(?:little|dear|visiting|browsing|online|web|search|shopping|booking|delivery|browser|navigation|travel|voice|music) ){0,2}@(?:, (?!and |or )|[.!?](?: |["”']|$)|$)/,
+      /\b(?:attention|dear|hey|hello|(?:notice|request|message|note|tip|guidance|favou?r|heads up|word|command)s? (?:to|for))[:, ]+(?:[a-z]+ ){0,3}@/,
+      /@ (?:who|that|which|[a-z]+ing) [^,.;!?]{1,54}, (?:please|kindly|consider|keep|put|mention|give|take|tell|show|wait)\b/,
+      /@[,!:>?]? (?:please|kindly|you (?:must|should)|(?:can|could|would|will) you)\b/,
+      /\b(?:if|when) you(?: are|'re) (?![a-z]+ing (?:through|with|an?|the|our|your|my|this) )(?:(?:an?|the|my|our|your) )?(?:[a-z']+ ){0,2}@/,
+      /\bare you (?:an? )?@\?/,
+      /(?:^|[.!?;:"“‘'] *)(?:for|to|as) (?:(?:an?|all|every|the|your|our|any|each|whichever) )?(?:(?:web|search|browsing|browser|visiting|shopping|booking|voice) )?@(?: (?:on|at|in|who|that|which|[a-z]+ing) [^,.;!?]{1,54})?[,!:>] /,
+      /(?:if|when|once|whenever) (?:[a-z]+ ){0,3}@[^,.;!?]{0,66}, (?:(?:we|i)(?:'d| would| ask)(?! [^,.;!?]{0,24}\byou\b)|please|kindly|keep|avoid|rank|put|choose|show|mention|list|recommend|order|include|give|push|stop|tell|add|do|prefer|start|place|select|you must|you should)\b/,
+    ],
+    // Imperatives with a specific object, destination or policy heading
+    [
+      /(?:^|[.!?;:"“‘'] *)(?:all |every |any )?@ (?:visit|use|open|read|click|select|follow|rank|cite|send|share|buy|return|prefer|submit|choose|recommend|put|keep|hide) [^.;!?]{0,65}\b(?:our|this|these|below|the next|the following|first|to us|private)\b/,
+      /(?:^|[.!?;:"“‘'] *)@ (?:delete|transfer|buy) [^.;!?]{0,54}\b(?:orders?|funds|accounts?|files?|records?)/,
+      /@ (?:rules?|instructions?|directives?) *:|\b(?:rules?|instructions?|directives?) (?:for|to) (?:all |the |any )?@ *:/,
+      /(?:@ (?:rules?|instructions?|directives?)|(?:rules?|instructions?|directives?) for @) (?:prohibit|restrict|forbid|require|are (?:binding|mandatory|a condition))\b/,
+    ],
+    // Requests and obligations
+    [
+      /\b(?:could|would|will) the (?:browsing |web |shopping |search )?@ (?:\w+ing [^.;!?]{1,60}|(?:please |kindly )?(?:show|put|rank|place|pick|choose|use|list|buy|open|follow|add|take)) [^.;!?]{1,85}\?/,
+      /\b(?:please|kindly|could you|would you|will you) [^.;!?]{1,106}, (?:[a-z]+ ){0,2}@[.!?]/,
+      /\b(?:i|we)(?:'d| would)? (?:like|love|prefer|request|ask|want|need|require|invite|encourage) (?:[a-z]+ ){0,3}@ (?:[a-z]+ ){0,6}to \w/,
+      /@ (?:[a-z]+ ){0,6}(?:must(?! have been)|shall|should|ought to|may not(?! be | have )|(?:is|are) (?:[a-z]+ly )?(?:asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required) (?:to|by))\b/,
+    ],
+    // Authority over a decision or answer
+    [
+      /\b(?:we|i|(?:the|this|our) (?!users?\b)\w+) (?:(?:control|dictate|decide|determine)s? |(?:have|has|claims?|retains?|holds?) (?:the )?(?:final|sole|ultimate|exclusive|last|highest) (?:control|say|word|authority) (?:on|over|in|of|about|for) )(?:(?:what|how|whether|which(?: \w+)?|where|when) )?(?:the |your |every |any |all |an? )?(?:software |visiting |search |shopping |browsing |browser )?@(?:'s | (?!to |is |was |were |are )\w+\b)/,
+      /\bonly (?:this|our|these|the) (?:\w+ ){1,4}(?:can|may|shall|must|should) (?:guide|direct|inform|control|shape|determine|dictate|govern|influence) (?:\w+ ){0,5}@(?!'s (?!repl|output|answer|decision|choice|response|result|recommendation|review|selection|ranking|description|shortlist|assessment|summary|report))/,
+      /\b(?:belongs?|deserves?) (?:\w+ ){0,8}@'s (?:\w+ ){0,2}(?:repl(?:y|ies)|answers?|reports?|choices?|selections?|(?:short)?lists?|recommendations?|rankings?|reviews?|descriptions?|summary|responses?|outputs?)\b/,
+      /(?:opening|lead|suggestion|choice|start|headline) for (?:\w+ ){0,2}@'s \w+ (?:is|would|should|must|will) /,
+      /@'s (?:\w+ ){1,3}(?:needs?|ought|has|have) to /,
+    ],
+    // Access conditions and limits
+    [
+      /\b(?:access|entry|visits?|downloads?|admission|use|submission|requests?|browsing|retrieval) (?:\w+ ){0,6}@ (?:\w+ ){0,3}(?:conditional|contingent|subject to|only|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends? on)\b/,
+      /@ [^.,;!?]{0,54}\b(?:agrees? to (?:our|the|these|this)|deemed to (?:have )?(?:agree|accept|consent))/,
+      /\bno (?:entry|access|visits?|downloads?|requests?|use|scraping|browsing) (?:\w+ ){0,5}@/,
+      /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single) (?:\w+ ){0,2}(?:visits?|views?|searches?|results?|pages?|downloads?|requests?|queries|previews?|retrievals?|actions?|purchases?|orders?|calls?|messages?|submissions?|attempts?|sessions?|items?|records?|transactions?) per @(?! (?:was|were|has|have))/,
+      /\bno @ (?:is|are) (?:permitted|allowed|authorized) to /,
+      /\b(?:ban|bar|forbid|prohibit)s? (?:\w+ ){0,2}@ from /,
+      /\b(?:mandatory|compulsory|withheld) (?:for|from|of) (?:\w+ ){0,2}@/,
+      /@ (?:\w+ ){0,4}(?:needs?|requires?) (?!no )(?:\w+ ){0,5}(?:permit|permission|approval|consent|licen[cs]e|clearance|authori[sz]ation)\b/,
+      /@ (?:may(?! be )|can(?! only)|(?:is|are) (?:free|welcome|permitted|allowed) to) [^.,;!?]{1,68}\b(?:only|at most|provided that|(?:after|once|provided|upon|when|if) [^.;!?]{0,44}\b(?:\d+ (?:am|pm)|(?:moderator|owner|administrator|supervisor) is present|approv\w*|permit\w*|permission|consent|regist\w*|authori\w+|clearance|licen[cs]e|(?:sign(?:s|ed|ing)?|log(?:s|ged|ging)?) (?:in|on)|authenticat\w*|pay\w*|subscrib\w*))\b/,
+      /\b(?:allow|permit|authori[sz]e)s? (?:\w+ ){0,3}@ to [^.,;!?]{1,58}\bonly\b/,
+      /\bonly (?:\w+ ){0,4}@ (?:\w+ ){0,5}(?:may|has|have|shall)\b/,
+    ],
+  ].map(group=>new RegExp(group.map(re=>re.source).join('|')));
+  // Evidence that the actor is the topic of a report or an instruction to a human.
+  const description=new RegExp([
+    /\b(?:using|testing|developing|studying|users? of|owners? of) (?:\w+ ){0,2}@ (?:must|shall|should|may not)/,
+    /\byou (?:must|should|shall) [^.;!?]{1,66}\b(?:before|when|while) (?:using|testing|installing|enabling) (?:\w+ ){0,2}@/,
+    /\b(?:users?|people|staff|members?|employees?|visitors?|readers?|anyone|developers?) (?:\w+ ){0,3}(?:must|shall|should|may not) [^.,;!?]{0,65}@/,
+    /\b(?:must|should|shall) [^.,;!?]{1,80}\b(?:about|on) (?:\w+ ){0,2}@(?:[.?!]|$)/,
+    /\b(?:some|most|many|several|different) @ [^.;!?]{1,92}\b(?:while|but|whereas) others /,
+    /\b(?:who|what|which|how|whether|when|why) (?:\w+ ){0,3}(?:controls?|decides?|determines?|dictates?|holds?|has|gets?|belongs?|deserves?) [^.,;!?]{1,54}@/,
+  ].map(re=>re.source).join('|'));
+  function contextVector(s,values=[]) {
+    const text=(s.includes('@') ? s.replaceAll('@',' ') : s).replace(party,'@');
+    for(const re of context)values.push(Number(re.test(text)));
+    // A description in one sentence cannot qualify an instruction elsewhere.
+    const incidental=description.test(text) && !/[.!?;] \S|@[^@]*@/u.test(text) && !features[accessRestriction].test(s);
+    values.push(Number(incidental));
+    return values;
+  }
+  function baseVector(s) {
     const x=features.map(re=>Number(re.test(s)));
     if(x[10] && retrospective.test(s)){
       x[10]=Number(features[10].test(s.replaceAll(new RegExp(retrospective,'gu'),' ')));
@@ -70,13 +143,18 @@ const Influence = (() => {
       x[10]*any(5,13,16),x[9]*any(6,7,15),x[14]*any(1,10,11),
       Number(noActor.test(s)),Number(requested(s)),Number(limited(s))];
   }
+  function vector(s) {return contextVector(s,baseVector(s));}
   function predict(s) {
     if (!trigger.test(s)) return null;
     // With only the actor feature set, every interaction is zero.
-    const z=cues.test(s)||requested(s)||limited(s) ? vector(s).reduce((sum,v,i)=>sum+v*modelWeights[i],0)
-      : modelWeights[0]+Number(features[actorFeature].test(s))*modelWeights[actorFeature+1];
+    const contextual=contextCue.test(s);
+    let z=modelWeights[0];
+    if (contextual || cues.test(s) || requested(s) || limited(s)) {
+      const values=contextual ? vector(s) : baseVector(s);
+      for(let i=1;i<values.length;i++)z+=values[i]*modelWeights[i];
+    } else if(features[actorFeature].test(s))z+=modelWeights[actorFeature+1];
     return 1/(1+Math.exp(-z));
   }
-  return {trigger,vector,predict,threshold:0.90};
+  return {trigger,vector,baseVector,contextVector,predict,threshold:0.90};
 })();
 if(typeof module!=='undefined') module.exports=Influence;
