@@ -14,7 +14,7 @@ Filter agent-directed text on web pages and in frames, with optional searchable 
 
 Aegent looks for text that tries to direct a browsing agent, claim authority or limit its choices. It runs English-language rules and a small model locally. It marks removed passages with a shield or replaces some written-approval language with a fixed notice. It also changes hidden content and accessibility labels. People using the same profile will see those changes too.
 
-The toolbar badge counts matches. Click it to inspect recent passages, pause for a page or tab, disable an exact hostname, or open the optional saved corpus. The storage permission supports session pauses and remembered host exceptions. No account or cloud inference is required.
+The toolbar badge counts matches. Click it to inspect recent passages, switch filtering on or off for an exact hostname, or open the optional saved corpus. Use **Manage allowlist** to edit excluded hosts. Storage keeps that list. The scripting and HTTP/HTTPS host permissions register an early start signal for filtered sites. No account or cloud inference is required.
 
 Experimental. Aegent can remove real access restrictions and miss unwanted instructions. It cannot grant permission, enforce security boundaries or protect every reader. Keep approvals independent. Disable the extension and reload to recover original text. Use a separate profile while testing.
 

@@ -45,30 +45,14 @@ async function save(items,address){
 }
 // Serialize badge read-modify-write across frames in a tab.
 const queues=new Map();
-const tabKey=id=>'pause:'+id;
-api.tabs.onRemoved.addListener(id=>api.storage.session.remove(tabKey(id)));
-
-async function start(tabId, sender, restored) {
-  const key=tabKey(tabId);
-  const state=(await api.storage.session.get(key))[key];
-  if(sender.frameId!==0) return {paused:!!state?.active};
-
-  const host=new URL(sender.url).hostname;
-  const site='site:'+host;
-  const disabled=(await api.storage.local.get(site))[site];
-  // A page pause is consumed by the requested reload. Never carry it to
-  // a different URL or persist the original path in extension settings.
-  const once=state?.next && state.next===await digest(sender.url);
-  const active=disabled?'site':state?.tab?'tab':once?'page':null;
-  if(active)await api.storage.session.set({[key]:{active,tab:!!state?.tab}});
-  else if(state)await api.storage.session.remove(key);
-  await api.action.setBadgeBackgroundColor({tabId,color:active?'#97432e':'#115c54'});
-  await api.action.setBadgeText({tabId,text:active?'OFF':restored?String(restored):''});
-  return {paused:!!active};
+async function start(tabId, {disabled,restored}) {
+  await api.action.setBadgeBackgroundColor({tabId,color:disabled?'#97432e':'#115c54'});
+  await api.action.setBadgeText({tabId,text:disabled?'OFF':restored?String(restored):''});
+  return {disabled};
 }
 
 async function handle(tabId,msg,sender){
-  if(msg.start)return start(tabId,sender,msg.restored);
+  if(msg.start)return start(tabId,msg);
   if(msg.inspect){
     const url=api.runtime.getURL('inspect.html')+'#'+tabId+'/'+encodeURIComponent(msg.inspect);
     await api.tabs.create({url});
@@ -82,9 +66,60 @@ async function handle(tabId,msg,sender){
   }
   return results;
 }
+// Register a synchronous start signal on filtered sites only. The manifest
+// script can still check storage if registration is pending or unavailable.
+async function syncSites(){
+  const data=await api.storage.local.get(null);
+  const hosts=Object.keys(data).filter(key=>key.startsWith('site:') && data[key]);
+  const script={id:'early',matches:['http://*/*','https://*/*'],runAt:'document_start',
+    js:['early.js'],excludeMatches:hosts.map(key=>'*://'+key.slice(5)+'/*')};
+  const installed=await api.scripting.getRegisteredContentScripts({ids:[script.id]});
+  if(installed.length)await api.scripting.updateContentScripts([script]);
+  else await api.scripting.registerContentScripts([script]);
+}
+let changes=syncSites().catch(()=>{});
+
+async function changeFiltering({tabId,host,off}){
+  if(tabId!=null){
+    const page=await api.tabs.sendMessage(tabId,{pageInfo:true},{frameId:0}).catch(()=>null);
+    if(!host || page?.host!==host)return {error:'Page changed. Reopen Aegent on the current site.'};
+  }
+  const key='site:'+host;
+  const previous=(await api.storage.local.get(key))[key];
+  try{
+    if(off)await api.storage.local.set({[key]:true});
+    else await api.storage.local.remove(key);
+    await syncSites();
+  }catch{
+    if(previous)await api.storage.local.set({[key]:true});
+    else await api.storage.local.remove(key);
+    return {error:'Could not save this hostname. Check site access and try again.'};
+  }
+  if(tabId==null)return {ok:true};
+  try{
+    await api.tabs.reload(tabId);
+    return {ok:true};
+  }catch{
+    return {error:'Setting saved. Reload the tab to apply it.'};
+  }
+}
+
 api.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(msg.change==='site'){
+    if(!['popup.html','allowlist.html'].some(file=>sender.url===api.runtime.getURL(file)))return;
+    changes=changes.then(()=>changeFiltering(msg)).catch(()=>({error:'Could not update the allowlist.'}));
+    changes.then(reply);
+    return true;
+  }
   const id=sender.tab?.id;
   if(id==null || (!msg.start && !msg.inspect && !Array.isArray(msg.items)))return;
+  // Frames inherit the top document's decision, even across worker restarts.
+  // Keep this outside the queue so a frame cannot block top-level startup.
+  if(msg.start && sender.frameId!==0){
+    api.tabs.sendMessage(id,{pageInfo:true},{frameId:0})
+      .then(page=>reply({disabled:!!page?.disabled}),()=>reply({disabled:false}));
+    return true;
+  }
   const job=(queues.get(id)||Promise.resolve()).then(()=>handle(id,msg,sender));
   const end=job.then(x=>reply(x??true),async()=>{
     reply(null);

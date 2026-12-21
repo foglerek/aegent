@@ -52,49 +52,44 @@
     try{return api.runtime.sendMessage(message).catch(()=>null);}
     catch{return Promise.resolve(null);}
   }
-  // Filter from document_start even while the worker wakes up. Only commit
-  // reports once the pause decision arrives. Undo provisional edits on OFF.
-  const startup=send({start:true});
-  let undo=[], paused=false;
+  // The browser signals filtered top-level hosts at document_start.
+  // Fall back to storage while the extension is being installed.
+  let disabled=false, started=false;
+  async function checkSite(){
+    if(window!==top)return !!(await send({start:true}))?.disabled;
+    const key='site:'+location.hostname;
+    return !!(await api.storage.local.get(key).catch(()=>({})))[key];
+  }
+  function start(off,restored=0){
+    if(started)return;
+    started=true;
+    disabled=off;
+    if(window===top)send({start:true,disabled,restored});
+    if(!disabled)observe(document);
+  }
+  let startup;
   const recent=new Map();
   const session=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   let sequence=0;
   if(window===top)api.runtime.onMessage.addListener((msg,sender,reply)=>{
     if(msg.pageInfo){
-      startup.then(()=>reply({url:location.href,session,paused}));
+      startup.then(()=>reply({host:location.hostname,disabled}));
       return true;
     }
   });
   api.runtime.onConnect.addListener(port=>{
-    if(port.name!=='inspect' || paused || api.extension.inIncognitoContext)return;
+    if(port.name!=='inspect' || disabled || api.extension.inIncognitoContext)return;
     startup.then(()=>{
-      if(!paused)port.postMessage({origin:location.origin,rows:[...recent.values()]});
+      if(!disabled)port.postMessage({origin:location.origin,rows:[...recent.values()]});
     }).catch(()=>{});
   });
-  startup.then(state=>{
-    paused=!!state?.paused;
-    if(paused){
-      observer.disconnect();
-      for(const restore of undo.reverse())restore();
-      recent.clear();
-      localCache.clear();
-    }
-    undo=null;
-  });
-  // A restored document skips document_start. Recheck one-load pauses
-  // before leaving an old unfiltered document active on Back or Forward.
   window.addEventListener('pageshow',async event=>{
     if(!event.isTrusted || !event.persisted)return;
-    const state=await send({start:true,restored:api.extension.inIncognitoContext?0:sequence});
-    if(paused && !state?.paused){
-      paused=false;
-      roots=new WeakSet();
-      seen=new WeakMap();
-      observe(document);
-    }else if(!paused && state?.paused){
-      observer.disconnect();
-      paused=true;
-    }
+    observer.disconnect();
+    started=false;
+    roots=new WeakSet();
+    seen=new WeakMap();
+    startup=checkSite().then(off=>start(off,api.extension.inIncognitoContext?0:sequence));
   });
   function enqueue(item,apply){
     if(!reports.length)queueMicrotask(flush);
@@ -103,7 +98,8 @@
   function flush(){
     const batch=reports.splice(0,50);
     if(reports.length)queueMicrotask(flush);
-    startup.then(()=>paused?null:send({items:batch.map(x=>x.item)})).then(results=>{
+    send({items:batch.map(x=>x.item)}).then(results=>{
+      if(disabled)return;
       results?.forEach((result,i)=>{
         if(result && !batch[i].item.source && batch[i].apply(result.summary,result)){
           enqueue({...batch[i].item,...result},null);
@@ -154,7 +150,7 @@
     // Incognito pages are never recorded.
     if(api.extension.inIncognitoContext)return;
     if(text.length>32000){
-      if(item.source)startup.then(()=>{if(!paused)send({items:[],extra:1});});
+      if(item.source)send({items:[],extra:1});
       return;
     }
     enqueue(item,remove);
@@ -165,7 +161,6 @@
     if(value)evaluate(value,[value],el,key,summary=>{
       if(!el.isConnected || el.getAttribute(key)!==value)return false;
       const replacement=summary?notice:'';
-      undo?.push(()=>{if(el.getAttribute(key)===replacement)el.setAttribute(key,value);});
       el.setAttribute(key,replacement);
       return true;
     });
@@ -187,15 +182,6 @@
         || restricted(a) || !restricted(a+' '+b)) return;
     const text=a+'\n\n'+b;
     evaluate(text,[text],first,'pair',()=>{
-      if(undo){
-        const left=[...first.childNodes],right=[...second.childNodes];
-        undo.push(()=>{
-          if(first.textContent===notice && !second.hasChildNodes()){
-            first.replaceChildren(...left);
-            second.replaceChildren(...right);
-          }
-        });
-      }
       first.textContent=notice;
       second.textContent='';
       return true;
@@ -260,7 +246,6 @@
         const value=n.data;
         evaluate(value,[value],n,'comment',()=>{
           if(!n.isConnected || n.data!==value)return false;
-          undo?.push(()=>{if(!n.data)n.data=value;});
           n.data='';
           return true;
         });
@@ -296,12 +281,6 @@
         const anchor=nodes.find(n=>n.data.trim());
         nodes.forEach((n,i)=>{n.data=summary && i===0 ? notice : '';});
         if (!summary && anchor) markBlocked(anchor,id);
-        undo?.push(()=>{
-          shields.get(anchor)?.remove();
-          nodes.forEach((n,i)=>{
-            if(n.data===(summary && i===0?notice:''))n.data=parts[i];
-          });
-        });
         return true;
       });
     }
@@ -336,5 +315,9 @@
       if (!p) scan(n);
     }
   });
-  observe(document);
+  if(window===top){
+    globalThis.aegentStart=()=>start(false);
+    if(globalThis.aegentEarly)start(false);
+  }
+  startup=started?Promise.resolve():checkSite().then(off=>start(off));
 })();

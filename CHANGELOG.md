@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 · Alpha
+
+- Replace temporary pauses and the confirmation prompt with one persistent site switch. Both directions reload the current tab immediately.
+- Manage exact hostnames in the allowlist. Skip scanning excluded pages and their frames. Register early filtering on other hosts with the scripting and HTTP/HTTPS host permissions.
+- Move setting changes and reloads into the background and test the toolbar popup in Firefox.
+- Run `npm run firefox` to refresh the unpacked Firefox development folder without rebuilding a ZIP.
+
 ## 0.5.0 · Alpha
 
 - Mark removed page text with keyboard-accessible shields. Inspect a passage in a separate extension tab even with saved history off.

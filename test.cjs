@@ -27,6 +27,12 @@ server.listen(0,'127.0.0.1',async()=>{
  let ctx;
  try {
  ctx=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext]});
+ const worker=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker');
+ await worker.evaluate(async()=>{
+   await changes;
+   if(!(await chrome.scripting.getRegisteredContentScripts({ids:['early']})).length)
+     throw Error('Missing document_start registration');
+ });
  const page=await ctx.newPage();
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.waitForFunction(()=>window.firstFrame!==undefined);

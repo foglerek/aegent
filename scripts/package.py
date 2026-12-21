@@ -1,6 +1,7 @@
 """Build store and reviewer archives from an explicit allowlist. Python 3.9+."""
 import hashlib
 import json
+import sys
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
@@ -10,7 +11,7 @@ out.mkdir(exist_ok=True)
 manifest = json.loads((root / 'extension/manifest.json').read_text())
 version = manifest['version']
 assert version == json.loads((root / 'package.json').read_text())['version']
-files = ['manifest.json','popup.html','popup.js','popup.css','inspect.html','inspect.js','corpus.html','corpus.css','corpus.js','db.js','filter.js',
+files = ['manifest.json','early.js','allowlist.html','allowlist.js','popup.html','popup.js','popup.css','inspect.html','inspect.js','corpus.html','corpus.css','corpus.js','db.js','filter.js',
          'model.js','weights.js','worker.js', *manifest['icons'].values(), *manifest['action']['default_icon'].values()]
 runtime = {name: (root / 'extension' / name).read_bytes() for name in files}
 docs = ['LICENSE','PRIVACY.md','README.md','CHANGELOG.md','SECURITY.md','CONTRIBUTING.md',
@@ -28,15 +29,32 @@ def archive(label, data):
         assert z.testzip() is None
     checks.append(hashlib.sha256(path.read_bytes()).hexdigest() + '  ' + path.name)
 
+def firefox_dev(data):
+    # Firefox blocks symlinks to sources outside the extension directory.
+    directory = root / 'firefox'
+    for name, content in data.items():
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    print(directory / 'manifest.json')
+
+dev = sys.argv[1:] == ['--firefox-dev']
 for target in ('chrome', 'firefox'):
+    if dev and target != 'firefox':
+        continue
     config = json.loads(runtime['manifest.json'])
     if 'scripts' in config['background'] or 'browser_specific_settings' in config:
         raise ValueError('Keep Firefox-only keys in scripts/firefox.json')
     if target == 'firefox':
         del config['minimum_chrome_version']
         config.update(json.loads((root / 'scripts/firefox.json').read_text()))
-    archive(target, {**runtime, 'manifest.json':json.dumps(config, indent=2)+'\n',
-                     'LICENSE.txt':(root / 'LICENSE').read_bytes()})
+    data = {**runtime, 'manifest.json':(json.dumps(config, indent=2)+'\n').encode(),
+            'LICENSE.txt':(root / 'LICENSE').read_bytes()}
+    if target == 'firefox' and (dev or (root / 'firefox').is_dir()):
+        firefox_dev(data)
+    if dev:
+        sys.exit(0)
+    archive(target, data)
 archive('source', {**{'extension/'+k:v for k,v in runtime.items()},
                    **{name:(root / name).read_bytes() for name in docs}})
 (out / 'SHA256SUMS').write_text('\n'.join(checks)+'\n')

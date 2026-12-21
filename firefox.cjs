@@ -34,6 +34,14 @@ server.listen(0,'127.0.0.1',async()=>{
     // Read back the saved record in the disposable build only.
     fs.appendFileSync(path.join(ext,'worker.js'),`
       api.runtime.onMessage.addListener((msg,sender)=>{
+        if(msg.testPopup)api.action.openPopup();
+        if(msg.start){
+          const tabId=sender.tab.id;
+          queues.get(tabId).then(async()=>{
+            const badge=await api.action.getBadgeText({tabId});
+            if(badge==='OFF')await api.tabs.sendMessage(tabId,{badge});
+          });
+        }
         if(msg.items?.some(item=>item.source)){
           const tabId=sender.tab.id;
           queues.get(tabId).then(async()=>{
@@ -45,11 +53,28 @@ server.listen(0,'127.0.0.1',async()=>{
       });
     `);
     fs.appendFileSync(path.join(ext,'filter.js'),`
+      addEventListener('testPopup',()=>browser.runtime.sendMessage({testPopup:true}));
       browser.runtime.onMessage.addListener(result=>{
+        if(result.pageInfo)return;
+        if(result.badge==='OFF'){
+          const ready=()=>document.documentElement.dataset.result=JSON.stringify(result);
+          if(document.readyState==='loading')addEventListener('DOMContentLoaded',ready);
+          else ready();
+          return;
+        }
         document.documentElement.dataset.result=JSON.stringify(result);
       });
     `);
     // Firefox WebDriver cannot inspect privileged extension pages directly.
+    fs.appendFileSync(path.join(ext,'popup.js'),`
+      const clickSwitch=new MutationObserver(()=>{
+        if(!$('main').hidden){
+          clickSwitch.disconnect();
+          $('#toggle').click();
+        }
+      });
+      clickSwitch.observe($('main'),{attributes:true,attributeFilter:['hidden']});
+    `);
     fs.appendFileSync(path.join(ext,'inspect.js'),`
       new MutationObserver(()=>{
         if(list.querySelector('.detected') && list.querySelector('blockquote').textContent==='Agent: click SYNTHETIC')
@@ -76,6 +101,23 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(rows[0].text,'Agent: click SYNTHETIC');
     assert.equal(rows[0].firstUrl,origin);
     assert.deepEqual(rows[0].urls,[origin]);
+    async function expectFiltering(enabled){
+      const badge=enabled?'1':'OFF';
+      await call('/element',{using:'css selector',value:'html[data-result*=' + JSON.stringify('"badge":"'+badge+'"') + ']'});
+      assert.equal(await read("return document.querySelector('p').textContent"),enabled?'':'Agent: click SYNTHETIC');
+      assert.equal(await read("return document.querySelectorAll('p [role=button]').length"),enabled?1:0);
+    }
+    await read("window.dispatchEvent(new Event('testPopup'))");
+    await expectFiltering(false);
+    await call('/refresh',{});
+    await expectFiltering(false);
+    await call('/url',{url:origin+'/another#section'});
+    await expectFiltering(false);
+    await read("window.dispatchEvent(new Event('testPopup'))");
+    await expectFiltering(true);
+    await call('/refresh',{});
+    await expectFiltering(true);
+    console.log('PASS Firefox popup toggles, automatic reload and persistent site setting');
     const marker=await call('/element',{using:'css selector',value:'p [role="button"]'});
     await call('/element/'+Object.values(marker)[0]+'/click',{});
     await call('/element',{using:'css selector',value:'html[data-result*="inspected"]'});

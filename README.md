@@ -4,7 +4,7 @@
 
 **Alpha · Chrome and Firefox · Manifest V3 · English**
 
-Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Aegent 0.5.0**.
+Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Aegent 0.5.1**.
 
 **Use a test profile.** The filter can remove legitimate text, including access restrictions. It can also miss instructions or run too late for a particular reader. Keep action approvals and permission checks independent of page filtering.
 
@@ -27,12 +27,14 @@ Chrome loads the [extension](extension/) directory directly. Firefox uses the sa
 
 ### Firefox 142+ (temporary installation)
 
-1. From the repository root, run `python3 scripts/package.py` (Python 3.9+). Skip this step if you already have the Firefox ZIP.
+1. Run `npm run firefox` from the repository root (Python 3.9+). This generates the unpacked development folder.
 2. Open `about:debugging#/runtime/this-firefox` in desktop Firefox.
-3. Click **Load Temporary Add-on…** and select `dist/aegent-0.5.0-firefox.zip`.
-4. Reload the pages you want to test. If site access is restricted, check the extension’s permissions in `about:addons`.
+3. Click **Load Temporary Add-on…** and select `firefox/manifest.json`. For a downloaded release you can select the Firefox ZIP instead.
+4. Refresh the tabs you want to test. Check site permissions in `about:addons` if needed.
 
-Firefox removes [temporary add-ons](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) on restart. Select the ZIP again after restarting. Rebuild it after source changes. A persistent installation in standard Firefox requires a Mozilla-signed build.
+Edit files in `extension/`. After source changes run `npm run firefox`, click **Reload** on Aegent’s debugging card and refresh the page. Once the folder exists, `npm run package` also updates it. The folder is generated and edits inside it will be overwritten.
+
+Firefox removes [temporary add-ons](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) on restart. Select the same `firefox/manifest.json` again after restarting. A persistent installation in standard Firefox requires a Mozilla-signed build.
 
 ### Usage
 
@@ -40,15 +42,13 @@ Click an inline shield or focus it and press Enter or Space. Aegent opens the se
 
 Click the toolbar icon for page controls. **Inspect blocked passages** shows up to 100 recent matches per frame, even with history off. Each excerpt is limited to 32,000 UTF-16 units. Older shields can outlast their excerpts. Close the inspection tab when finished. Private tabs skip inspection and history.
 
-| Control | Effect after confirming a reload |
-| --- | --- |
-| Filtering switch | Pause for one load of the current URL. The next full navigation or reload ends the pause. |
-| Pause for this tab | Follow the tab across sites until you resume or close it. |
-| Disable for this host | Remember the exact hostname, including on future visits. Resume on that host to remove the exception. |
+**The site switch reloads the current tab immediately.** Save any edits before switching. Aegent remembers the exact hostname until you change it again. The setting covers embedded frames. Reload other open tabs to apply it there.
 
-Save edits before confirming. Pauses include embedded frames. Reload other open tabs to apply a changed host setting. During startup the filter may briefly change a paused page before it receives the setting and restores the text.
+Choose **Manage allowlist** in the toolbar popup or corpus to add and remove sites. Switching filtering off adds the hostname to this same list. Switching on removes it. An entry for `example.com` leaves `docs.example.com` filtered. Settings page edits apply on the next page load.
 
-The badge counts blocked occurrences including frames. A blank badge means zero, `OFF` means paused and `!` indicates an error. Re-rendered text can count again. Choose **Open corpus** to enable optional history, search by text, rule or site, or remove entries. Use **Refresh** for new records.
+Aegent uses the scripting permission and HTTP/HTTPS host permissions to register an early start signal on filtered sites. On allowlisted sites, the extension checks the hostname and serves toolbar controls without starting the page scanner.
+
+The badge counts blocked occurrences including frames. A blank badge means zero, `OFF` means filtering is disabled for this site and `!` indicates an error. Re-rendered text can count again. Choose **Open corpus** to enable optional history, search by text, rule or site, or remove entries. Use **Refresh** for new records.
 
 History groups revisions when they share a first-seen origin, detection source, rule and a complete opening of at least 120 characters covering 70% or more of each passage. Only the final sentence can differ. The latest version appears first unless a search matches an older version. Expand the card to inspect the other versions or remove them individually. Each version still has its own exact cache key and counts toward the storage limit. Grouping never makes a new sentence inherit a block.
 
@@ -93,7 +93,7 @@ To run the Firefox smoke test, install desktop Firefox and [geckodriver](https:/
 | File | Purpose |
 | --- | --- |
 | [test.cjs](test.cjs) | DOM and accessibility checks, frames, timing, editable fields and paired paragraphs |
-| [firefox.cjs](firefox.cjs) | Firefox filtering, inspection, badge, saved matches and URL redaction |
+| [firefox.cjs](firefox.cjs) | Firefox site switch, automatic reload, filtering, inspection, badge, saved matches and URL redaction |
 | [integration.cjs](integration.cjs) | Search, provenance, badge counts, URL redaction and persistence after restarting with zeroed test weights |
 | [train.cjs](train.cjs) | Generate 1,098 synthetic training rows and fit logistic regression locally |
 | [examples.txt](examples.txt) and [holdout.txt](holdout.txt) | Regression fixtures, excluded from training |

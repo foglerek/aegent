@@ -1,6 +1,6 @@
 # Aegent privacy policy
 
-Applies to Aegent 0.5.0 for desktop Chrome and Firefox.
+Applies to Aegent 0.5.1 for desktop Chrome and Firefox.
 
 ## What the extension sees
 
@@ -10,11 +10,11 @@ Aegent reads and changes page text on permitted HTTP and HTTPS sites, including 
 
 The extension runs its rules and model on your device. It sends no page content, browsing activity, analytics or model inputs to the developer, advertisers or external services. It does not sell data or use your history to train models. Text matches are used for filtering, badge counts and, if enabled, review and repeat detection. Opening a link to GitHub takes you to an external site subject to its own privacy practices.
 
-## Inspection and pauses
+## Inspection and site controls
 
 Each non-private frame holds up to 100 recent blocked excerpts in memory for inspection, limited to 32,000 UTF-16 units each. This works with saving off. The inspection tab displays a snapshot with source origins and detection details. It can remain readable after the source tab closes or the corpus is cleared. Close the inspection tab to dismiss it. Anyone or any agent able to view the extension interface can read that text.
 
-The popup checks the active page URL locally. A one-load pause uses a temporary URL hash. Tab pause settings live in browser session storage. Aegent uses the storage permission to remember these settings and to keep exact hostnames you disable in local extension storage until you re-enable them or clear extension data. Host exceptions apply across tabs on load. Aegent starts filtering while checking for a pause and reverses provisional edits on paused pages without saving them.
+The popup checks the active hostname locally. Aegent uses the storage permission to keep exact hostnames you disable in local extension storage until you re-enable them or clear extension data. Host exceptions apply across tabs on load. The toolbar switch and **Manage allowlist** edit the same list. Aegent uses the scripting and HTTP/HTTPS host permissions to register an early start signal that excludes allowlisted hosts. On excluded sites a local check supports toolbar controls and skips scanning, reporting and saving page content.
 
 ## Optional history
 

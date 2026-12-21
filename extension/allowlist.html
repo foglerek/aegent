@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site allowlist · Aegent</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="corpus.css">
+<script defer src="allowlist.js"></script>
+<header><div class="bar"><strong><img class="brand" src="icons/64.png" width="32" height="32" alt=""> Aegent</strong><span class="local">Settings</span></div></header>
+<main>
+  <div class="bar"><h1>Site allowlist</h1><a href="corpus.html">Open corpus</a></div>
+  <p>Aegent skips filtering on these sites, including their embedded frames. Each entry applies to one exact hostname. Add subdomains separately.</p>
+  <form class="tools">
+    <input id="host" aria-label="Hostname" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="example.com">
+    <button type="submit">Add site</button>
+  </form>
+  <div id="status" role="status">Reload open tabs to apply changes made here.</div>
+  <section id="sites" aria-label="Allowed sites"></section>
+</main>
+</html>

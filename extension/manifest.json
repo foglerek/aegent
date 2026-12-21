@@ -2,9 +2,10 @@
   "manifest_version": 3,
   "minimum_chrome_version": "121",
   "name": "Aegent",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Filters agent-directed text on web pages and in frames, with optional searchable history stored on your device.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "scripting"],
+  "host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Aegent controls",

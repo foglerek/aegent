@@ -8,19 +8,10 @@
 <main hidden>
   <div id="host"></div>
   <h1 id="count"></h1>
-  <button id="toggle" role="switch" aria-checked="true"><span></span><strong>Filtering on</strong></button>
-  <p id="hint">Switch off until the next page load.</p>
+  <button id="toggle" role="switch" aria-checked="true"><span></span><strong>On for this site</strong></button>
+  <p id="hint">Applies to future visits. Switching reloads this tab immediately.</p>
   <button id="inspect">Inspect blocked passages</button>
-  <section>
-    <button id="tab">Pause for this tab</button>
-    <button id="site">Disable for this host</button>
-  </section>
-  <div id="confirm" hidden>
-    <p id="warning"></p>
-    <button id="apply">Reload and apply</button>
-    <button id="cancel">Cancel</button>
-  </div>
 </main>
 <p id="status" role="status">Checking this page…</p>
-<footer><button id="corpus">Open corpus <span aria-hidden="true">↗</span></button></footer>
+<footer><button id="allowlist">Manage allowlist <span aria-hidden="true">↗</span></button><button id="corpus">Open corpus <span aria-hidden="true">↗</span></button></footer>
 </html>
