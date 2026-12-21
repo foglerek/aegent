@@ -1,4 +1,5 @@
 {
+  "research": {"maxMisses": 1, "maxFalseAlarms": 60},
   "audit": {"maxMisses": 28, "maxFalseAlarms": 1},
   "quality": {"maxMisses": 0, "maxFalseAlarms": 0},
   "generalization": {"maxMisses": 0, "maxFalseAlarms": 0},
