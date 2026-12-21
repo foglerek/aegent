@@ -226,9 +226,8 @@
     svg.setAttribute('height','20');
     // Simplified toolbar shield, isolated from page SVG and path styles.
     for (const [fill,d] of [
-      ['#edaa58','M8 0 16 2 15 11 8 16 1 11 0 2Z'],
-      ['#551f24','M8 1.5 14.5 3 13.5 10.5 8 14.5 2.5 10.5 1.5 3Z'],
-      ['#ffdf91','M8 2 13 11 10 10 9.5 9H6.5L6 10 3 11Z M8 5.5 7 7.5H9Z']
+      ['#8045ed','M7.25 .25Q8 0 8.75 .25L14 2Q15 2.3 15 3.5V6Q15 12.5 8 16Q1 12.5 1 6V3.5Q1 2.3 2 2Z'],
+      ['#fff','M3.5 11L6.7 3H9.3L12.5 11H10.2L9.8 10H6.2L5.8 11ZM6.8 8H9.2L8 4.9Z']
     ]) {
       const path=document.createElementNS(ns,'path');
       path.setAttribute('fill',fill);
