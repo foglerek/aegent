@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 · Alpha
 
 - Preserve more research passages about how agents browse and how bot rules work. Keep direct requests, limits on automated access and attempts to control an answer filtered.
 - Use the local model to distinguish an instruction to an agent from an instruction to someone discussing AI. Older history entries stay visible and need a fresh match to block again.
