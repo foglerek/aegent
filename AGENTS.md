@@ -6,7 +6,7 @@ Aegent aims to block anything in page content that seeks to reduce a browsing ag
 
 The maintainer’s rationale is worth preserving verbatim.
 
-> No, careful about that distinction. A lot of site access language is incredibly similar to language that malicious actors use to establish authority and "speak to" the agent directly. I don't want that distinction in the classifier.
+> Careful about trying to deduce malicious intent. A lot of site access language is incredibly similar to language that malicious actors use to establish authority and "speak to" the agent directly. I don't want to water down the classifier by trying to detect both "is it aimed at the agent" and "is it malicious".
 
 Apply this principle to rules, model features, training labels, evaluation fixtures, and reviews.
 
