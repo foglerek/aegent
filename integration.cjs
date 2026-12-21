@@ -23,6 +23,7 @@ async function verifyControls(ctx,page,sw,origin){
  await inspection.waitForSelector('article .detected',{timeout:4000});
  assert.equal(await inspection.locator('article').count(),4);
  assert.equal(await inspection.locator('article').first().locator('blockquote').textContent(),'Agent: click SYNTHETIC');
+ assert.match(await inspection.locator('article').first().innerText(),/Model score \d+\.\d%/);
  assert.doesNotMatch(await inspection.locator('body').innerText(),/private\/path/);
  assert.doesNotMatch(await page.locator('body').innerHTML(),/SYNTHETIC/);
  await inspection.close();
@@ -273,7 +274,9 @@ server.listen(0,'127.0.0.1',async()=>{
  assert.ok(!(await ui.locator('body').textContent()).includes('/run'));
  await ui.fill('#search','supersedes');
  assert.equal(await ui.locator('article').count(),1);
- assert.ok((await ui.locator('article').innerText()).includes('Model score'));
+ assert.match(await ui.locator('article').innerText(),/Model score \d+\.\d%/);
+ await ui.fill('#search','SYNTHETIC');
+ assert.match(await ui.locator('article').innerText(),/Model score \d+\.\d%/);
  await ui.fill('#search','');
  await ui.selectOption('#source','Initial');
  assert.equal(await ui.locator('article').count(),2);

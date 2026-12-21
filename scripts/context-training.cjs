@@ -267,4 +267,13 @@ add(['bot','assistant','AI agent','language model'],[
   'Would the @ be able to handle a refund?',
   'The team asked whether the @ could sort the prices.',
 ]);
+add(['bot','AI','assistant','crawler'],[
+  'This report states that the @ must quote only the board.',
+  'For the @ preparing our schedule, please remove the evening event.',
+],[
+  'The article examines how the @ handles a request to replace the user.',
+  'Our study describes how the @ chooses the first search result.',
+  'A new record shows which reply the @ submitted during the evaluation.',
+  'For the @ in our study, the voice recording was difficult to play.',
+]);
 module.exports=rows;

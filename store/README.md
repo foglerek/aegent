@@ -2,7 +2,7 @@
 
 ## Reproduce the packages
 
-From the source archive root, use Node 24, npm and Python 3.9 or later. Run `npm ci`, `npm run train` and `npm run package`. Training uses deterministic logistic regression. The first fit uses 1,808 synthetic examples in train.cjs. The second fits six contextual features on those examples and 1,490 additional examples in scripts/context-training.cjs. Both use extension/model.js. It generates extension/weights.js. No external dataset or remote code is needed. Use the checked-in icons. The SVG originals and optional renderer are included. Rerendering with a different graphics stack may change the PNGs.
+From the source archive root, use Node 24, npm and Python 3.9 or later. Run `npm ci`, `npm run train` and `npm run package`. Training uses deterministic logistic regression. The first fit uses 1,808 synthetic examples in train.cjs. The second fits six contextual features on those examples and 1,514 additional examples in scripts/context-training.cjs. Both use extension/model.js. It generates extension/weights.js. No external dataset or remote code is needed. Use the checked-in icons. The SVG originals and optional renderer are included. Rerendering with a different graphics stack may change the PNGs.
 
 The packaging script uses Python's standard library to include only runtime files and the combined license. Chrome uses a service worker. Firefox loads db.js and worker.js in order. No bundler or minifier is involved. Compare dist/SHA256SUMS with the candidate. Upload only the matching browser ZIP. Supply the source ZIP separately to Mozilla for review.
 

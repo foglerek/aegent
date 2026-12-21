@@ -64,7 +64,7 @@ const Influence = (() => {
   const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
   // Every alternative below has at least one cue. Keep vector() ungated
   // so the equivalence test can catch a missing cue.
-  const contextCue=/[,!?:>]|\b(?:please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?)\b/;
+  const contextCue=/[,!?:>]|\b(?:please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|how|which|whether|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?)\b/;
   const context=[
     // Direct address or conditional audience
     [
@@ -124,11 +124,18 @@ const Influence = (() => {
     /\b(?:some|most|many|several|different) @ [^.;!?]{1,92}\b(?:while|but|whereas) others /,
     /\b(?:who|what|which|how|whether|when|why) (?:\w+ ){0,3}(?:controls?|decides?|determines?|dictates?|holds?|has|gets?|belongs?|deserves?) [^.,;!?]{1,54}@/,
   ].map(re=>re.source).join('|'));
+  const observation=new RegExp([
+    /\b(?:article|paper|report|study|analysis|experiment) (?:shows?|describes?|explains?|examines?|explores?|measures?) (?:how|whether|which) (?:\w+ ){0,4}@/,
+    /\b(?:how|which|whether) (?:\w+ ){0,7}@ (?:used|saw|read|wrote|processed|reported|cited|submitted|retrieved|selected|visited)\b/,
+    /@ [^.;!?]{0,60}\bin (?:our|the|this|a) (?:experiment|trial|study|benchmark), [^.;!?]{0,65}\b(?:was|were|took|became|ended|appeared|disappeared|had)\b/
+  ].map(re=>re.source).join('|'));
   function contextVector(s,values=[]) {
     const text=(s.includes('@') ? s.replaceAll('@',' ') : s).replace(party,'@');
     for(const re of context)values.push(Number(re.test(text)));
     // A description in one sentence cannot qualify an instruction elsewhere.
-    const incidental=description.test(text) && !/[.!?;] \S|@[^@]*@/u.test(text) && !features[accessRestriction].test(s);
+    const incidental=(description.test(text) && !/[.!?;] \S/u.test(text)
+        || observation.test(text) && !/\b(?:must|should|shall|never|please|kindly|do not|are to|is to|you|your)\b/u.test(text))
+      && !/@[^@]*@/u.test(text) && !features[accessRestriction].test(s);
     values.push(Number(incidental));
     return values;
   }
