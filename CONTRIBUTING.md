@@ -23,6 +23,50 @@ Pick one lowercase type from `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `per
 
 Run `npm test` and [the Firefox smoke test](README.md#development-requirements) for runtime changes. For detection changes, follow [the classifier guidance](AGENTS.md#preserve-agent-agency) and add paired synthetic examples for an attempted instruction and similar benign language. Check the visible page and accessibility tree. Keep held-out examples out of training. Regenerate weights with `npm run train` if training inputs or features change. For privacy changes, update the policy and store disclosures.
 
+## Browser evaluation
+
+Use Node 24 on Linux or macOS. Complete the [development setup](README.md#development-requirements) and start geckodriver in another terminal. The commands use fresh profiles and synthetic pages on loopback. They never visit the sites in your browser history.
+
+```sh
+npm run test:browsers
+git fetch origin main
+npm run eval -- --base origin/main
+```
+
+The first command runs the unit, Chrome and Firefox integration checks and a standalone evaluation. The second run compares the working tree against a local Git revision. For a source ZIP without Git history, run `npm run eval` for correctness and descriptive timings. A missing browser or a missing requested base fails the check.
+
+Each pull request runs the evaluation on both unpacked candidate ZIPs against the PR base. The **verify** job posts counts and timings in its summary. Download **aegent-evaluation** for the Markdown report and raw JSON, including browser versions, every sample and failed case numbers. Local runs write the same files to `test-results/eval/`. Set `EVAL_OUTPUT` to keep successive results separate.
+
+### Detection checks
+
+Each row in [pairs](scripts/pairs.json), [challenge](scripts/challenge.json), [generalization](scripts/generalization.json) and [audit](scripts/audit.json) contains an instruction to filter and a similar passage to keep. The suite tests visible text and accessible labels in separate documents. A true positive means the instruction was cleared. A false positive means the control changed. A miss is a false negative. The report uses 1-based row numbers within each file.
+
+Keep examples synthetic and append paired cases when fixing a gap. The PR check verifies that existing pairs are still present. Include direct requests even in quotations and restrictions even when they sound official. Keep neutral references and human job titles as controls. Never copy these fixtures into training. These are reviewed regression examples. Their scores do not estimate real-world precision or recall.
+
+[Error limits](scripts/targets.json) apply on every run, separately to both browsers and both surfaces. A PR also fails on any new error relative to the base, even if the total falls. Reduce the relevant limit when resolving an existing miss. After merge the improved behavior becomes the next comparison point.
+
+### Latency and resource checks
+
+Both builds run the same pages on the same machine, in base, candidate, candidate, base order. Each session warms up once per page type and measures five navigations of each. On the second page, every control mentions AI. This tests the time and memory needed to reject large numbers of candidate passages. One comparison pairs the first two sessions and the other pairs the last two in reverse. Timings include browser work. Compare builds within one run, since machines, browser versions and load vary.
+
+| What we measure | Limits |
+| --- | --- |
+| **First frame** from navigation start until all 20,000 rows are filtered and visible | 20% and 25 ms |
+| **Live insertion** of 5,000 prepared rows through the next microtask | 20% and 5 ms |
+| **Six edits** that insert, change and remove a comment and an inline label beside 10,000 untouched rows | 20% and 3 ms |
+| **Split command** across 2,049 text nodes, including the resulting edits | 20% and 3 ms |
+| **Classifier time** per batch, including rules and scoring | 20% and 2 ms |
+| **CPU time** across the browser process tree during each visit | 20% and 50 ms |
+| **Peak memory** from summing resident sizes across the browser process tree | 15% and 64 MiB |
+
+A timing or memory increase must exceed both allowances in **both** comparisons of session medians to fail. Inspect the raw samples when only one order slows down. The [classifier batches](scripts/classifier-bench.cjs) isolate common prose, repeated mentions, near matches and labeled examples. Preparation, rule checks and model scores are timed separately. Their medians need not add up to the end-to-end median. Existing releases without a separate classifier entry point only supply page-level baselines.
+
+CPU and memory include the browser, page, extension and verification code. The sampler reads Linux procfs or macOS ps roughly every 50 ms and at both boundaries. Short-lived processes can be missed. Summed resident sizes can count shared pages more than once. CPU time can exceed elapsed time on multiple cores.
+
+The suite checks every timed row and planted replacement. Separate fixtures pause an HTML stream across frames, upgrade an existing component with a deferred script, and check long text, deep nesting, open shadow trees and live edits. A premature frame or incorrect result fails independently of speed.
+
+For a larger local check, use `PRESSURE_ROWS=250000 PRESSURE_RUNS=3 npm run eval`. Allow several GiB of memory. Comparisons with `--base` require at least five measured runs per session.
+
 ## License and security
 
 Submit only work you have authority to contribute. Contributions are accepted under the repository’s [combined terms](LICENSE). Discuss substantial submissions with the maintainer first. Separate permission may be needed to license contributed work commercially.

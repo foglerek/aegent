@@ -33,7 +33,7 @@ const pages = [
   },
   {
     file: 'CONTRIBUTING.md', slug: 'contributing', name: 'Contributing',
-    intro: 'Set up a development environment, run tests and open a pull request.',
+    intro: 'Check detection accuracy, speed and memory use in both browsers before opening a pull request.',
     icon: 'M5 9a3 3 0 1 0 0-6 3 3 0 1 0 0 6Zm0 0v12m14-6a3 3 0 1 0 0 6 3 3 0 1 0 0-6Zm0 0v-5q0-4-4-4h-4m3-3-3 3 3 3',
   },
   {

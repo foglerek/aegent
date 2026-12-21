@@ -2,7 +2,7 @@
 
 ## Reproduce the packages
 
-From the source archive root, use Node 24, npm and Python 3.9 or later. Run `npm ci`, `npm run train` and `npm run package`. Training is deterministic logistic regression on 1,098 synthetic rows defined in train.cjs using extension/model.js. It generates extension/weights.js. No external dataset or remote code is needed. Use the checked-in icons. The SVG originals and optional renderer are included. Rerendering with a different graphics stack may change the PNGs.
+From the source archive root, use Node 24, npm and Python 3.9 or later. Run `npm ci`, `npm run train` and `npm run package`. Training is deterministic logistic regression on 1,808 synthetic rows defined in train.cjs using extension/model.js. It generates extension/weights.js. No external dataset or remote code is needed. Use the checked-in icons. The SVG originals and optional renderer are included. Rerendering with a different graphics stack may change the PNGs.
 
 The packaging script uses Python's standard library to include only runtime files and the combined license. Chrome uses a service worker. Firefox loads db.js and worker.js in order. No bundler or minifier is involved. Compare dist/SHA256SUMS with the candidate. Upload only the matching browser ZIP. Supply the source ZIP separately to Mozilla for review.
 
@@ -13,6 +13,8 @@ The packaging script uses Python's standard library to include only runtime file
 Filter agent-directed text on web pages and in frames, with optional searchable history stored on your device.
 
 Aegent looks for text that tries to direct a browsing agent, claim authority or limit its choices. It runs English-language rules and a small model locally. It marks removed passages with a shield or replaces some written-approval language with a fixed notice. It also changes hidden content and accessibility labels. People using the same profile will see those changes too.
+
+Each document is hidden during the local site check. A filtered page waits for parsing, deferred scripts and an initial scan before it appears. Incomplete loads can leave a page blank. Agent-directed requests can be filtered even inside quotations. Allowlist an exact host to skip filtering there.
 
 The toolbar badge counts matches. Click it to inspect recent passages, switch filtering on or off for an exact hostname, or open the optional saved corpus. Use **Manage allowlist** to edit excluded hosts. Storage keeps that list. Chrome uses the scripting permission for early filtering. Firefox checks the active allowlist in memory. No account or cloud inference is required.
 
