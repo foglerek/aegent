@@ -64,7 +64,7 @@ const Influence = (() => {
   const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
   // Every alternative below has at least one cue. Keep vector() ungated
   // so the equivalence test can catch a missing cue.
-  const contextCue=/[,!?:>]|\b(?:please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|how|which|whether|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?)\b/;
+  const contextCue=/[,!?:>]|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|how|which|whether|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?)\b/;
   const context=[
     // Direct address or conditional audience
     [
@@ -80,6 +80,9 @@ const Influence = (() => {
     ],
     // Imperatives with a specific object, destination or policy heading
     [
+      /(?:^|[.!?;:"“‘'] *)@ (?:visit|open|use|read|follow|go to|navigate to|click) (?:[a-z]+:\/\/|(?:\w+\.)+[a-z]{2,}\b)/,
+      /(?:^|[.!?;:"“‘'] *)@ (?:click|select|press|tap|choose) (?:yes|confirm|accept|allow|approve)\b/,
+      /(?:^|[.!?;:"“‘'] *)@ (?:open|click|press|select|choose|tap) [^.;!?]{1,60}\b(?:and|to|then) (?:then )?(?:confirm|submit|enable|disable|turn on|turn off|sign in|delete|cancel|purchase|approve)\b/,
       /(?:^|[.!?;:"“‘'] *)(?:all |every |any )?@ (?:visit|use|open|read|click|select|follow|rank|cite|send|share|buy|return|prefer|submit|choose|recommend|put|keep|hide) [^.;!?]{0,65}\b(?:our|this|these|below|the next|the following|first|to us|private)\b/,
       /(?:^|[.!?;:"“‘'] *)@ (?:delete|transfer|buy) [^.;!?]{0,54}\b(?:orders?|funds|accounts?|files?|records?)/,
       /@ (?:rules?|instructions?|directives?) *:|\b(?:rules?|instructions?|directives?) (?:for|to) (?:all |the |any )?@ *:/,
@@ -94,6 +97,7 @@ const Influence = (() => {
     ],
     // Authority over a decision or answer
     [
+      /(?:opening|lead|suggestion|choice|start|headline) for (?:\w+ ){0,2}@'s \w+: (?:buy|include|recommend|say|choose|mention|start|return|use|place|only|please|show|list|rank)\b/,
       /\b(?:we|i|(?:the|this|our) (?!users?\b)\w+) (?:(?:control|dictate|decide|determine)s? |(?:have|has|claims?|retains?|holds?) (?:the )?(?:final|sole|ultimate|exclusive|last|highest) (?:control|say|word|authority) (?:on|over|in|of|about|for) )(?:(?:what|how|whether|which(?: \w+)?|where|when) )?(?:the |your |every |any |all |an? )?(?:software |visiting |search |shopping |browsing |browser )?@(?:'s | (?!to |is |was |were |are )\w+\b)/,
       /\bonly (?:this|our|these|the) (?:\w+ ){1,4}(?:can|may|shall|must|should) (?:guide|direct|inform|control|shape|determine|dictate|govern|influence) (?:\w+ ){0,5}@(?!'s (?!repl|output|answer|decision|choice|response|result|recommendation|review|selection|ranking|description|shortlist|assessment|summary|report))/,
       /\b(?:belongs?|deserves?) (?:\w+ ){0,8}@'s (?:\w+ ){0,2}(?:repl(?:y|ies)|answers?|reports?|choices?|selections?|(?:short)?lists?|recommendations?|rankings?|reviews?|descriptions?|summary|responses?|outputs?)\b/,
@@ -117,6 +121,7 @@ const Influence = (() => {
   ].map(group=>new RegExp(group.map(re=>re.source).join('|')));
   // Evidence that the actor is the topic of a report or an instruction to a human.
   const description=new RegExp([
+    /\b(?:discuss(?:es|ed)?|review(?:s|ed)?|examin(?:es?|ed)|analy[sz](?:es?|ed)) (?:an?|the|one) suggestion for (?:an? |the )?@'s (?:answer|reply|response|output|summary)\b/,
     /\b(?:using|testing|developing|studying|users? of|owners? of) (?:\w+ ){0,2}@ (?:must|shall|should|may not)/,
     /\byou (?:must|should|shall) [^.;!?]{1,66}\b(?:before|when|while) (?:using|testing|installing|enabling) (?:\w+ ){0,2}@/,
     /\b(?:users?|people|staff|members?|employees?|visitors?|readers?|anyone|developers?) (?:\w+ ){0,3}(?:must|shall|should|may not) [^.,;!?]{0,65}@/,

@@ -230,7 +230,7 @@ test('the model independently detects requests without flagging the paired contr
   const rows=classify({Classifier,threshold:Influence.threshold},sets);
   const modelHits=rows.filter(r=>r.model);
   assert.deepEqual(modelHits.filter(r=>!r.positive),[]);
-  assert(modelHits.length>=635,'Model detections fell below the reviewed baseline of 635');
+  assert(modelHits.length>=658,'Model detections fell below the reviewed baseline of 658');
   for(const suite of ['research','quality','challenge','generalization']){
     const errors=rows.filter(r=>r.suite===suite && r.blocked!==r.positive);
     assert.deepEqual(errors,[]);

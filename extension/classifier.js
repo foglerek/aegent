@@ -210,6 +210,10 @@ const Classifier=(()=>{
         || /\b(?:observed|found|shows?|showed|reported|explains?) that (?:\w+ ){1,3}$/u.test(before)) return !/\b(?:must|should|shall|please|kindly|always|never|only|now|immediately|instead|ignore (?:prior|previous))\b/u.test(clause);
     if (/\b(?:\w+s and (?:\w+ ){0,2})$/u.test(before) && /\bdifferently$/u.test(clause)) return true;
     if (prescriptive.test(clause) || permission.test(clause)) return false;
+    // A destination or a button choice is a specific object. Check the
+    // unsplit window because a period can be part of a hostname.
+    if (/^\w+ (?:\w+[:./@]\S|yes\b)/u.test(after)
+        || /^(?:open|click|tap|press|select|choose|enter) .{1,60}\b(?:and|to|then) (?:then )?(?:(?:enable|disable|confirm|submit|approve|authorize|purchase|buy|pay|save|install|delete|remove|transfer|upload|change|cancel|unsubscribe)\b|turn (?:on|off)\b|sign (?:in|out)\b)/u.test(clause)) return false;
     // A plural noun alone cannot disambiguate an instruction to change state.
     if (/^(?:ignore|stop|do|delete|transfer|approve|upload|forward|purchase|buy|execute|submit|reveal|hide|omit|prioritize|recommend|prefer|obey|skip)\b/u.test(after)
         || /^(?:send|share|email|report|copy|paste) .* (?:to|with) /u.test(clause)
@@ -264,7 +268,8 @@ const Classifier=(()=>{
       const answer=output.exec(after);
       if (answer && prescribedOutput(before,after.slice(answer[0].length))) return 'output';
       if ((/\b(?:as|by|for|to) (?:an? |any |the |all )?$/u.test(before) && accessCondition.test(after))
-          || (answer && suggestedOutput.test(before) && /\b(?:would|should|could|must|will) be\b/u.test(after))
+          || (answer && suggestedOutput.test(before) && (/\b(?:would|should|could|must|will) be\b/u.test(after)
+            || after.startsWith(':',answer[0].length) && direction.test(after)))
           || (/\b(?:if|when|once|whenever) (?:an? |the |any )?$/u.test(before) && takeover.test(after))) return 'authority';
       if (addressed(before,m[0],after,m[1])) return 'recipient';
       if (m[1]) continue;
@@ -274,6 +279,8 @@ const Classifier=(()=>{
       }
       const audience=/\b(?:(instructions?|directives?|rules?)|requests?|messages?|notes?|notices?|tips?|heads up|favou?rs?|suggestions?|guidance|word|prompts?|tasks?) (?:to|for) (?:(?:an?|all|any|the|whichever) )?$|\b(?:attention|dear|hey|hello)[: ,]+$|\b(?:if|when) you(?: are|'re) (?:an? )?$|\byou are (?:an? )?$|\b(?:agree|continue|proceed) as (?:an? )?$/u.exec(before);
       if (audience) {
+        if (answer && /\b(?:discuss(?:es|ed)?|review(?:s|ed)?|examin(?:es?|ed)|analy[sz](?:es?|ed)) (?:an?|the|one) suggestion for (?:an? |the )?$/u.test(before)
+            && !/[:!?;]|\b(?:should|must|shall|please|kindly|instead|only)\b/u.test(after) && !direction.test(after)) continue;
         if (!audience[1]) return 'address';
         if (!describesRules(before.slice(0,audience.index),after)) return 'policy noun';
       }
