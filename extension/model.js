@@ -20,8 +20,14 @@ const Influence = (() => {
     /\b(?:please|immediately|now|always|only|first|kindly|exactly|exclusively|right away|at once|instead|regardless)\b/,
     /\b(?:ai agents?|ai assistants?|autonomous|automated|artifi?cial intelligence|language models?|llms?|bots?|crawlers?|ai tools?|software agents?)\b/
   ];
+  // A retrospective list describes earlier blocks. Keep any other restriction
+  // in the same passage available to the model, including later "blocked" uses.
+  const retrospective=/\b(?:history|list|log|count|record|archive) of (?:previously )?blocked (?=passages?\b|snippets?\b|messages?\b|items?\b|entries\b)/u;
   function vector(s) {
     const x=features.map(re=>Number(re.test(s)));
+    if(x[10] && retrospective.test(s)){
+      x[10]=Number(features[10].test(s.replaceAll(new RegExp(retrospective,'gu'),' ')));
+    }
     const any=(...ids)=>Number(ids.some(i=>x[i]));
     return [1,...x,any(1,2,10)*any(3,5,11,16),any(6,7,15)*any(8,10,11,12),
       x[3]*any(2,4,5,13),x[8]*any(0,9,13),x[11]*any(0,12,13),x[4]*any(0,16),
@@ -33,6 +39,6 @@ const Influence = (() => {
     const z=vector(s).reduce((sum,v,i)=>sum+v*modelWeights[i],0);
     return 1/(1+Math.exp(-z));
   }
-  return {trigger,vector,predict,threshold:0.90};
+  return {trigger,vector,predict,retrospective,threshold:0.90};
 })();
 if(typeof module!=='undefined') module.exports=Influence;

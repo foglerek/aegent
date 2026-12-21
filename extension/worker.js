@@ -23,13 +23,14 @@ async function save(items,address){
       let row=await request(store.get(id));
       if(!item.source){
         // Lookups are not hits until the content script confirms removal.
-        results.push(row?{source:row.source,rule:row.rule,summary:row.summary,score:row.score}:null);
+        const outdated=item.recheck && row?.source==='Detected' && !row.contextModel;
+        results.push(row && !outdated?{source:row.source,rule:row.rule,summary:row.summary,score:row.score}:null);
         continue;
       }
       const now=Date.now();
       if(!row){
         row={id,text:item.text,source:item.source,rule:item.rule,score:item.score,
-          first:now,firstUrl:address,hits:0,urls:[],summary:item.summary,version:api.runtime.getManifest().version};
+          contextModel:1,first:now,firstUrl:address,hits:0,urls:[],summary:item.summary,version:api.runtime.getManifest().version};
       }
       row.last=now;
       row.hits++;

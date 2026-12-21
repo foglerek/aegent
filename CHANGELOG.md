@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 · Unreleased
+
+- Group closely related revisions in local history while keeping original text, scores, timestamps and removal controls for each version.
+- Stop treating descriptions of lists of previously blocked text as commands to stop. Skip obsolete model hits for those descriptions when the corrected score falls below the threshold.
+
 ## 0.4.0 · Release candidate
 
 - Aegent now appears under the same name in both browsers.

@@ -4,7 +4,7 @@
 
 **Alpha · Chrome and Firefox · Manifest V3 · English**
 
-Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Aegent 0.4.0**.
+Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Aegent 0.4.1**.
 
 **Use a test profile.** The filter can remove legitimate text, including access restrictions. It can also miss instructions or run too late for a particular reader. Keep action approvals and permission checks independent of page filtering.
 
@@ -29,12 +29,14 @@ Chrome loads the [extension](extension/) directory directly. Firefox uses the sa
 
 1. From the repository root, run `python3 scripts/package.py` (Python 3.9+). Skip this step if you already have the Firefox ZIP.
 2. Open `about:debugging#/runtime/this-firefox` in desktop Firefox.
-3. Click **Load Temporary Add-on…** and select `dist/aegent-0.4.0-firefox.zip`.
+3. Click **Load Temporary Add-on…** and select `dist/aegent-0.4.1-firefox.zip`.
 4. Reload the pages you want to test. If site access is restricted, check the extension’s permissions in `about:addons`.
 
 Firefox removes [temporary add-ons](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) on restart. Select the ZIP again after restarting. Rebuild it after source changes. A persistent installation in standard Firefox requires a Mozilla-signed build.
 
 ### Usage
+
+History groups revisions when they share a first-seen origin, detection source, rule and a complete opening of at least 120 characters covering 70% or more of each passage. Only the final sentence can differ. The latest version appears first unless a search matches an older version. Expand the card to inspect the other versions or remove them individually. Each version still has its own exact cache key and counts toward the storage limit. Grouping never makes a new sentence inherit a block.
 
 The badge counts blocked occurrences on the current page, including frames. A blank badge means zero and `!` indicates an error. Re-rendered text can count again. Click the icon to enable optional history and search by text, rule or site. Use **Refresh** for new records.
 

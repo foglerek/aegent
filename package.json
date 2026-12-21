@@ -1,6 +1,6 @@
 {
   "name": "aegent",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "description": "Experimental on-device Chrome and Firefox extension for filtering agent-directed text.",

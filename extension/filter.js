@@ -88,6 +88,8 @@
       const score=inputs.length?Math.max(...inputs.map(s=>Influence.predict(s))):null;
       const source=rule?'Initial':score>=Influence.threshold?'Detected':null;
       item={text,source,rule:rule||'Influence model',score,summary};
+      // Do not replay an obsolete model hit after correcting this feature.
+      if(!source && inputs.some(s=>Influence.retrospective.test(s)))item.recheck=true;
       if(source && text.length<=16000){
         if(localCache.size>=200)localCache.delete(localCache.keys().next().value);
         localCache.set(text,item);
