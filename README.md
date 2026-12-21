@@ -6,7 +6,7 @@ Aegent is a Chrome and Firefox extension that hides instructions aimed at browsi
 
 ## Install
 
-Aegent 0.6.0 is in alpha. It isn't available in the Chrome Web Store or on Firefox Add-ons yet. You can try the [latest GitHub release](https://github.com/foglerek/aegent/releases/latest) without installing any build tools.
+Aegent 0.6.1 is in alpha. It isn't available in the Chrome Web Store or on Firefox Add-ons yet. You can try the [latest GitHub release](https://github.com/foglerek/aegent/releases/latest) without installing any build tools.
 
 Use a separate test profile in your desktop browser. Set your browsing agent to use that profile. Other profiles and embedded browsers won't inherit the extension.
 
