@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 · Alpha
 
 - Hold the page until the initial scan finishes. Slow or incomplete documents can stay blank. A script reading raw text can still see it before filtering.
 - Catch more direct requests, attempts to dictate an answer and conditions on automated access. Preserve more human job titles and neutral help text.
 - Reduce repeated scans of unchanged content and avoid sending passages for badge updates when history is off.
-- Check detection errors, first visible frames, live edits, classifier timing, browser CPU time and memory use in Chrome and Firefox on pull requests.
+- Check detection errors, first visible frames, live edits, classifier timing, browser CPU time and memory use in Chrome and Firefox on pull requests. Update one PR comment with pass or fail, absolute measurements and percentage changes.
 
 ## 0.5.3 · Alpha
 
