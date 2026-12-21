@@ -1,6 +1,6 @@
 # Aegent privacy policy
 
-Applies to Aegent 0.5.1 for desktop Chrome and Firefox.
+Applies to Aegent 0.5.2 for desktop Chrome and Firefox.
 
 ## What the extension sees
 
@@ -14,7 +14,7 @@ The extension runs its rules and model on your device. It sends no page content,
 
 Each non-private frame holds up to 100 recent blocked excerpts in memory for inspection, limited to 32,000 UTF-16 units each. This works with saving off. The inspection tab displays a snapshot with source origins and detection details. It can remain readable after the source tab closes or the corpus is cleared. Close the inspection tab to dismiss it. Anyone or any agent able to view the extension interface can read that text.
 
-The popup checks the active hostname locally. Aegent uses the storage permission to keep exact hostnames you disable in local extension storage until you re-enable them or clear extension data. Host exceptions apply across tabs on load. The toolbar switch and **Manage allowlist** edit the same list. Aegent uses the scripting and HTTP/HTTPS host permissions to register an early start signal that excludes allowlisted hosts. On excluded sites a local check supports toolbar controls and skips scanning, reporting and saving page content.
+The popup checks the active hostname locally. Aegent uses the storage permission to keep exact hostnames you disable in local extension storage until you re-enable them or clear extension data. Host exceptions apply across tabs on load. The toolbar switch and **Manage allowlist** edit the same list. The active list is held in memory and saved locally in the background. Chrome uses the scripting permission to register an early start signal that excludes allowlisted hosts. Firefox asks the extension background page for the setting before scanning. On excluded sites a local check supports toolbar controls and skips scanning, reporting and saving page content.
 
 ## Optional history
 

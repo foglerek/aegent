@@ -66,45 +66,77 @@ async function handle(tabId,msg,sender){
   }
   return results;
 }
-// Register a synchronous start signal on filtered sites only. The manifest
-// script can still check storage if registration is pending or unavailable.
+// Keep the active list in memory. Firefox can queue storage.local reads
+// behind a slow write, including reads by the freshly reloaded document.
+const sites=new Set();
+const ready=api.storage.local.get(null).then(data=>{
+  for(const key of Object.keys(data))if(key.startsWith('site:') && data[key])sites.add(key.slice(5));
+});
 async function syncSites(){
-  const data=await api.storage.local.get(null);
-  const hosts=Object.keys(data).filter(key=>key.startsWith('site:') && data[key]);
+  // Firefox uses the background page's in-memory decision. Re-registering
+  // scripts there can stall a reload independently of the storage write.
+  if(!api.runtime.getManifest().permissions.includes('scripting'))return;
   const script={id:'early',matches:['http://*/*','https://*/*'],runAt:'document_start',
-    js:['early.js'],excludeMatches:hosts.map(key=>'*://'+key.slice(5)+'/*')};
+    js:['early.js'],excludeMatches:[...sites].map(host=>'*://'+host+'/*')};
   const installed=await api.scripting.getRegisteredContentScripts({ids:[script.id]});
   if(installed.length)await api.scripting.updateContentScripts([script]);
   else await api.scripting.registerContentScripts([script]);
 }
-let changes=syncSites().catch(()=>{});
+let changes=ready.then(syncSites).catch(()=>{});
+let writes=Promise.resolve();
+const unsaved=new Set();
+function persist(host,off,tabId){
+  const key='site:'+host;
+  // Order disk writes independently of UI changes, including rapid reversals.
+  writes=writes.then(async()=>{
+    if(off)await api.storage.local.set({[key]:true});
+    else await api.storage.local.remove(key);
+    unsaved.delete(host);
+  }).catch(()=>{
+    unsaved.add(host);
+    if(tabId!=null)api.action.setBadgeText({tabId,text:'!'}).catch(()=>{});
+  });
+  return writes;
+}
 
 async function changeFiltering({tabId,host,off}){
   if(tabId!=null){
     const page=await api.tabs.sendMessage(tabId,{pageInfo:true},{frameId:0}).catch(()=>null);
     if(!host || page?.host!==host)return {error:'Page changed. Reopen Aegent on the current site.'};
   }
-  const key='site:'+host;
-  const previous=(await api.storage.local.get(key))[key];
+  await ready;
+  const previous=sites.has(host);
+  if(off)sites.add(host);
+  else sites.delete(host);
   try{
-    if(off)await api.storage.local.set({[key]:true});
-    else await api.storage.local.remove(key);
     await syncSites();
   }catch{
-    if(previous)await api.storage.local.set({[key]:true});
-    else await api.storage.local.remove(key);
-    return {error:'Could not save this hostname. Check site access and try again.'};
+    if(previous)sites.add(host);
+    else sites.delete(host);
+    return {error:'Could not update the site setting. Check site access and try again.'};
   }
-  if(tabId==null)return {ok:true};
+  const reload=tabId==null?null:api.tabs.reload(tabId);
+  persist(host,off,tabId);
+  api.runtime.sendMessage({sitesChanged:true}).catch(()=>{});
   try{
-    await api.tabs.reload(tabId);
+    await reload;
     return {ok:true};
   }catch{
-    return {error:'Setting saved. Reload the tab to apply it.'};
+    return {error:'Setting changed. Reload the tab to apply it.',changed:true};
   }
 }
 
 api.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(msg.siteStatus){
+    const host=sender.tab && sender.url!==api.runtime.getURL('popup.html')?
+      new URL(sender.url).hostname:msg.host;
+    ready.then(()=>reply({disabled:sites.has(host),unsaved:unsaved.has(host)}),()=>reply(null));
+    return true;
+  }
+  if(msg.listSites && sender.url===api.runtime.getURL('allowlist.html')){
+    ready.then(()=>reply({hosts:[...sites],unsaved:[...unsaved]}),()=>reply(null));
+    return true;
+  }
   if(msg.change==='site'){
     if(!['popup.html','allowlist.html'].some(file=>sender.url===api.runtime.getURL(file)))return;
     changes=changes.then(()=>changeFiltering(msg)).catch(()=>({error:'Could not update the allowlist.'}));

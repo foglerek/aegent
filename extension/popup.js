@@ -12,20 +12,25 @@ async function init(){
     $('#status').textContent='Open a regular web page or reload the tab to manage filtering.';
     return;
   }
-  const site='site:'+page.host;
-  const disabled=!!(await api.storage.local.get(site))[site];
+  let {disabled,unsaved}=await api.runtime.sendMessage({siteStatus:true,host:page.host});
   const badge=await api.action.getBadgeText({tabId:tab.id});
   $('#host').textContent=page.host;
   $('#count').textContent=page.disabled?'Filtering off':
     badge==='!'?'Filter error':(badge||'0')+' blocked';
-  $('#toggle').setAttribute('aria-checked',String(!disabled));
-  $('#toggle strong').textContent=disabled?'Off for this site':'On for this site';
+  function showSwitch(off){
+    $('#toggle').setAttribute('aria-checked',String(!off));
+    $('#toggle strong').textContent=off?'Off for this site':'On for this site';
+  }
+  showSwitch(disabled);
   $('#inspect').disabled=page.disabled || !!tab.incognito;
   $('#inspect').onclick=()=>api.tabs.create({url:api.runtime.getURL('inspect.html')+'#'+tab.id});
   $('#status').textContent=tab.incognito?'Inspection is unavailable in private tabs.':'';
 
   $('#toggle').onclick=async()=>{
-    $('#toggle').disabled=true;
+    if($('#toggle').ariaBusy==='true')return;
+    $('#toggle').ariaBusy='true';
+    showSwitch(!disabled);
+    $('#hint').textContent='Reloading this tab…';
     const result=await api.runtime.sendMessage({change:'site',off:!disabled,tabId:tab.id,host:page.host})
       .catch(()=>null);
     if(result?.ok){
@@ -33,9 +38,13 @@ async function init(){
       return;
     }
     $('#status').textContent=result?.error||'Could not reach Aegent. Reopen the controls and try again.';
-    $('#toggle').disabled=false;
+    if(result?.changed)disabled=!disabled;
+    $('#toggle').ariaBusy='false';
+    showSwitch(disabled);
+    $('#hint').textContent='Switching reloads this tab immediately.';
   };
   if(disabled!==page.disabled)$('#status').textContent='The allowlist changed. Reload this tab to apply the setting.';
+  if(unsaved)$('#status').textContent='The change is active but could not be saved for future sessions.';
   $('main').hidden=false;
 }
 init().catch(()=>{$('#status').textContent='Could not read this tab. Reload the page and try again.';});

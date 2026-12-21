@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.2 · Alpha
+
+- Show the new switch state immediately and reload the tab without waiting for the allowlist to save. Save changes in order in the background.
+- Check the in-memory allowlist in Firefox without re-registering scripts on each toggle. Firefox no longer needs the scripting permission.
+- Test both switch directions in Firefox while storage writes are stalled.
+
 ## 0.5.1 · Alpha
 
 - Replace temporary pauses and the confirmation prompt with one persistent site switch. Both directions reload the current tab immediately.

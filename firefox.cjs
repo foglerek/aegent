@@ -33,7 +33,19 @@ server.listen(0,'127.0.0.1',async()=>{
       "transaction('readwrite',(_,settings)=>request(settings.put(true,'history'))); const maxEntries"));
     // Read back the saved record in the disposable build only.
     fs.appendFileSync(path.join(ext,'worker.js'),`
+      // Hold the persistence queue until both reloads finish. A toggle
+      // awaiting disk, or reading back stale storage, will fail this test.
+      let releaseWrites;
+      writes=new Promise(resolve=>{releaseWrites=resolve;});
       api.runtime.onMessage.addListener((msg,sender)=>{
+        if(msg.finishWrites){
+          releaseWrites();
+          writes.then(async()=>{
+            const key='site:127.0.0.1';
+            const data=await api.storage.local.get(key);
+            await api.tabs.sendMessage(sender.tab.id,{flushed:!data[key] && !unsaved.size});
+          });
+        }
         if(msg.testPopup)api.action.openPopup();
         if(msg.start){
           const tabId=sender.tab.id;
@@ -53,6 +65,7 @@ server.listen(0,'127.0.0.1',async()=>{
       });
     `);
     fs.appendFileSync(path.join(ext,'filter.js'),`
+      addEventListener('finishWrites',()=>browser.runtime.sendMessage({finishWrites:true}));
       addEventListener('testPopup',()=>browser.runtime.sendMessage({testPopup:true}));
       browser.runtime.onMessage.addListener(result=>{
         if(result.pageInfo)return;
@@ -117,7 +130,10 @@ server.listen(0,'127.0.0.1',async()=>{
     await expectFiltering(true);
     await call('/refresh',{});
     await expectFiltering(true);
-    console.log('PASS Firefox popup toggles, automatic reload and persistent site setting');
+    await read("window.dispatchEvent(new Event('finishWrites'))");
+    await call('/element',{using:'css selector',value:'html[data-result*="flushed"]'});
+    assert.equal(await read('return JSON.parse(document.documentElement.dataset.result).flushed'),true);
+    console.log('PASS Firefox automatic reload with stalled writes and ordered persistence');
     const marker=await call('/element',{using:'css selector',value:'p [role="button"]'});
     await call('/element/'+Object.values(marker)[0]+'/click',{});
     await call('/element',{using:'css selector',value:'html[data-result*="inspected"]'});

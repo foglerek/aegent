@@ -4,7 +4,7 @@
 
 **Alpha · Chrome and Firefox · Manifest V3 · English**
 
-Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Aegent 0.5.1**.
+Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Aegent 0.5.2**.
 
 **Use a test profile.** The filter can remove legitimate text, including access restrictions. It can also miss instructions or run too late for a particular reader. Keep action approvals and permission checks independent of page filtering.
 
@@ -46,7 +46,7 @@ Click the toolbar icon for page controls. **Inspect blocked passages** shows up 
 
 Choose **Manage allowlist** in the toolbar popup or corpus to add and remove sites. Switching filtering off adds the hostname to this same list. Switching on removes it. An entry for `example.com` leaves `docs.example.com` filtered. Settings page edits apply on the next page load.
 
-Aegent uses the scripting permission and HTTP/HTTPS host permissions to register an early start signal on filtered sites. On allowlisted sites, the extension checks the hostname and serves toolbar controls without starting the page scanner.
+Chrome uses the scripting permission to register an early start signal on filtered sites. Firefox checks the background allowlist before scanning, so a reader may see text while that check is pending. Changes take effect in memory and are saved in order in the background. Closing the browser before a write finishes can lose the latest change. On allowlisted sites, the extension checks the hostname and serves toolbar controls without starting the page scanner.
 
 The badge counts blocked occurrences including frames. A blank badge means zero, `OFF` means filtering is disabled for this site and `!` indicates an error. Re-rendered text can count again. Choose **Open corpus** to enable optional history, search by text, rule or site, or remove entries. Use **Refresh** for new records.
 

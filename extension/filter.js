@@ -52,11 +52,13 @@
     try{return api.runtime.sendMessage(message).catch(()=>null);}
     catch{return Promise.resolve(null);}
   }
-  // The browser signals filtered top-level hosts at document_start.
-  // Fall back to storage while the extension is being installed.
+  // Chromium can signal a filtered host synchronously at document_start.
+  // Firefox checks the background list before reading page content.
   let disabled=false, started=false;
   async function checkSite(){
     if(window!==top)return !!(await send({start:true}))?.disabled;
+    const status=await send({siteStatus:true,host:location.hostname});
+    if(status)return status.disabled;
     const key='site:'+location.hostname;
     return !!(await api.storage.local.get(key).catch(()=>({})))[key];
   }
@@ -315,7 +317,7 @@
       if (!p) scan(n);
     }
   });
-  if(window===top){
+  if(window===top && !api.runtime.getManifest().browser_specific_settings){
     globalThis.aegentStart=()=>start(false);
     if(globalThis.aegentEarly)start(false);
   }

@@ -27,12 +27,11 @@ document.querySelector('form').onsubmit=event=>{
   }
 };
 async function render(){
-  const data=await api.storage.local.get(null);
-  const keys=Object.keys(data).filter(key=>key.startsWith('site:') && data[key]).sort();
+  const {hosts,unsaved}=await api.runtime.sendMessage({listSites:true});
+  if(unsaved.length)feedback.textContent='Some changes could not be saved for future sessions.';
   sites.replaceChildren();
-  if(!keys.length)sites.textContent='No sites on the allowlist.';
-  for(const key of keys){
-    const host=key.slice(5);
+  if(!hosts.length)sites.textContent='No sites on the allowlist.';
+  for(const host of hosts.sort()){
     const row=document.createElement('article');
     row.className='bar';
     const name=document.createElement('strong');
@@ -46,7 +45,7 @@ async function render(){
     sites.append(row);
   }
 }
-api.storage.onChanged.addListener((changes,area)=>{
-  if(area==='local')render();
+api.runtime.onMessage.addListener(msg=>{
+  if(msg.sitesChanged)render();
 });
 render().catch(()=>{feedback.textContent='Could not read the allowlist.';});

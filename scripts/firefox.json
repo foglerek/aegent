@@ -1,4 +1,5 @@
 {
+  "permissions": ["storage"],
   "background": {
     "scripts": [
       "db.js",
