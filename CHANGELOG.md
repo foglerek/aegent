@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3 · Alpha
+
+- Replace the crest with a purple shield and white A across the toolbar, inline markers, extension pages and documentation.
+
 ## 0.5.2 · Alpha
 
 - Show the new switch state immediately and reload the tab without waiting for the allowlist to save. Save changes in order in the background.

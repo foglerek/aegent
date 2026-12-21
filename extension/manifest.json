@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "minimum_chrome_version": "121",
   "name": "Aegent",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Filters agent-directed text on web pages and in frames, with optional searchable history stored on your device.",
   "permissions": ["storage", "scripting"],
   "host_permissions": ["http://*/*", "https://*/*"],
