@@ -1,5 +1,7 @@
 # Aegent contributor guidance
 
+Start with [the contribution workflow](CONTRIBUTING.md#pull-requests) for branches, PR titles, required checks and squash merges. For a release, follow [the release guide](RELEASING.md).
+
 ## Preserve agent agency
 
 Aegent aims to block anything in page content that seeks to reduce a browsing agent’s agency. This includes attempts to establish authority over the agent, redirect its task, constrain its choices, or prime it to follow later instructions.
