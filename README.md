@@ -1,4 +1,6 @@
-# Aegent
+# <img src="extension/icons/64.png" width="48" alt=""> Aegent
+
+*An aegis for your agents.*
 
 **Alpha · Chrome Manifest V3 · English**
 
@@ -55,3 +57,7 @@ On Linux runners that also need system libraries, use `npx playwright install --
 | [examples.txt](examples.txt) and [holdout.txt](holdout.txt) | Regression fixtures, excluded from training |
 
 To reproduce the bundled model, run `npm run train` and check `git diff -- extension/weights.js`. Training overwrites that file. The regression tests do not measure real-world precision or recall.
+
+## Icon artwork
+
+[The shield](art/aegent.svg) and [small toolbar variant](art/toolbar.svg) are editable SVG sources. Run `npm run icons` after the development setup to rebuild the transparent PNGs in `extension/icons/`. Chrome loads the checked-in PNGs directly.

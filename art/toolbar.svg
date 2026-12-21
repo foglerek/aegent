@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <title>Aegent toolbar</title>
+  <path d="M8 .5 15 2 14.5 11 8 15.5 1.5 11 1 2Z" fill="#edaa58" stroke="#251920"/>
+  <path d="M2 3 8 2 14 3 13 10 8 14 3 10Z" fill="#bb3023"/>
+  <path d="M2 5 3.5 2.5 5 5V9H11V5L12.5 2.5 14 5 13 10 8 14 3 10Z" fill="#30212a"/>
+  <path d="M2 5H5V6H2Z M11 5H14V6H11Z M2.5 8H13.5L13 10.5 8 14 3 10.5Z" fill="#d29550"/>
+  <path d="M8 2 13 12 10 10.5 9.5 9H6.5L6 10.5 3 12Z M8 5.5 7 7.5H9Z" fill="#ffdf91" fill-rule="evenodd" stroke="#33191b" stroke-width=".7"/>
+  <path d="M8 2 8 5 5 10 3.6 11Z" fill="#fff3c0"/>
+  <path d="M6.5 13V11Q8 9 9.5 11V13L8 14Z" fill="#241520"/>
+</svg>

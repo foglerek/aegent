@@ -3,14 +3,41 @@
   "name": "Agent Text Filter",
   "version": "0.3.0",
   "description": "On-device influence detection and a private, searchable history of filtered passages.",
-  "action": {"default_title":"Open Agent Text Filter corpus"},
-  "background": {"service_worker":"worker.js"},
+  "action": {
+    "default_title": "Open Agent Text Filter corpus",
+    "default_icon": {
+      "16": "icons/16.png",
+      "24": "icons/24.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "64": "icons/64.png",
+      "128": "icons/128.png"
+    }
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
   "options_page": "corpus.html",
-  "content_scripts": [{
-    "matches": ["http://*/*", "https://*/*"],
-    "all_frames": true,
-    "match_origin_as_fallback": true,
-    "run_at": "document_start",
-    "js": ["weights.js","model.js","filter.js"]
-  }]
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "all_frames": true,
+      "match_origin_as_fallback": true,
+      "run_at": "document_start",
+      "js": [
+        "weights.js",
+        "model.js",
+        "filter.js"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
 }

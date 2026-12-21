@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Aegent</title>
+  <defs>
+    <linearGradient id="brass" x2=".85" y2="1">
+      <stop stop-color="#fff1ad"/><stop offset=".25" stop-color="#db9245"/><stop offset=".46" stop-color="#774029"/><stop offset=".6" stop-color="#ecaf56"/><stop offset="1" stop-color="#61301e"/>
+    </linearGradient>
+    <linearGradient id="enamel" x2=".25" y2="1">
+      <stop stop-color="#ff9870"/><stop offset=".42" stop-color="#d74334"/><stop offset="1" stop-color="#741721"/>
+    </linearGradient>
+    <linearGradient id="stone">
+      <stop stop-color="#895028"/><stop offset=".36" stop-color="#efb95e"/><stop offset=".52" stop-color="#f7ce82"/><stop offset="1" stop-color="#905328"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".15" y2="1">
+      <stop stop-color="#fffbd3"/><stop offset=".4" stop-color="#ffe49a"/><stop offset=".78" stop-color="#efad4a"/><stop offset="1" stop-color="#a65728"/>
+    </linearGradient>
+    <pattern id="brick" width="16" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 0H16M0 5H16M0 10H16M4 0V5M12 5V10" stroke="#48211a" opacity=".65" stroke-width="1"/>
+    </pattern>
+    <path id="wall" d="M17 71 64 74 111 71 108 85 100 94 64 117 28 94 20 85Z"/>
+    <g id="tower">
+      <path d="M16 40 26 18 36 40Z" fill="#2e1e20" stroke="#311c16" stroke-width="2"/>
+      <path d="M26 20 26 39 18 39Z" fill="#755032"/>
+      <path d="M17 39H35V74H17Z" fill="url(#stone)" stroke="#361915" stroke-width="2"/>
+      <path d="M17 39H35V74H17Z" fill="url(#brick)"/>
+      <path d="M21 72V54Q26 44 31 54V72Z" fill="#24161a"/>
+      <path d="M26 51V72" stroke="#9d6537" stroke-width="1.6"/>
+      <path d="M15 36h5v4h4v-4h4v4h4v-4h5v9H15Z" stroke="#402017" stroke-width="1.5" fill="url(#gold)"/>
+    </g>
+  </defs>
+  <path d="M64 2 77 7 111 10 121 19 117 86 106 99 64 126 22 99 11 86 7 19 17 10 51 7Z" fill="url(#brass)" stroke="#241a19" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M11 21 19 13 53 10 64 5 75 10 110 13 116 20 75 14 64 10 52 14Z" fill="#ffe29b"/>
+  <path d="M16 21 64 14 112 21 108 83 101 92 64 116 27 92 20 83Z" fill="url(#enamel)" stroke="#391c1d" stroke-width="4"/>
+  <path d="M64 16 110 23 106 82 100 90 64 113Z" fill="#480816" opacity=".23"/>
+  <use href="#tower"/><use href="#tower" x="76"/>
+  <path d="M50 26 64 5 78 26V74H50Z" fill="url(#stone)" stroke="#381c16" stroke-width="3"/>
+  <path d="M50 26H78V74H50Z" fill="url(#brick)"/>
+  <path d="M54 24V12Q64 -6 74 12V24L64 29Z" fill="url(#enamel)" stroke="#48251b" stroke-width="2"/>
+  <path d="M59 20V11Q61 7 64 7" stroke="#ffae76" stroke-width="2" fill="none"/>
+  <use href="#wall" fill="url(#stone)" stroke="#39201b" stroke-width="2"/>
+  <use href="#wall" fill="url(#brick)"/>
+  <path d="M16 66 64 70 112 66 111 74 64 78 17 74Z" fill="url(#gold)" stroke="#33191a" stroke-width="2"/>
+  <path d="M64 25 99 98 79 89 74 78H54L49 89 29 98Z M64 51 58 66H70Z" fill="url(#gold)" fill-rule="evenodd" stroke="#371c19" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M64 29 64 48 46 86 34 93Z" fill="#fff1b9"/>
+  <path d="M64 29 94 93 83 86 71 64Z" fill="#cf853d"/>
+  <path d="M64 51 58 65H70Z" fill="#30191b"/>
+  <path d="M51 108V95Q51 85 64 80Q77 85 77 95V108L64 117Z" fill="#21151a" stroke="#542c1b" stroke-width="2"/>
+  <path d="M56 89V101M61 85V105M67 85V105M72 89V101M53 92H75M53 98H75" stroke="#ab7740" stroke-width="1.8"/>
+</svg>
