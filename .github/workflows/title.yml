@@ -1,0 +1,35 @@
+name: Conventional titles
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+# Only inspect GitHub's event payload. Never check out contributor code.
+permissions: {}
+jobs:
+  title:
+    name: Conventional title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check PR title or merged commit subject
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          import sys
+
+          with open(os.environ["GITHUB_EVENT_PATH"]) as payload:
+              event = json.load(payload)
+          if "pull_request" in event:
+              subject = event["pull_request"]["title"]
+          else:
+              subject = event["head_commit"]["message"].partition("\n")[0]
+
+          types = "build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test"
+          pattern = rf"({types})(\([a-z0-9][a-z0-9._/-]*\))?!?: \S.*"
+          if not re.fullmatch(pattern, subject):
+              sys.exit("Use a Conventional Commit title such as 'fix(filter): preserve directory labels'. "
+                       "See CONTRIBUTING.md for the allowed types and scope format.")
