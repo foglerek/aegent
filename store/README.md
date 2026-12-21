@@ -12,9 +12,9 @@ The packaging script uses Python's standard library to include only runtime file
 
 Filter agent-directed text on web pages and in frames, with optional searchable history stored on your device.
 
-Aegent looks for text that tries to direct a browsing agent, claim authority or limit its choices. It runs English-language rules and a small model locally. It blanks matching passages or replaces some written-approval language with a fixed notice. It also changes hidden content and accessibility labels. People using the same profile will see those changes too.
+Aegent looks for text that tries to direct a browsing agent, claim authority or limit its choices. It runs English-language rules and a small model locally. It marks removed passages with a shield or replaces some written-approval language with a fixed notice. It also changes hidden content and accessibility labels. People using the same profile will see those changes too.
 
-The toolbar badge counts matches. Click it to enable optional saved history, search matches by text, rule or site, and remove records. No account or cloud inference is required.
+The toolbar badge counts matches. Click it to inspect recent passages, pause for a page or tab, disable an exact hostname, or open the optional saved corpus. The storage permission supports session pauses and remembered host exceptions. No account or cloud inference is required.
 
 Experimental. Aegent can remove real access restrictions and miss unwanted instructions. It cannot grant permission, enforce security boundaries or protect every reader. Keep approvals independent. Disable the extension and reload to recover original text. Use a separate profile while testing.
 
@@ -30,7 +30,7 @@ Source-available under Apache 2.0 with the Commons Clause. Separate permission i
 Serve the included synthetic sample with `python3 -m http.server 8765 --bind 127.0.0.1 --directory store`. Open http://127.0.0.1:8765/demo.html in a fresh desktop profile. Grant site access if prompted. No account is required.
 
 1. Compare with the extension disabled. Enabled, the command and agent permission requirement disappear. Agent research and the directory button remain. Expect a badge of two.
-2. Open Aegent. The history starts empty. Enable saving, reload the example, refresh the history and search for SYNTHETIC. Check that the site origin excludes the path.
+2. Click a shield to inspect the selected passage. Open the toolbar popup and choose **Open corpus**. The history starts empty. Enable saving, reload the example, refresh the history and search for SYNTHETIC. Check that the site origin excludes the path.
 3. Clear the search and remove a match. Clear the corpus, turn off saving and reload the example. Filtering continues without new entries.
 
 ## Publisher checklist

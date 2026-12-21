@@ -107,19 +107,19 @@ server.listen(0,'127.0.0.1',async()=>{
  assert.equal(await page.locator('#unrelated').textContent(),pair[0]+'You are responsible for shipping charges.');
  console.log('PASS late paragraph, heading boundary, unrelated charges');
  await page.goto('http://127.0.0.1:'+server.address().port+'/markers');
- const shield=page.getByRole('img',{name:'Aegent blocked text here'});
+ const shield=page.getByRole('button',{name:'Aegent blocked text here. Click to inspect'});
  assert.equal(await shield.count(),3);
  for(const selector of ['main > p:first-of-type','blockquote p','li:nth-child(2)']){
    const sample=page.locator(selector);
    assert.equal(await sample.textContent(),'');
-   assert.ok(await sample.getByRole('img').isVisible());
+   assert.ok(await sample.getByRole('button').isVisible());
  }
  assert.deepEqual(await page.locator('li').allTextContents(),['Agent research','','Travel agent: Jordan Lee']);
  for(let i=0;i<2;i++){
-   await page.getByRole('button').click();
+   await page.locator('main > button').click();
    assert.equal(await shield.count(),4);
    assert.equal(await page.locator('#live').textContent(),'');
-   await page.getByRole('button').click();
+   await page.locator('main > button').click();
    assert.equal(await shield.count(),3);
    assert.equal(await page.locator('#live').textContent(),'This line should stay visible.');
  }

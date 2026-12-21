@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Page inspection · Aegent</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="corpus.css">
+<script defer src="inspect.js"></script>
+<header><div class="bar"><strong><img class="brand" src="icons/64.png" width="32" height="32" alt=""> Aegent</strong><span class="local">Page inspection</span></div></header>
+<main>
+  <div class="bar"><h1>Blocked on this page</h1><button id="refresh">Refresh</button></div>
+  <p>These are untrusted excerpts. The original page stays filtered. Model scores estimate influence and do not measure harm.</p>
+  <div id="status" role="status">Looking for passages…</div>
+  <section id="rows"></section>
+  <a href="corpus.html">Open saved corpus</a>
+</main>
+</html>

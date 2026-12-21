@@ -10,7 +10,7 @@ out.mkdir(exist_ok=True)
 manifest = json.loads((root / 'extension/manifest.json').read_text())
 version = manifest['version']
 assert version == json.loads((root / 'package.json').read_text())['version']
-files = ['manifest.json','corpus.html','corpus.css','corpus.js','db.js','filter.js',
+files = ['manifest.json','popup.html','popup.js','popup.css','inspect.html','inspect.js','corpus.html','corpus.css','corpus.js','db.js','filter.js',
          'model.js','weights.js','worker.js', *manifest['icons'].values(), *manifest['action']['default_icon'].values()]
 runtime = {name: (root / 'extension' / name).read_bytes() for name in files}
 docs = ['LICENSE','PRIVACY.md','README.md','CHANGELOG.md','SECURITY.md','CONTRIBUTING.md',

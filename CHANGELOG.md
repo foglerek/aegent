@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.4.1 · Unreleased
+## 0.5.0 · Alpha
+
+- Mark removed page text with keyboard-accessible shields. Inspect a passage in a separate extension tab even with saved history off.
+- Add a toolbar popup with page counts, one-load and tab pauses, exact-host exceptions and access to the corpus. The new storage permission supports these settings.
+- Add a local test page with examples from AGENTS.md and a live replacement control.
 
 - Group closely related revisions in local history while keeping original text, scores, timestamps and removal controls for each version.
 - Stop treating descriptions of lists of previously blocked text as commands to stop. Skip obsolete model hits for those descriptions when the corrected score falls below the threshold.

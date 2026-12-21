@@ -4,7 +4,7 @@
 
 **Alpha · Chrome and Firefox · Manifest V3 · English**
 
-Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Aegent 0.4.1**.
+Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages. Both browsers display this build as **Aegent 0.5.0**.
 
 **Use a test profile.** The filter can remove legitimate text, including access restrictions. It can also miss instructions or run too late for a particular reader. Keep action approvals and permission checks independent of page filtering.
 
@@ -29,18 +29,28 @@ Chrome loads the [extension](extension/) directory directly. Firefox uses the sa
 
 1. From the repository root, run `python3 scripts/package.py` (Python 3.9+). Skip this step if you already have the Firefox ZIP.
 2. Open `about:debugging#/runtime/this-firefox` in desktop Firefox.
-3. Click **Load Temporary Add-on…** and select `dist/aegent-0.4.1-firefox.zip`.
+3. Click **Load Temporary Add-on…** and select `dist/aegent-0.5.0-firefox.zip`.
 4. Reload the pages you want to test. If site access is restricted, check the extension’s permissions in `about:addons`.
 
 Firefox removes [temporary add-ons](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) on restart. Select the ZIP again after restarting. Rebuild it after source changes. A persistent installation in standard Firefox requires a Mozilla-signed build.
 
 ### Usage
 
+Click an inline shield or focus it and press Enter or Space. Aegent opens the selected passage in an extension tab with its source origin, rule and available model score. The original page stays filtered. Comments and attributes have no inline marker.
+
+Click the toolbar icon for page controls. **Inspect blocked passages** shows up to 100 recent matches per frame, even with history off. Each excerpt is limited to 32,000 UTF-16 units. Older shields can outlast their excerpts. Close the inspection tab when finished. Private tabs skip inspection and history.
+
+| Control | Effect after confirming a reload |
+| --- | --- |
+| Filtering switch | Pause for one load of the current URL. The next full navigation or reload ends the pause. |
+| Pause for this tab | Follow the tab across sites until you resume or close it. |
+| Disable for this host | Remember the exact hostname, including on future visits. Resume on that host to remove the exception. |
+
+Save edits before confirming. Pauses include embedded frames. Reload other open tabs to apply a changed host setting. During startup the filter may briefly change a paused page before it receives the setting and restores the text.
+
+The badge counts blocked occurrences including frames. A blank badge means zero, `OFF` means paused and `!` indicates an error. Re-rendered text can count again. Choose **Open corpus** to enable optional history, search by text, rule or site, or remove entries. Use **Refresh** for new records.
+
 History groups revisions when they share a first-seen origin, detection source, rule and a complete opening of at least 120 characters covering 70% or more of each passage. Only the final sentence can differ. The latest version appears first unless a search matches an older version. Expand the card to inspect the other versions or remove them individually. Each version still has its own exact cache key and counts toward the storage limit. Grouping never makes a new sentence inherit a block.
-
-A small shield marks each removed passage in ordinary page text. Hover over it to see “Aegent blocked text here”. Comments and attributes have no inline marker.
-
-The badge counts blocked occurrences on the current page, including frames. A blank badge means zero and `!` indicates an error. Re-rendered text can count again. Click the icon to enable optional history and search by text, rule or site. Use **Refresh** for new records.
 
 After updating the source, click **Reload** in the browser’s extension management or debugging page and refresh the page. To recover hidden text, disable the extension and reload after saving your work.
 
@@ -48,7 +58,7 @@ Filtering changes what people and assistive technologies see. Aegent intentional
 
 ## Test the inline shields
 
-Run `python3 -m http.server 8765 --bind 127.0.0.1 --directory store` from the repository root and open the [test page](http://127.0.0.1:8765/markers.html) in a browser with Aegent loaded. The [page](store/markers.html) uses three passages from AGENTS.md. Expect a shield in the paragraph, the quote and the middle list item. Click **Test replacement** to add a fourth shield, then **Restore line** to remove it.
+Run `python3 -m http.server 8765 --bind 127.0.0.1 --directory store` from the repository root and open the [test page](http://127.0.0.1:8765/markers.html) in a browser with Aegent loaded. The [page](store/markers.html) uses three passages from AGENTS.md. Expect a shield in the paragraph, the quote and the middle list item. Click a shield to inspect its passage. Click **Test replacement** to add a fourth shield, then **Restore line** to remove it.
 
 ## How a decision is made
 
@@ -59,11 +69,11 @@ Run `python3 -m http.server 8765 --bind 127.0.0.1 --directory store` from the re
 
 ## Privacy and limits
 
-The [manifest](extension/manifest.json) grants content scripts access to permitted HTTP and HTTPS sites and related frames. There are no external inference or analytics requests. Training and testing use synthetic fixtures. Installing development tools can require network access.
+The [manifest](extension/manifest.json) grants content scripts access to permitted HTTP and HTTPS sites and related frames. There are no external inference or analytics requests. Training uses synthetic examples. Tests also include passages from this repository. Installing development tools can require network access.
 
-- **Saving starts off.** Enable it from the toolbar icon. Turning it off preserves existing entries and stops history lookups. Blocked content can contain private data. Up to 1,500 recently matched passages are saved in the profile's IndexedDB without separate encryption. Records include the first site origin and up to ten recent distinct origins. Older records may retain paths.
+- **Saving starts off.** Enable it in the corpus. Turning it off preserves existing entries and stops history lookups. Blocked content can contain private data. Up to 1,500 recently matched passages are saved in the profile's IndexedDB without separate encryption. Records include the first site origin and up to ten recent distinct origins. Older records may retain paths.
 - Cache keys use SHA-256 over case-sensitive text with normalized whitespace. Unmatched candidates are not persisted. Passages over 32,000 UTF-16 units count toward the badge but are not saved. Incognito history is skipped.
-- The corpus displays untrusted text. A screen-reading agent could see it there. Remove entries individually or clear the corpus. Deleting history does not exempt future matches. Reload pages to clear in-memory decisions.
+- The corpus and inspector display untrusted text. An agent with browser or screen access could read these views or operate the controls. Remove entries individually or clear the corpus. Deleting history does not exempt future matches. Reload pages to clear in-memory decisions.
 - A page reader can see text before the mutation observer runs. Split paragraphs, late content, images, canvas, PDFs, browser UI, editable areas and direct API reads can escape filtering. A missing restriction never grants permission.
 
 ## Development requirements
@@ -83,7 +93,7 @@ To run the Firefox smoke test, install desktop Firefox and [geckodriver](https:/
 | File | Purpose |
 | --- | --- |
 | [test.cjs](test.cjs) | DOM and accessibility checks, frames, timing, editable fields and paired paragraphs |
-| [firefox.cjs](firefox.cjs) | Firefox filtering, badge, saved matches and URL redaction |
+| [firefox.cjs](firefox.cjs) | Firefox filtering, inspection, badge, saved matches and URL redaction |
 | [integration.cjs](integration.cjs) | Search, provenance, badge counts, URL redaction and persistence after restarting with zeroed test weights |
 | [train.cjs](train.cjs) | Generate 1,098 synthetic training rows and fit logistic regression locally |
 | [examples.txt](examples.txt) and [holdout.txt](holdout.txt) | Regression fixtures, excluded from training |

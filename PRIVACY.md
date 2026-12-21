@@ -1,6 +1,6 @@
 # Aegent privacy policy
 
-Applies to Aegent 0.4.1 for desktop Chrome and Firefox.
+Applies to Aegent 0.5.0 for desktop Chrome and Firefox.
 
 ## What the extension sees
 
@@ -10,9 +10,15 @@ Aegent reads and changes page text on permitted HTTP and HTTPS sites, including 
 
 The extension runs its rules and model on your device. It sends no page content, browsing activity, analytics or model inputs to the developer, advertisers or external services. It does not sell data or use your history to train models. Text matches are used for filtering, badge counts and, if enabled, review and repeat detection. Opening a link to GitHub takes you to an external site subject to its own privacy practices.
 
+## Inspection and pauses
+
+Each non-private frame holds up to 100 recent blocked excerpts in memory for inspection, limited to 32,000 UTF-16 units each. This works with saving off. The inspection tab displays a snapshot with source origins and detection details. It can remain readable after the source tab closes or the corpus is cleared. Close the inspection tab to dismiss it. Anyone or any agent able to view the extension interface can read that text.
+
+The popup checks the active page URL locally. A one-load pause uses a temporary URL hash. Tab pause settings live in browser session storage. Aegent uses the storage permission to remember these settings and to keep exact hostnames you disable in local extension storage until you re-enable them or clear extension data. Host exceptions apply across tabs on load. Aegent starts filtering while checking for a pause and reverses provisional edits on paused pages without saving them.
+
 ## Optional history
 
-Saving starts **off**. Click the toolbar icon and select **Save blocked passages on this device** to enable it. Aegent saves matched text, time and count, rule, model score when available, version, first site origin and up to ten recent distinct origins per passage. Origins include the scheme, host and any non-default port. New records omit paths, URL credentials, queries and fragments. The passage itself can still contain sensitive information, including full URLs. Earlier releases may have saved paths.
+Saving starts **off**. Click the toolbar icon, choose **Open corpus** and select **Save blocked passages on this device** to enable it. Aegent saves matched text, time and count, rule, model score when available, version, first site origin and up to ten recent distinct origins per passage. Origins include the scheme, host and any non-default port. New records omit paths, URL credentials, queries and fragments. The passage itself can still contain sensitive information, including full URLs. Earlier releases may have saved paths.
 
 Up to 1,500 recently matched passages are stored in the browser profile’s IndexedDB without additional encryption. A passage over 32,000 UTF-16 units is counted but not saved. Aegent skips recording in private browsing contexts. People with access to your browser profile may see saved data. Records have no time limit and remain until removed, evicted or the storage is cleared.
 

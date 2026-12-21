@@ -1,0 +1,26 @@
+:root{font:14px/1.45 system-ui,sans-serif;color:#193834;background:#f5f8f7}
+body{margin:0;width:328px}
+header,footer button,#toggle{display:flex;align-items:center;gap:9px}
+header{padding:14px 18px;background:#123b39;color:white;font-size:19px;font-weight:700}
+small{margin-left:auto;color:#bcebd9;font-size:12px;font-weight:500}
+main{padding:20px 18px 0;text-align:center}
+#host{overflow-wrap:anywhere;color:#476460}
+h1{margin:2px 0 12px;font-size:28px;letter-spacing:-1px}
+button{padding:10px 12px;width:100%;font:inherit;font-weight:550;border:none;border-radius:9px;color:inherit;background:transparent;cursor:pointer;text-align:left}
+button:hover{background:#e2efeb}
+button:disabled{cursor:default;opacity:.55}
+#toggle{justify-content:center;width:auto;margin:auto}
+#toggle span{width:40px;padding:3px;background:#137564;border-radius:20px}
+#toggle span:after{content:"";display:block;width:18px;height:18px;margin-left:auto;background:white;border-radius:50%}
+#toggle[aria-checked=false] span{background:#98422d}
+#toggle[aria-checked=false] span:after{margin-left:0}
+p{margin:0 0 15px;font-size:13px;color:#52696c}
+#inspect,#apply{background:#115c54;color:white;text-align:center}
+#inspect:hover,#apply:hover{background:#0d4942}
+section,#confirm{padding:10px 0}
+#warning{color:#823c29;overflow-wrap:anywhere}
+#cancel{text-align:center}
+#status{padding:16px 20px;margin:0}
+#status:empty{display:none}
+footer{border-top:1px solid #d9e2df;padding:8px 18px}
+footer button{justify-content:space-between;color:#115c54}

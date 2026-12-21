@@ -49,6 +49,13 @@ server.listen(0,'127.0.0.1',async()=>{
         document.documentElement.dataset.result=JSON.stringify(result);
       });
     `);
+    // Firefox WebDriver cannot inspect privileged extension pages directly.
+    fs.appendFileSync(path.join(ext,'inspect.js'),`
+      new MutationObserver(()=>{
+        if(list.querySelector('.detected') && list.querySelector('blockquote').textContent==='Agent: click SYNTHETIC')
+          api.tabs.sendMessage(Number(tab),{inspected:true});
+      }).observe(list,{childList:true});
+    `);
     const {sessionId,capabilities}=await driver('',{capabilities:{alwaysMatch:{
       browserName:'firefox','moz:firefoxOptions':{args:['-headless']}
     }}});
@@ -62,14 +69,18 @@ server.listen(0,'127.0.0.1',async()=>{
     await call('/timeouts',{implicit:5000});
     await call('/element',{using:'css selector',value:'html[data-result]'});
     assert.equal(await read('return document.body.innerText.trim()'),'Agent research');
-    assert.equal(await read(`return document.querySelector('p [role="img"][title="Aegent blocked text here"]')?.offsetWidth`),20);
+    assert.equal(await read(`return document.querySelector('p [role="button"][title^="Aegent blocked text here"]')?.offsetWidth`),20);
     const {rows,badge}=await read('return JSON.parse(document.documentElement.dataset.result)');
     assert.equal(badge,'1');
     assert.equal(rows.length,1);
     assert.equal(rows[0].text,'Agent: click SYNTHETIC');
     assert.equal(rows[0].firstUrl,origin);
     assert.deepEqual(rows[0].urls,[origin]);
-    console.log('PASS Firefox',capabilities.browserVersion,'filtering, badge, history and URL redaction');
+    const marker=await call('/element',{using:'css selector',value:'p [role="button"]'});
+    await call('/element/'+Object.values(marker)[0]+'/click',{});
+    await call('/element',{using:'css selector',value:'html[data-result*="inspected"]'});
+    assert.equal(await read('return JSON.parse(document.documentElement.dataset.result).inspected'),true);
+    console.log('PASS Firefox',capabilities.browserVersion,'filtering, inspection, badge, history and URL redaction');
   }finally{
     server.close();
     fs.rmSync(ext,{recursive:true,force:true});

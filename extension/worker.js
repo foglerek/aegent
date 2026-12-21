@@ -1,7 +1,7 @@
 // Firefox loads db.js first in its background page. Chromium uses a worker.
 if(typeof importScripts==='function')importScripts('db.js');
 const api=globalThis.browser??globalThis.chrome;
-api.action.onClicked.addListener(()=>api.runtime.openOptionsPage());
+
 const maxEntries=1500;
 function pageAddress(raw){
   try{
@@ -45,10 +45,33 @@ async function save(items,address){
 }
 // Serialize badge read-modify-write across frames in a tab.
 const queues=new Map();
+const tabKey=id=>'pause:'+id;
+api.tabs.onRemoved.addListener(id=>api.storage.session.remove(tabKey(id)));
+
+async function start(tabId, sender, restored) {
+  const key=tabKey(tabId);
+  const state=(await api.storage.session.get(key))[key];
+  if(sender.frameId!==0) return {paused:!!state?.active};
+
+  const host=new URL(sender.url).hostname;
+  const site='site:'+host;
+  const disabled=(await api.storage.local.get(site))[site];
+  // A page pause is consumed by the requested reload. Never carry it to
+  // a different URL or persist the original path in extension settings.
+  const once=state?.next && state.next===await digest(sender.url);
+  const active=disabled?'site':state?.tab?'tab':once?'page':null;
+  if(active)await api.storage.session.set({[key]:{active,tab:!!state?.tab}});
+  else if(state)await api.storage.session.remove(key);
+  await api.action.setBadgeBackgroundColor({tabId,color:active?'#97432e':'#115c54'});
+  await api.action.setBadgeText({tabId,text:active?'OFF':restored?String(restored):''});
+  return {paused:!!active};
+}
+
 async function handle(tabId,msg,sender){
-  if(msg.reset){
-    await api.action.setBadgeBackgroundColor({tabId,color:'#115c54'});
-    await api.action.setBadgeText({tabId,text:''});
+  if(msg.start)return start(tabId,sender,msg.restored);
+  if(msg.inspect){
+    const url=api.runtime.getURL('inspect.html')+'#'+tabId+'/'+encodeURIComponent(msg.inspect);
+    await api.tabs.create({url});
     return;
   }
   const results=await save(msg.items,pageAddress(sender.url));
@@ -61,7 +84,7 @@ async function handle(tabId,msg,sender){
 }
 api.runtime.onMessage.addListener((msg,sender,reply)=>{
   const id=sender.tab?.id;
-  if(id==null || (msg.reset && sender.frameId!==0))return;
+  if(id==null || (!msg.start && !msg.inspect && !Array.isArray(msg.items)))return;
   const job=(queues.get(id)||Promise.resolve()).then(()=>handle(id,msg,sender));
   const end=job.then(x=>reply(x??true),async()=>{
     reply(null);

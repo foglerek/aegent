@@ -37,7 +37,7 @@
   const attrs = ['aria-label','aria-description','aria-roledescription','aria-valuetext','alt','title','placeholder','data-tooltip','content'];
   const skip = 'script,style,textarea,input,select,template,[contenteditable]:not([contenteditable="false"]),[role="textbox"]';
   const block = 'p,div,li,td,th,section,article,header,footer,aside,nav,main,body,head,title,h1,h2,h3,h4,h5,h6,pre,blockquote,figcaption,button,summary,dt,dd,form';
-  const roots = new WeakSet();
+  let roots = new WeakSet();
   const options = {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs};
   function observe(root) {
     if (roots.has(root)) return;
@@ -46,13 +46,56 @@
     scan(root);
   }
   const reports=[];
-  const seen=new WeakMap();
+  let seen=new WeakMap();
   const localCache=new Map();
   function send(message){
     try{return api.runtime.sendMessage(message).catch(()=>null);}
     catch{return Promise.resolve(null);}
   }
-  if(window===top)send({reset:true});
+  // Filter from document_start even while the worker wakes up. Only commit
+  // reports once the pause decision arrives. Undo provisional edits on OFF.
+  const startup=send({start:true});
+  let undo=[], paused=false;
+  const recent=new Map();
+  const session=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+  let sequence=0;
+  if(window===top)api.runtime.onMessage.addListener((msg,sender,reply)=>{
+    if(msg.pageInfo){
+      startup.then(()=>reply({url:location.href,session,paused}));
+      return true;
+    }
+  });
+  api.runtime.onConnect.addListener(port=>{
+    if(port.name!=='inspect' || paused || api.extension.inIncognitoContext)return;
+    startup.then(()=>{
+      if(!paused)port.postMessage({origin:location.origin,rows:[...recent.values()]});
+    }).catch(()=>{});
+  });
+  startup.then(state=>{
+    paused=!!state?.paused;
+    if(paused){
+      observer.disconnect();
+      for(const restore of undo.reverse())restore();
+      recent.clear();
+      localCache.clear();
+    }
+    undo=null;
+  });
+  // A restored document skips document_start. Recheck one-load pauses
+  // before leaving an old unfiltered document active on Back or Forward.
+  window.addEventListener('pageshow',async event=>{
+    if(!event.isTrusted || !event.persisted)return;
+    const state=await send({start:true,restored:api.extension.inIncognitoContext?0:sequence});
+    if(paused && !state?.paused){
+      paused=false;
+      roots=new WeakSet();
+      seen=new WeakMap();
+      observe(document);
+    }else if(!paused && state?.paused){
+      observer.disconnect();
+      paused=true;
+    }
+  });
   function enqueue(item,apply){
     if(!reports.length)queueMicrotask(flush);
     reports.push({item,apply});
@@ -60,9 +103,9 @@
   function flush(){
     const batch=reports.splice(0,50);
     if(reports.length)queueMicrotask(flush);
-    send({items:batch.map(x=>x.item)}).then(results=>{
+    startup.then(()=>paused?null:send({items:batch.map(x=>x.item)})).then(results=>{
       results?.forEach((result,i)=>{
-        if(result && !batch[i].item.source && batch[i].apply(result.summary)){
+        if(result && !batch[i].item.source && batch[i].apply(result.summary,result)){
           enqueue({...batch[i].item,...result},null);
         }
       });
@@ -95,8 +138,14 @@
         localCache.set(text,item);
       }
     }
-    function remove(useNotice){
-      if(!apply(useNotice))return false;
+    function remove(useNotice,matchInfo=item){
+      const id=session+'-'+(++sequence);
+      if(!apply(useNotice,id))return false;
+      if(!api.extension.inIncognitoContext){
+        if(recent.size>=100)recent.delete(recent.keys().next().value);
+        recent.set(id,{id,text:text.slice(0,32000),truncated:text.length>32000,
+          rule:matchInfo.rule,source:matchInfo.source,score:matchInfo.score});
+      }
       memo.delete(key);
       return true;
     }
@@ -105,7 +154,7 @@
     // Incognito pages are never recorded.
     if(api.extension.inIncognitoContext)return;
     if(text.length>32000){
-      if(item.source)send({items:[],extra:1});
+      if(item.source)startup.then(()=>{if(!paused)send({items:[],extra:1});});
       return;
     }
     enqueue(item,remove);
@@ -115,7 +164,9 @@
     const value = el.getAttribute(key);
     if(value)evaluate(value,[value],el,key,summary=>{
       if(!el.isConnected || el.getAttribute(key)!==value)return false;
-      el.setAttribute(key,summary?notice:'');
+      const replacement=summary?notice:'';
+      undo?.push(()=>{if(el.getAttribute(key)===replacement)el.setAttribute(key,value);});
+      el.setAttribute(key,replacement);
       return true;
     });
   }
@@ -136,6 +187,15 @@
         || restricted(a) || !restricted(a+' '+b)) return;
     const text=a+'\n\n'+b;
     evaluate(text,[text],first,'pair',()=>{
+      if(undo){
+        const left=[...first.childNodes],right=[...second.childNodes];
+        undo.push(()=>{
+          if(first.textContent===notice && !second.hasChildNodes()){
+            first.replaceChildren(...left);
+            second.replaceChildren(...right);
+          }
+        });
+      }
       first.textContent=notice;
       second.textContent='';
       return true;
@@ -144,16 +204,33 @@
   // Keep the original text node in place for page scripts. Use a local SVG
   // so the shield needs no network request or page-accessible extension URL.
   const shields=new WeakMap();
-  function markBlocked(node) {
+  function markBlocked(node,id) {
     const parent=node.parentElement;
     if (!parent || parent.namespaceURI!=='http://www.w3.org/1999/xhtml' ||
         parent.closest('head,title,noscript,option')) return;
     if (shields.get(node)?.isConnected) return;
     const marker=document.createElement('span');
     marker.title='Aegent blocked text here';
-    marker.setAttribute('role','img');
+    if(api.extension.inIncognitoContext){
+      marker.setAttribute('role','img');
+    }else{
+      marker.title+='. Click to inspect';
+      marker.setAttribute('role','button');
+      marker.tabIndex=0;
+      marker.style.cursor='pointer';
+      const inspect=event=>{
+        if(!event.isTrusted)return;
+        event.preventDefault();
+        event.stopPropagation();
+        send({inspect:id});
+      };
+      marker.addEventListener('click',inspect);
+      marker.addEventListener('keydown',event=>{
+        if(!event.repeat && (event.key==='Enter'||event.key===' '))inspect(event);
+      });
+    }
     marker.setAttribute('aria-label',marker.title);
-    marker.style.cssText='display:inline-block!important;width:20px!important;height:20px!important;vertical-align:middle!important';
+    marker.style.cssText+='display:inline-block!important;width:20px!important;height:20px!important;vertical-align:middle!important';
     const ns='http://www.w3.org/2000/svg';
     const svg=document.createElementNS(ns,'svg');
     svg.setAttribute('viewBox','0 0 16 16');
@@ -183,6 +260,7 @@
         const value=n.data;
         evaluate(value,[value],n,'comment',()=>{
           if(!n.isConnected || n.data!==value)return false;
+          undo?.push(()=>{if(!n.data)n.data=value;});
           n.data='';
           return true;
         });
@@ -213,11 +291,17 @@
       const parts = nodes.map(n=>n.data);
       const variants = [parts.join('')];
       if (parts.length>1) variants.push(parts.join(' '));
-      evaluate(variants[0],variants,nodes[0],'text',summary=>{
+      evaluate(variants[0],variants,nodes[0],'text',(summary,id)=>{
         if(nodes.some((n,i)=>!n.isConnected || n.data!==parts[i] || n.parentElement?.closest(skip)))return false;
         const anchor=nodes.find(n=>n.data.trim());
         nodes.forEach((n,i)=>{n.data=summary && i===0 ? notice : '';});
-        if (!summary && anchor) markBlocked(anchor);
+        if (!summary && anchor) markBlocked(anchor,id);
+        undo?.push(()=>{
+          shields.get(anchor)?.remove();
+          nodes.forEach((n,i)=>{
+            if(n.data===(summary && i===0?notice:''))n.data=parts[i];
+          });
+        });
         return true;
       });
     }
