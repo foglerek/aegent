@@ -1,7 +1,7 @@
 // Run against a local geckodriver. A new session uses a disposable Firefox profile.
 const assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path');
 const fs=require('node:fs'),os=require('node:os');
-const id=require('./extension/manifest.json').browser_specific_settings.gecko.id;
+const id=require('./scripts/firefox.json').browser_specific_settings.gecko.id;
 
 const port=Number(process.env.GECKODRIVER_PORT||4444);
 const server=http.createServer((req,res)=>{
@@ -21,6 +21,12 @@ server.listen(0,'127.0.0.1',async()=>{
   let session;
   try{
     fs.cpSync(process.env.AEGENT_EXTENSION || path.join(__dirname,'extension'),ext,{recursive:true});
+    if(!process.env.AEGENT_EXTENSION){
+      const manifest=require('./extension/manifest.json');
+      delete manifest.minimum_chrome_version;
+      Object.assign(manifest,require('./scripts/firefox.json'));
+      fs.writeFileSync(path.join(ext,'manifest.json'),JSON.stringify(manifest));
+    }
     // Simulate opt-in before the first message in the temporary profile.
     const worker=path.join(ext,'worker.js');
     fs.writeFileSync(worker,fs.readFileSync(worker,'utf8').replace('const maxEntries',

@@ -16,7 +16,7 @@ runtime = {name: (root / 'extension' / name).read_bytes() for name in files}
 docs = ['LICENSE','PRIVACY.md','README.md','CHANGELOG.md','SECURITY.md','CONTRIBUTING.md',
         'AGENTS.md','art/aegent.svg','art/toolbar.svg','art/render.cjs','train.cjs',
         'package.json','package-lock.json','test.cjs','integration.cjs','firefox.cjs',
-        'examples.txt','holdout.txt','scripts/package.py','store/README.md','store/demo.html']
+        'examples.txt','holdout.txt','scripts/package.py','scripts/firefox.json','store/README.md','store/demo.html']
 checks = []
 
 def archive(label, data):
@@ -30,10 +30,11 @@ def archive(label, data):
 
 for target in ('chrome', 'firefox'):
     config = json.loads(runtime['manifest.json'])
-    if target == 'chrome':
-        del config['browser_specific_settings'], config['background']['scripts']
-    else:
-        del config['minimum_chrome_version'], config['background']['service_worker']
+    if 'scripts' in config['background'] or 'browser_specific_settings' in config:
+        raise ValueError('Keep Firefox-only keys in scripts/firefox.json')
+    if target == 'firefox':
+        del config['minimum_chrome_version']
+        config.update(json.loads((root / 'scripts/firefox.json').read_text()))
     archive(target, {**runtime, 'manifest.json':json.dumps(config, indent=2)+'\n',
                      'LICENSE.txt':(root / 'LICENSE').read_bytes()})
 archive('source', {**{'extension/'+k:v for k,v in runtime.items()},

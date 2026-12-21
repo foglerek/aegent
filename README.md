@@ -16,7 +16,7 @@ Aegent is source-available under [Apache 2.0 with the Commons Clause v1.0](LICEN
 
 ## Install
 
-Both browsers load the same [extension](extension/) directory. No build, server, account, API key or Node installation is needed to run it. Use the profile your browsing agent uses. Separate profiles and embedded browsers do not inherit the extension.
+Chrome loads the [extension](extension/) directory directly. Firefox uses the same code with a generated Firefox manifest. Use the profile your browsing agent uses. Separate profiles and embedded browsers do not inherit the extension.
 
 ### Chrome 121 or later
 
@@ -27,11 +27,12 @@ Both browsers load the same [extension](extension/) directory. No build, server,
 
 ### Firefox 142+ (temporary installation)
 
-1. Open `about:debugging#/runtime/this-firefox` in desktop Firefox.
-2. Click **Load Temporary Add-on…** and select [extension/manifest.json](extension/manifest.json).
-3. Reload the pages you want to test. If site access is restricted, check the extension’s permissions in `about:addons`.
+1. From the repository root, run `python3 scripts/package.py` (Python 3.9+). Skip this step if you already have the Firefox ZIP.
+2. Open `about:debugging#/runtime/this-firefox` in desktop Firefox.
+3. Click **Load Temporary Add-on…** and select `dist/aegent-0.4.0-firefox.zip`.
+4. Reload the pages you want to test. If site access is restricted, check the extension’s permissions in `about:addons`.
 
-Firefox removes [temporary add-ons](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) on restart. Repeat these steps after restarting. A persistent installation in standard Firefox requires a Mozilla-signed build.
+Firefox removes [temporary add-ons](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) on restart. Select the ZIP again after restarting. Rebuild it after source changes. A persistent installation in standard Firefox requires a Mozilla-signed build.
 
 ### Usage
 
