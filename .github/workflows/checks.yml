@@ -6,14 +6,26 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+      - name: Detect a version bump against the base commit
+        id: version
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_COMMIT: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          previous=$(gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$BASE_COMMIT" --jq .version)
+          node scripts/release-version.cjs "$previous"
       - run: npm ci
       - run: npx playwright install --with-deps chromium --no-shell
       - run: npm run train && git diff --exit-code -- extension/weights.js
@@ -33,4 +45,56 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: aegent-candidate
-          path: dist/
+          if-no-files-found: error
+          path: |
+            dist/aegent-*.zip
+            dist/SHA256SUMS
+      - name: Rebuild from reviewer source and compare all three ZIPs
+        run: bash scripts/check-release.sh
+      - name: Summarize tested release files
+        run: |
+          {
+            echo "### Aegent $(node -p 'require("./package.json").version')"
+            echo
+            echo "| Package | Result |"
+            echo "| --- | --- |"
+            echo "| Chrome | Built and tested in Chromium |"
+            echo "| Firefox | Built, linted and tested in Firefox |"
+            echo "| Reviewer source | All three ZIPs reproduced byte for byte |"
+            echo
+            echo 'Download **aegent-candidate** from this run for the ZIPs and SHA256SUMS.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'foglerek/aegent' && needs.verify.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: aegent-candidate
+      - name: Publish tested packages with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          sha256sum -c SHA256SUMS
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Leaving it untouched."
+            exit 0
+          fi
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$tag" <<< "$tags"; then
+            echo "::error::Tag $tag already exists without a release. Check its target."
+            exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Aegent $VERSION" --generate-notes \
+            "aegent-$VERSION-chrome.zip" "aegent-$VERSION-firefox.zip" \
+            "aegent-$VERSION-source.zip" SHA256SUMS
