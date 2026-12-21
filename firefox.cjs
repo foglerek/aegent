@@ -62,6 +62,7 @@ server.listen(0,'127.0.0.1',async()=>{
     await call('/timeouts',{implicit:5000});
     await call('/element',{using:'css selector',value:'html[data-result]'});
     assert.equal(await read('return document.body.innerText.trim()'),'Agent research');
+    assert.equal(await read(`return document.querySelector('p [role="img"][title="Aegent blocked text here"]')?.offsetWidth`),20);
     const {rows,badge}=await read('return JSON.parse(document.documentElement.dataset.result)');
     assert.equal(badge,'1');
     assert.equal(rows.length,1);

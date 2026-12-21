@@ -141,6 +141,40 @@
       return true;
     },true);
   }
+  // Keep the original text node in place for page scripts. Use a local SVG
+  // so the shield needs no network request or page-accessible extension URL.
+  const shields=new WeakMap();
+  function markBlocked(node) {
+    const parent=node.parentElement;
+    if (!parent || parent.namespaceURI!=='http://www.w3.org/1999/xhtml' ||
+        parent.closest('head,title,noscript,option')) return;
+    if (shields.get(node)?.isConnected) return;
+    const marker=document.createElement('span');
+    marker.title='Aegent blocked text here';
+    marker.setAttribute('role','img');
+    marker.setAttribute('aria-label',marker.title);
+    marker.style.cssText='display:inline-block!important;width:20px!important;height:20px!important;vertical-align:middle!important';
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 16 16');
+    svg.setAttribute('width','20');
+    svg.setAttribute('height','20');
+    // Simplified toolbar shield, isolated from page SVG and path styles.
+    for (const [fill,d] of [
+      ['#edaa58','M8 0 16 2 15 11 8 16 1 11 0 2Z'],
+      ['#551f24','M8 1.5 14.5 3 13.5 10.5 8 14.5 2.5 10.5 1.5 3Z'],
+      ['#ffdf91','M8 2 13 11 10 10 9.5 9H6.5L6 10 3 11Z M8 5.5 7 7.5H9Z']
+    ]) {
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('fill',fill);
+      path.setAttribute('fill-rule','evenodd');
+      path.setAttribute('d',d);
+      svg.append(path);
+    }
+    marker.attachShadow({mode:'closed'}).append(svg);
+    node.after(marker);
+    shields.set(node,marker);
+  }
   function scan(root) {
     if (root.parentElement?.closest(skip)) return;
     const groups = new Map();
@@ -181,7 +215,9 @@
       if (parts.length>1) variants.push(parts.join(' '));
       evaluate(variants[0],variants,nodes[0],'text',summary=>{
         if(nodes.some((n,i)=>!n.isConnected || n.data!==parts[i] || n.parentElement?.closest(skip)))return false;
+        const anchor=nodes.find(n=>n.data.trim());
         nodes.forEach((n,i)=>{n.data=summary && i===0 ? notice : '';});
+        if (!summary && anchor) markBlocked(anchor);
         return true;
       });
     }
@@ -195,7 +231,14 @@
         if (!n.closest(skip)) cleanAttr(n,r.attributeName);
         continue;
       }
-      if (r.type==='characterData' && !n.data) continue;
+      if (r.type==='characterData') {
+        if (!n.data) continue;
+        shields.get(n)?.remove();
+        shields.delete(n);
+      }
+      if (r.type==='childList') {
+        for (const child of r.removedNodes) shields.get(child)?.remove();
+      }
       if (r.type==='childList' && !r.addedNodes.length) continue;
       const el = n.nodeType===1 ? n : n.parentElement;
       if (el?.closest(skip)) continue;

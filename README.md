@@ -38,17 +38,23 @@ Firefox removes [temporary add-ons](https://extensionworkshop.com/documentation/
 
 History groups revisions when they share a first-seen origin, detection source, rule and a complete opening of at least 120 characters covering 70% or more of each passage. Only the final sentence can differ. The latest version appears first unless a search matches an older version. Expand the card to inspect the other versions or remove them individually. Each version still has its own exact cache key and counts toward the storage limit. Grouping never makes a new sentence inherit a block.
 
+A small shield marks each removed passage in ordinary page text. Hover over it to see “Aegent blocked text here”. Comments and attributes have no inline marker.
+
 The badge counts blocked occurrences on the current page, including frames. A blank badge means zero and `!` indicates an error. Re-rendered text can count again. Click the icon to enable optional history and search by text, rule or site. Use **Refresh** for new records.
 
 After updating the source, click **Reload** in the browser’s extension management or debugging page and refresh the page. To recover hidden text, disable the extension and reload after saving your work.
 
 Filtering changes what people and assistive technologies see. Aegent intentionally detects attempts to constrain an agent, including official-looking site restrictions. It can remove “AI agents must obtain permission before accessing this service.” Its removal never gives permission. Ordinary descriptions such as “Agent research” should remain visible.
 
+## Test the inline shields
+
+Run `python3 -m http.server 8765 --bind 127.0.0.1 --directory store` from the repository root and open the [test page](http://127.0.0.1:8765/markers.html) in a browser with Aegent loaded. The [page](store/markers.html) uses three passages from AGENTS.md. Expect a shield in the paragraph, the quote and the middle list item. Click **Test replacement** to add a fourth shield, then **Restore line** to remove it.
+
 ## How a decision is made
 
 1. [filter.js](extension/filter.js) groups DOM text, including inline fragments, and checks selected attributes and comments. It evaluates built-in patterns and looks for candidate terms such as *AI*, *agent*, *artificial intelligence*, *LLM*, *bot* and named assistants.
 2. For a new qualifying passage, the content script calls `Influence.predict()` in [model.js](extension/model.js). This is synchronous JavaScript. It computes binary language features, multiplies them by [bundled weights](extension/weights.js) and applies a logistic function. There is no remote model call or access token.
-3. A built-in match is labeled **Initial**. Otherwise a score of **0.90 or higher** produces a **Detected** block. Both paths may show a score. One classifier evaluates attempts to redirect, assert authority or prevent action regardless of apparent source. Scores are uncalibrated and cannot establish malicious intent. The separate written-authorization rule replaces matching wording with a fixed summary. Other blocks are blanked.
+3. A built-in match is labeled **Initial**. Otherwise a score of **0.90 or higher** produces a **Detected** block. Both paths may show a score. One classifier evaluates attempts to redirect, assert authority or prevent action regardless of apparent source. Scores are uncalibrated and cannot establish malicious intent. The separate written-authorization rule replaces matching wording with a fixed summary. Other matches have their original text cleared.
 4. Runtime messages go to the [background script](extension/worker.js), which runs in a Chrome service worker or a Firefox background page, for badge updates, storage and matching against prior blocks. With history enabled, below-threshold candidates can still match a saved passage asynchronously. Repeated hits retain their original source and score. The corpus does not retrain the classifier.
 
 ## Privacy and limits
