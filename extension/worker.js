@@ -3,6 +3,7 @@ if(typeof importScripts==='function')importScripts('db.js');
 const api=globalThis.browser??globalThis.chrome;
 
 const maxEntries=1500;
+const decisionRevision=2;
 function pageAddress(raw){
   try{
     const url=new URL(raw);
@@ -10,27 +11,36 @@ function pageAddress(raw){
   }catch{}
   return 'Embedded frame';
 }
+function lookup(row){
+  return row?.contextModel===decisionRevision?
+    {source:row.source,rule:row.rule,summary:row.summary,score:row.score}:null;
+}
 async function save(items,address){
   const ids=await Promise.all(items.map(x=>digest(x.text)));
-  return transaction('readwrite',async (store,settings)=>{
+  const readOnly=items.every(item=>!item.source);
+  return transaction(readOnly?'readonly':'readwrite',async (store,settings)=>{
     if(!await request(settings.get('history'))){
       // Keep the badge independent of persistent history.
       return items.map(item=>item.source?{counted:true}:null);
     }
+    if(readOnly)return Promise.all(ids.map(id=>request(store.get(id)).then(lookup)));
+    // Repeated hits must see the previous write to the same entry.
     const results=[];
     for(const [i,item] of items.entries()){
       const id=ids[i];
       let row=await request(store.get(id));
       if(!item.source){
-        // Lookups are not hits until the content script confirms removal.
-        const outdated=item.recheck && row?.source==='Detected' && !row.contextModel;
-        results.push(row && !outdated?{source:row.source,rule:row.rule,summary:row.summary,score:row.score}:null);
+        results.push(lookup(row));
         continue;
       }
       const now=Date.now();
-      if(!row){
-        row={id,text:item.text,source:item.source,rule:item.rule,score:item.score,
-          contextModel:1,first:now,firstUrl:address,hits:0,urls:[],summary:item.summary,version:api.runtime.getManifest().version};
+      row??={id,text:item.text,first:now,firstUrl:address,hits:0,urls:[],version:api.runtime.getManifest().version};
+      if(row.contextModel!==decisionRevision){
+        row.contextModel=decisionRevision;
+        row.source=item.source;
+        row.rule=item.rule;
+        row.score=item.score;
+        row.summary=item.summary;
       }
       row.last=now;
       row.hits++;
@@ -58,7 +68,7 @@ async function handle(tabId,msg,sender){
     await api.tabs.create({url});
     return;
   }
-  const results=await save(msg.items,pageAddress(sender.url));
+  const results=msg.items.length?await save(msg.items,pageAddress(sender.url)):[];
   const count=results.filter(r=>r?.saved||r?.counted).length+(msg.extra||0);
   if(count){
     const n=Number(await api.action.getBadgeText({tabId}))||0;
@@ -127,6 +137,11 @@ async function changeFiltering({tabId,host,off}){
 }
 
 api.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(msg.historyEnabled && sender.tab){
+    transaction('readonly',(_,settings)=>request(settings.get('history')))
+      .then(enabled=>reply(!!enabled),()=>reply(null));
+    return true;
+  }
   if(msg.siteStatus){
     const host=sender.tab && sender.url!==api.runtime.getURL('popup.html')?
       new URL(sender.url).hostname:msg.host;

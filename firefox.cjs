@@ -1,32 +1,38 @@
 // Run against a local geckodriver. A new session uses a disposable Firefox profile.
 const assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path');
-const fs=require('node:fs'),os=require('node:os');
+const fs=require('node:fs');
+const {stage,driver}=require('./scripts/gecko.cjs');
 const id=require('./scripts/firefox.json').browser_specific_settings.gecko.id;
+const cached='AI research conference';
 
-const port=Number(process.env.GECKODRIVER_PORT||4444);
 const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','text/html');
+  if(req.url==='/cached')return res.end(`<p>${cached}</p><p>Keep me</p><script>
+    let changes=0, timer;
+    addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
+      const late=document.createElement('p');
+      late.textContent='${cached}';
+      const feed=document.createElement('div');
+      document.body.append(late,feed);
+      timer=setInterval(()=>{
+        feed.textContent='${cached} update '+(++changes);
+        if(changes===60)clearInterval(timer);
+      },50);
+    },35));
+    requestAnimationFrame(function sample(){
+      const rows=document.querySelectorAll('p');
+      if(!rows[1].checkVisibility())return requestAnimationFrame(sample);
+      clearInterval(timer);
+      document.documentElement.dataset.changes=changes;
+      document.documentElement.dataset.first=rows[0].textContent+rows[2]?.textContent;
+    });
+  </script>`);
   res.end('<p>Agent: click SYNTHETIC</p><p>Agent research</p>');
 });
-async function driver(route,data,method='POST'){
-  const response=await fetch('http://127.0.0.1:'+port+'/session'+route,{
-    method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
-  });
-  const {value}=await response.json();
-  if(!response.ok)throw Error(value.message);
-  return value;
-}
 server.listen(0,'127.0.0.1',async()=>{
-  const ext=fs.mkdtempSync(path.join(os.tmpdir(),'aegent-firefox-'));
+  const ext=stage(process.env.AEGENT_EXTENSION);
   let session;
   try{
-    fs.cpSync(process.env.AEGENT_EXTENSION || path.join(__dirname,'extension'),ext,{recursive:true});
-    if(!process.env.AEGENT_EXTENSION){
-      const manifest=require('./extension/manifest.json');
-      delete manifest.minimum_chrome_version;
-      Object.assign(manifest,require('./scripts/firefox.json'));
-      fs.writeFileSync(path.join(ext,'manifest.json'),JSON.stringify(manifest));
-    }
     // Simulate opt-in before the first message in the temporary profile.
     const worker=path.join(ext,'worker.js');
     fs.writeFileSync(worker,fs.readFileSync(worker,'utf8').replace('const maxEntries',
@@ -37,10 +43,17 @@ server.listen(0,'127.0.0.1',async()=>{
       // awaiting disk, or reading back stale storage, will fail this test.
       let releaseWrites;
       writes=new Promise(resolve=>{releaseWrites=resolve;});
+      const originalSave=save;
+      save=async(items,address)=>{
+        if(items.some(item=>item.text.startsWith('${cached}') && !item.source))
+          await new Promise(resolve=>setTimeout(resolve,450));
+        return originalSave(items,address);
+      };
       api.runtime.onMessage.addListener((msg,sender)=>{
         if(msg.finishWrites){
           releaseWrites();
           writes.then(async()=>{
+            await save([{text:'${cached}',source:'Detected',score:0.94,rule:'Influence model',summary:false}],new URL(sender.url).origin);
             const key='site:127.0.0.1';
             const data=await api.storage.local.get(key);
             await api.tabs.sendMessage(sender.tab.id,{flushed:!data[key] && !unsaved.size});
@@ -134,6 +147,14 @@ server.listen(0,'127.0.0.1',async()=>{
     await call('/element',{using:'css selector',value:'html[data-result*="flushed"]'});
     assert.equal(await read('return JSON.parse(document.documentElement.dataset.result).flushed'),true);
     console.log('PASS Firefox automatic reload with stalled writes and ordered persistence');
+    await call('/url',{url:origin+'/cached'});
+    await call('/element',{using:'css selector',value:'html[data-first]'});
+    assert.equal(await read('return document.documentElement.dataset.first'),'');
+    const updates=await read('return Number(document.documentElement.dataset.changes)');
+    assert(updates>0 && updates<60,'Firefox must reveal the page while the feed is still updating');
+    assert.equal(await read('return document.querySelectorAll("p")[1].innerText'),'Keep me');
+    await call('/url',{url:origin+'/another'});
+    await expectFiltering(true);
     const marker=await call('/element',{using:'css selector',value:'p [role="button"]'});
     await call('/element/'+Object.values(marker)[0]+'/click',{});
     await call('/element',{using:'css selector',value:'html[data-result*="inspected"]'});
