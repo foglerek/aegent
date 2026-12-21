@@ -46,7 +46,7 @@ async function save(items,address){
 // Serialize badge read-modify-write across frames in a tab.
 const queues=new Map();
 async function start(tabId, {disabled,restored}) {
-  await api.action.setBadgeBackgroundColor({tabId,color:disabled?'#97432e':'#115c54'});
+  await api.action.setBadgeBackgroundColor({tabId,color:disabled?'#696477':'#6133bf'});
   await api.action.setBadgeText({tabId,text:disabled?'OFF':restored?String(restored):''});
   return {disabled};
 }

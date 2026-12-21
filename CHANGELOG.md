@@ -2,7 +2,8 @@
 
 ## 0.5.3 · Alpha
 
-- Replace the crest with a purple shield and white A across the toolbar, inline markers, extension pages and documentation.
+- Replace the crest with a purple shield and a custom white A across the toolbar, inline markers, extension pages and documentation.
+- Use dark plum headers, violet controls and neutral backgrounds throughout the extension.
 
 ## 0.5.2 · Alpha
 

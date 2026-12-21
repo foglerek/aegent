@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
   <title>Aegent toolbar</title>
   <path fill="#8045ed" d="M7.25 .25Q8 0 8.75 .25L14 2Q15 2.3 15 3.5V6Q15 12.5 8 16Q1 12.5 1 6V3.5Q1 2.3 2 2Z"/>
-  <path fill="#fff" fill-rule="evenodd" d="M3.5 11L6.7 3H9.3L12.5 11H10.2L9.8 10H6.2L5.8 11ZM6.8 8H9.2L8 4.9Z"/>
+  <path fill="#fff" fill-rule="evenodd" d="M3.5 11.5L7 3H9L12.5 11.5H11Q10.3 11.5 10 10.7L9.25 8.6Q7 9 5.5 11.5ZM6.5 8Q7.6 7.35 8.75 7.15L7.8 4.8Z"/>
 </svg>

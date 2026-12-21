@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <title>Aegent</title>
   <path fill="#8045ed" d="M58 5Q64 3 70 5L112 19Q120 22 120 30V49C120 83 102 108 69 123Q64 125 59 123C26 108 8 83 8 49V30Q8 22 16 19Z"/>
-  <path fill="#fff" fill-rule="evenodd" d="M32 87L55 30Q56 27 60 27H68Q72 27 73 30L96 87H80L76 76H52L48 87ZM56 64H72L64 42Z"/>
+  <path fill="#fff" fill-rule="evenodd" d="M29 89L56 31Q59 24 65 24H71L99 89H87Q81 89 79 83L73 68Q54 72 44 86L42 89ZM52 65Q60 60 70 58L62 40Z"/>
 </svg>
