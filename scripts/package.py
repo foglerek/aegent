@@ -17,7 +17,10 @@ runtime = {name: (root / 'extension' / name).read_bytes() for name in files}
 docs = ['LICENSE','PRIVACY.md','README.md','CHANGELOG.md','SECURITY.md','CONTRIBUTING.md',
         'AGENTS.md','art/aegent.svg','art/toolbar.svg','art/render.cjs','train.cjs',
         'package.json','package-lock.json','test.cjs','integration.cjs','firefox.cjs',
-        'examples.txt','holdout.txt','scripts/gecko.cjs','scripts/package.py','scripts/firefox.json','store/README.md','store/demo.html','store/markers.html']
+        'examples.txt','holdout.txt','scripts/gecko.cjs','scripts/pressure.cjs','scripts/pairs.json',
+        'scripts/audit.json','scripts/fixtures.cjs','scripts/challenge.json','scripts/generalization.json','scripts/classifier-bench.cjs','scripts/eval.cjs','scripts/eval.test.cjs',
+        'scripts/gates.cjs','scripts/resources.cjs','scripts/targets.json',
+        'scripts/package.py','scripts/firefox.json','store/README.md','store/demo.html','store/markers.html']
 checks = []
 
 def archive(label, data):
