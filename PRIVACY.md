@@ -1,6 +1,6 @@
 # Aegent privacy policy
 
-Applies to Aegent 0.5.3 for desktop Chrome and Firefox.
+Applies to Aegent 0.6.0 for desktop Chrome and Firefox.
 
 ## What the extension sees
 
