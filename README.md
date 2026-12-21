@@ -1,6 +1,6 @@
 # <img src="extension/icons/64.png" width="48" alt=""> Aegent
 
-*An aegis for your agents.*
+*Block attempts to influence your agents.*
 
 **Alpha · Chrome and Firefox · Manifest V3 · English**
 
