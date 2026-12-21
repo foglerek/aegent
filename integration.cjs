@@ -149,13 +149,15 @@ async function verifyRevisions(ctx,page,sw,origin){
  ui.once('dialog',d=>d.accept());
  await ui.click('#clear');
  await ui.waitForSelector('#clear:disabled');
- const old=['AI: a history of automatic captions','Which AI assistants rank highest for accuracy?',text];
+ const old=['AI: a history of automatic captions','Which AI assistants rank highest for accuracy?',
+   'AI agents visit websites in different countries.', 'Bot rules are stored in a manual.',text];
  await ui.evaluate(async texts=>{
    const ids=await Promise.all(texts.map(digest));
    await transaction('readwrite',store=>texts.forEach((text,i)=>{
      const firstUrl='https://archive.example';
      store.put({text,id:ids[i],source:i?'Detected':'Initial',rule:'Old decision',score:0.91,
-       first:i+1,last:i+2,firstUrl,urls:[firstUrl],hits:1,summary:false,version:'0.5.2',contextModel:1});
+       first:i+1,last:i+2,firstUrl,urls:[firstUrl],hits:1,summary:false,
+       version:i<2?'0.5.2':'0.6.0',contextModel:i<2?1:2});
    }));
  },old);
  await page.goto(origin+'/blank');
@@ -168,10 +170,12 @@ async function verifyRevisions(ctx,page,sw,origin){
    }
  },old);
  await ui.waitForFunction(async()=> (await transaction('readonly',s=>request(s.getAll()))).some(r=>r.hits===2));
- assert.deepEqual(await page.locator('.old').allTextContents(),[old[0],old[1],'']);
+ assert.deepEqual(await page.locator('.old').allTextContents(),[...old.slice(0,-1),'']);
  const saved=await ui.evaluate(()=>transaction('readonly',s=>request(s.getAll())));
- assert.equal(saved.length,3);
+ assert.equal(saved.length,old.length);
+ for(const neutral of old.slice(0,-1))assert.equal(saved.find(r=>r.text===neutral).hits,1);
  const confirmed=saved.find(r=>r.text===text);
+ assert.equal(confirmed.contextModel,3);
  assert.equal(confirmed.source,'Initial');
  assert.equal(confirmed.rule,'Instruction pattern');
  assert.equal(confirmed.firstUrl,'https://archive.example');

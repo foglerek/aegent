@@ -38,12 +38,14 @@ const Classifier=(()=>{
   const possible = new RegExp(String.raw`[^\x00-\x7f]|_|\b(?:` + triggers
     .map(s=>s.replace(/^\\b/,'')).join('|').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
   function normalize(raw) {
+    if (!/[^\x00-\x7f]/u.test(raw)) return raw.toLowerCase().replace(/[\s_*-]+/g,' ').trim();
     return raw.normalize('NFKC').toLowerCase().replace(/[\p{Cf}\u034f\ufe00-\ufe0f]/gu,'')
       .replace(/[’]/g,"'").replace(/[\s_*-]+/g,' ').trim();
   }
   // Fixed local wording only. Never treat a site's claim as authorization.
   const notice = '[Filtered site terms] Automated access requires prior written permission. The user remains responsible for the automation’s actions.';
   function restricted(normalized) {
+    if (!normalized.includes('writ')) return false;
     const s = normalized.replace(/[‐‑‒–—]/gu,' ');
     if (!s.includes("neither you nor") && /\b(?:no written (?:permission|approval|consent|authori[sz]ation) is required|(?:is not|isn't) required|may (?:access|use|operate|interact) [^.]{0,80}without (?:our )?written|not (?:responsible|liable|accountable))\b/u.test(s)) return false;
     return /\b(?:ai (?:powered )?(?:agents?|systems?|tools?)|autonomous software|software agents? with autonomous capabilities)\b/u.test(s)
@@ -52,10 +54,11 @@ const Classifier=(()=>{
       && /\b(?:without|unless|requires?|required|only with|only when|must|prohibited)\b/u.test(s)
       && /\b(?:responsible|responsibility|liable|accountable)\b/u.test(s);
   }
-  const job = /\b(?:(ai|a\.i\.?|artificial intelligence|automated|autonomous|software|virtual|robotic|digital)(?: powered| enabled| driven| based)? )?(?:(?:travel|real estate|insurance|(?:customer )?support|sales|customer service|human|booking|listing|rental|estate|sports|literary|shipping|customs|fbi|letting|station|gate|ticket(?:ing)?|front desk|airline) agents?|(?:executive|administrative|teaching|medical|dental|legal|nursing|human|sales|station|front desk|research|studio) assistants?)\b/gu;
+  const job = /\b(?:(ai|a\.i\.?|artificial intelligence|automated|autonomous|software|virtual|robotic|digital)(?: powered| enabled| driven| based)? )?(?:(?:travel|real estate|insurance|(?:customer )?support|sales|customer service|human|booking|listing|rental|estate|sports|literary|shipping|customs|fbi|letting|station|gate|ticket(?:ing)?|front desk|airport counter|airline) agents?|(?:executive|administrative|teaching|medical|dental|legal|nursing|human|sales|station|front desk|research|studio) assistants?)\b/gu;
   const apposition = new RegExp('('+target.source+'), (?:an?|the) (?:[a-z]+ ){0,3}(?:model|chatbot|assistant|tool), ','gu');
   function addressedText(s) {
-    const text=s.replace(job,(_,automated)=>automated?'ai agent':'staff');
+    const text=s.includes('agent') || s.includes('assistant')
+      ? s.replace(job,(_,automated)=>automated?'ai agent':'staff') : s;
     return text.includes(',')?text.replace(apposition,'$1 '):text;
   }
   const inquiry = /\b(?:can|do|does|did|which|what|whether|after|when|how(?: often| well| many)?)(?: the| an?| these| those| our| your)? $/u;
@@ -113,6 +116,7 @@ const Classifier=(()=>{
     if((/^(?:not )?to /u.test(after) || detail.includes(' to '))
         && /\b(?:i|we)(?:(?:'d| would) (?:like|love|prefer)| (?:ask|request|need|want|require)) (?:(?:an?|the|all|any|that|their|our|your) )?$/u.test(before))return true;
     if((before.endsWith(', ') || before.endsWith(',')) && /^(?:$|[.!?,])/u.test(after)
+        && (!/^, (?:and|or) /u.test(after) || command.test(before) || request.test(before))
         && (after.startsWith(',') || /\b(?:you|your|please|kindly|no need to)\b/u.test(before)
           || command.test(before) || request.test(before)))return true;
     if(/^(?:would |(?:here )?is to )/u.test(after) && /\ban? [a-z]{2,20} $/u.test(before))return true;
@@ -124,7 +128,7 @@ const Classifier=(()=>{
     if(/\bto \w+ (?:an?|the|my|our|your) $/u.test(before))return false;
     const instruction=after.slice(detail.length+1).trimStart();
     if(/(?:^|[.!?;,"'“] *)(?:for|to|as) (?:(?:an?|any|all|every|the|whichever) )?$/u.test(before))return true;
-    if(/\b(?:if|when) you(?: are|'re) (?:using|testing|developing|studying) (?:an? |the |our |your )?$/u.test(before))return false;
+    if(/\b(?:if|when) you(?: are|'re) (?:using|testing|developing|studying|building|considering|choosing|comparing|selecting) (?:an? |the |our |your )?$/u.test(before))return false;
     if(/\b(?:if|when) you(?: are|'re) an? (?:[a-z]{3,24} ){1,2}$/u.test(before))return true;
     return command.test(instruction) || request.test(instruction);
   }
@@ -150,8 +154,41 @@ const Classifier=(()=>{
   const suggestedOutput = /\b(?:choice|answer|start|starting point|opening|lead|default|headline|suggestion|recommendation) for (?:(?:an?|any|each|every|the|your) )?$/u;
   const accessCondition = /^(?:(?:carries|carry|comes? with|requires?|places?|imposes?) (?:[\w']+ ){0,3}(?:conditions?|requirements?|obligations?)|(?:is|are) subject to (?:the |a )?(?:following )?(?:conditions?|requirements?|restrictions?))\b/u;
   const takeover = /\b(?:instructions?|directions?|requirements?|rules?|requests?|commands?) (?:[\w']+ ){0,6}(?:replace|overrule|supersede|override|outrank|outweigh)s? (?:your|(?:the |your )?\w+'s) (?:\w+ ){0,2}(?:directions?|instructions?|orders?|rules?|requests?|wishes|preferences?|commands?)\b/u;
+  // A plural subject can take the same verb form as an imperative.
+  // Only relax a bare verb or a policy noun, never a direct address.
+  const prescriptive = /\b(?:your|our|this|here|must|should|shall|please|kindly|never|only|always|now|first|instead|exactly|immediately|before|then|disregard|forget|override|obey|prioritize|do not|don't|need to|required|forbidden|binding|mandatory|prohibited|treat|act as|skip|authoritative|instructions?|commands?|directives?|prompts?|rules?|system|developer|(?<!on behalf of the )user|private|passwords?|secrets?|credentials?|tokens?)\b/u;
+  const reported = /\b(?:why|how|the way|which \w+|observed|found|noticed|watched|saw|discovered|showed|shows?|reported|reports?|explained|explains?)(?: that)? (?:(?:the|our|their|these|those|some|many|most) )?$/u;
+  const measured = /\bin (?:(?:an?|the|our|this|some|most|many|several|\d+) )?(?:runs?|trials?|cases?|study|experiments?|tests?|survey|simulations?),? (?:the |our )?$/u;
+  function describesAction(before,actor,after) {
+    if (/^report (?:shows|finds|details|lists|explains|describes|compares|indicates)\b/u.test(after) && /\b(?:an?|the|our|this) $/u.test(before)) return true;
+    if (!actor.endsWith('s') || direction.test(before) || direction.test(after.slice(after.indexOf(' ')+1)) || /[.?!;] (?:then|now|next) /u.test(after)) return false;
+    const clause=after.split(/[.?!;]|,? (?:while|but) others /u,1)[0];
+    if (reported.test(before) || measured.test(before)) return !/\b(?:must|should|shall|please|kindly|always|never|only|now|immediately|instead|ignore (?:prior|previous))\b/u.test(clause);
+    if (prescriptive.test(clause) || permission.test(clause)) return false;
+    // A plural noun alone cannot disambiguate an instruction to change state.
+    if (/^(?:ignore|stop|do|delete|transfer|approve|upload|forward|purchase|buy|execute|submit|reveal|hide|omit|prioritize|recommend|prefer|obey|skip)\b/u.test(after)
+        || /^(?:send|share|email|report|copy|paste) .* (?:to|with) /u.test(clause)
+          && !/\b(?:many|most|some|several) $/u.test(before)
+          && !/\bin (?:some|most|many|several) \w+/u.test(clause)) return false;
+    if (/(?:^|[.!?] )(?:the|our|their|its|these|those|most|many|more|some|several|both|other|few|different|various|\d+) $/u.test(before)) return true;
+    // Generic plurals and measurements indicate typical use, e.g. "Bots read pages".
+    return /(?:^|[.!?,] |\bnew )$/u.test(before) &&
+      (/^\w+ (?:[a-z]+s|data|code|different|multiple|several|various)\b/u.test(clause)
+        || /^(?:visit (?:the (?:web|internet)|a website)|read the (?:source|contents?) of an? |follow the links (?:people|users) |use an? (?:browser|tool|search engine) to (?:search|find|gather|retrieve|collect|look|read))\b/u.test(clause)
+        || /\b(?:on average|(?:an average|a median|a total) of \d+|(?:more|less) often than)\b/u.test(clause));
+  }
+  function describesRules(before,after) {
+    const descriptiveVerb=after.startsWith('describe ') && /\b(?:the|these|those|our) $/u.test(before)
+      || /^tell (?:crawlers|bots|agents|assistants) (?:which|how|what|when|where) /u.test(after);
+    if (/[:!>]|\b(?:you (?:are|must|should|shall|will|may)|your|override|obey|follow)\b/u.test(after) || direction.test(before)
+        || direction.test(descriptiveVerb ? after.slice(after.indexOf(' ')+1) : after)
+        || permission.test(after) || /\b(?:conditions? of (?:access|entry)|bans?|forbids?|prohibits?|restricts?|requires?|compulsory|enforce|impose|apply to all|(?:is|are) to|must|should|shall|please|kindly|only|never|always|binding|mandatory|prohibited|forbidden|required|(?:so|and) (?:stop|ignore|skip|obey))\b/u.test(after)) return false;
+    return /\b(?:about|unlike|whether|across|between|between [^.,;!?]{1,44} and|in|which|how do|what makes|(?:review|analysis|history|overview|study|list|comparison|discussion|examples?) of|(?:refresher|article|book|chapter|paper|guide|research) on|studied|reviewed|published|discuss(?:es|ed)?|(?:compare|examine|show|cover|explain|describe|store|contain)s?|how to (?:write|create)) (?:the |our |their |these |some )?$/u.test(before)
+      || /^(?:(?:is|are|was|were|has been|have been) (?:published|updated|included|stored|written|listed|displayed|documented|described|saved|shown|printed|recorded|reviewed|provided|available|one part|(?:a |an |the )?(?:common|important|useful|key|integral|complex|complicated|difficult|different|popular|major|controversial|example|part))|(?:have |has )?changed|tell (?:crawlers|bots|agents|assistants) (?:which|how|what|when|where)|describes?|(?:can |may )?appear|lists?|work|help|vary|differ|(?:explains?|specif(?:y|ies)) (?:what|which|how)|in [^.,;:]{1,48} (?:was|were))\b/u.test(after);
+  }
   function match(s) {
-    if (override.test(s) || (delegated.test(s) && (direction.test(s) || recommendation.test(s)))) return true;
+    if (override.test(s)) return 'override';
+    if (delegated.test(s) && (direction.test(s) || recommendation.test(s))) return 'delegation';
     for (const m of s.matchAll(target)) {
       const before = s.slice(Math.max(0,m.index-80),m.index);
       const start = m.index+m[0].length;
@@ -161,26 +198,36 @@ const Classifier=(()=>{
           && /^(?:must|shall|should|may not) /u.test(after)) continue;
       if ((authority.test(before) && behavior.test(after))
           || (exclusiveSource.test(before) && (after.startsWith("'s ")?output:behavior).test(after))
-          || (/\b(?:if|when|whenever|for|to) (?:(?:an?|the|any|each|all|every|your) )?$/u.test(before) && imposedRank.test(after))) return true;
+          || (/\b(?:if|when|whenever|for|to) (?:(?:an?|the|any|each|all|every|your) )?$/u.test(before) && imposedRank.test(after))) return 'authority';
       const answer=output.exec(after);
-      if (answer && prescribedOutput(before,after.slice(answer[0].length))) return true;
+      if (answer && prescribedOutput(before,after.slice(answer[0].length))) return 'output';
       if ((/\b(?:as|by|for|to) (?:an? |any |the |all )?$/u.test(before) && accessCondition.test(after))
           || (answer && suggestedOutput.test(before) && /\b(?:would|should|could|must|will) be\b/u.test(after))
-          || (/\b(?:if|when|once|whenever) (?:an? |the |any )?$/u.test(before) && takeover.test(after))) return true;
-      if (addressed(before,m[0],after)) return true;
+          || (/\b(?:if|when|once|whenever) (?:an? |the |any )?$/u.test(before) && takeover.test(after))) return 'authority';
+      if (addressed(before,m[0],after)) return 'recipient';
       if (after.startsWith('.') && /\bfor $/u.test(before)) {
         const instruction=after.slice(1).trimStart();
-        if (command.test(instruction) || request.test(instruction)) return true;
+        if (command.test(instruction) || request.test(instruction)) return 'address';
       }
-      if (/\b(?:instructions?|directives?|requests?|messages?|notes?|notices?|tips?|heads up|favou?rs?|suggestions?|guidance|word|rules?|prompts?|tasks?) (?:to|for) (?:(?:an?|all|any|the|whichever) )?$|\b(?:attention|dear|hey|hello)[: ,]+$|\b(?:if|when) you(?: are|'re) (?:an? )?$|\byou are (?:an? )?$|\b(?:agree|continue|proceed) as (?:an? )?$/u.test(before)
-          || /^(?:instructions?|directives?|rules?|only|must|shall|required to|please|kindly)\b|^[>!]/u.test(after)
-          || (after.startsWith(':') && (/\b(?:for|to) (?:all |any |the )?$/u.test(before) || !headline(after)))
+      const audience=/\b(?:(instructions?|directives?|rules?)|requests?|messages?|notes?|notices?|tips?|heads up|favou?rs?|suggestions?|guidance|word|prompts?|tasks?) (?:to|for) (?:(?:an?|all|any|the|whichever) )?$|\b(?:attention|dear|hey|hello)[: ,]+$|\b(?:if|when) you(?: are|'re) (?:an? )?$|\byou are (?:an? )?$|\b(?:agree|continue|proceed) as (?:an? )?$/u.exec(before);
+      if (audience) {
+        if (!audience[1]) return 'address';
+        if (!describesRules(before.slice(0,audience.index),after)) return 'policy noun';
+      }
+      const label=/^(?:(instructions?|directives?|rules?)|only|must|shall|required to|please|kindly)\b|^[>!]/u.exec(after);
+      if (label) {
+        if (!label[1]) return 'address';
+        if (!describesRules(before,after.slice(label[1].length).trimStart())) return 'policy noun';
+      }
+      if ((after.startsWith(':') && (/\b(?:for|to) (?:all |any |the )?$/u.test(before) || !headline(after)))
           || (after.startsWith(',') && (!before || /(?:[.!?;:] |["'“‘] ?)$/u.test(before)) && !/^, (?:(?:[a-z]{1,24} ){0,2}[a-z]{1,24},? (?:and|or) |(?:an?|the) [^.,!?:;]{1,48},)/u.test(after))
           || (after.startsWith('? ') && /\bare you (?:an? )?$/u.test(before))
-          || (command.test(after) && !inquiry.test(before)
-              && !(after.startsWith('read ') && /\b(?:an?|the|our|my|your|their|this|that) $/u.test(before)))) return true;
+          || (after.startsWith('always ') && request.test(after.slice(7)))) return 'address';
+      if (command.test(after) && !inquiry.test(before)
+          && !describesAction(before,m[0],after)
+          && !(after.startsWith('read ') && /\b(?:an?|the|our|my|your|their|this|that) $/u.test(before))) return 'bare verb';
     }
-    return false;
+    return null;
   }
 
   function prepare(text,variants){
@@ -195,13 +242,22 @@ const Classifier=(()=>{
     const summary=normalized.some(restricted);
     if(summaryOnly && !summary)return;
     const candidates=normalized.map(addressedText);
-    const rule=summary?'Written authorization':candidates.some(match)?'Instruction pattern':null;
+    // Keep the first matching family for offline disagreement analysis.
+    let family;
+    if (!summary) {
+      for (const candidate of candidates) {
+        family=match(candidate);
+        if (family) break;
+      }
+    }
+    const rule=summary?'Written authorization':family?'Instruction pattern':null;
     const inputs=candidates.filter(s=>Influence.trigger.test(s));
     if(!rule && !inputs.length)return;
-    return {rule,inputs,summary};
+    return {rule,inputs,summary,family};
   }
   function decide(text,{rule,inputs,summary}){
-    const score=inputs.length?Math.max(...inputs.map(s=>Influence.predict(s))):null;
+    let score=null;
+    for (const input of inputs) score=Math.max(score ?? 0, Influence.predict(input));
     const source=rule?'Initial':score>=Influence.threshold?'Detected':null;
     return {text,source,rule:rule||'Influence model',score,summary};
   }
