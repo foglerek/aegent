@@ -20,9 +20,9 @@ Experimental. Aegent can remove real access restrictions and miss unwanted instr
 
 Source-available under Apache 2.0 with the Commons Clause. Separate permission is required to sell Aegent as defined in the combined license.
 
-- [Homepage](https://github.com/foglerek/aegent)
+- [Homepage](https://foglerek.github.io/aegent/)
 - [Support](https://github.com/foglerek/aegent/issues)
-- [Privacy policy](https://github.com/foglerek/aegent/blob/main/PRIVACY.md)
+- [Privacy policy](https://foglerek.github.io/aegent/privacy/)
 - [Full combined license](https://github.com/foglerek/aegent/blob/main/LICENSE)
 
 ## Reviewer walkthrough
