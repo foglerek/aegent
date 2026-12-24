@@ -48,6 +48,7 @@ function icon(path) {
     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
 }
 const arrow = icon('M4 12h16m-7-7 7 7-7 7');
+const externalArrow = icon('M5 19 19 5M6 5h13v13');
 
 function home() {
   return `<section class="hero">
@@ -56,8 +57,8 @@ function home() {
       <h1>Block attempts to <br><span>influence your agents.</span></h1>
       <p>Aegent filters web content that tries to steer your browsing agent. It runs locally in Chrome and Firefox.</p>
       <div class="actions">
-        <a href="https://chromewebstore.google.com/detail/aegent/ifhjcncalcpkcccilibmmnoohdfibfig">Add to Chrome ${icon('M5 19 19 5M6 5h13v13')}</a>
-        <a href="docs/#install">Firefox &amp; ZIPs ${arrow}</a>
+        <a href="https://chromewebstore.google.com/detail/aegent/ifhjcncalcpkcccilibmmnoohdfibfig">Add to Chrome ${externalArrow}</a>
+        <a href="https://addons.mozilla.org/en-US/firefox/addon/aegent/">Add to Firefox ${externalArrow}</a>
       </div>
     </div>
     <div class="illustration" aria-hidden="true"><img src="aegent.svg" alt=""></div>
@@ -131,7 +132,7 @@ function render(page) {
     <nav aria-label="Main">
       ${[['docs', 'Docs'], ['privacy', 'Privacy'], ['changelog', 'Changelog']].map(([slug, label]) =>
         `<a href="${root}${slug}/"${page?.slug === slug ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
-      <a href="${repo}">GitHub ${icon('M5 19 19 5M6 5h13v13')}</a>
+      <a href="${repo}">GitHub ${externalArrow}</a>
     </nav>
   </div></header>
   <main class="wrap" id="content">${page ? document(page) : home()}</main>

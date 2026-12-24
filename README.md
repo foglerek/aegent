@@ -11,9 +11,9 @@ Aegent is in alpha. Install it in a separate desktop browser profile and set you
 | Browser | Installation |
 | --- | --- |
 | Chrome 121+ | [Chrome Web Store](https://chromewebstore.google.com/detail/aegent/ifhjcncalcpkcccilibmmnoohdfibfig) |
-| Firefox 142+ | [Load the ZIP](#firefox) |
+| Firefox 142+ | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/aegent/) |
 
-Reload open tabs after installing. For development or testing, you can also [load the Chrome ZIP manually](#chrome).
+Reload open tabs after installing. For development or testing, you can install a ZIP manually in [Chrome](#chrome) or [Firefox](#firefox).
 
 ## Using Aegent
 
@@ -57,7 +57,7 @@ Filtering affects what people and screen readers see. Aegent watches for later e
 
 ## Manual installation
 
-You can install [Aegent 0.6.1 from GitHub](https://github.com/foglerek/aegent/releases/latest) without build tools. GitHub releases can be newer than the Chrome Web Store version.
+You can install [Aegent 0.6.1 from GitHub](https://github.com/foglerek/aegent/releases/latest) without build tools. GitHub releases can be newer than the versions in the browser stores.
 
 ### Chrome
 
