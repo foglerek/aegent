@@ -6,14 +6,14 @@ Aegent is a Chrome and Firefox extension that hides instructions aimed at browsi
 
 ## Install
 
-Aegent 0.6.1 is in alpha. It isn't available in the Chrome Web Store or on Firefox Add-ons yet. You can try the [latest GitHub release](https://github.com/foglerek/aegent/releases/latest) without installing any build tools.
+Aegent is in alpha. Install it in a separate desktop browser profile and set your browsing agent to use that profile. Other profiles and embedded browsers won't inherit the extension.
 
-Use a separate test profile in your desktop browser. Set your browsing agent to use that profile. Other profiles and embedded browsers won't inherit the extension.
-
-| Browser | Manual installation |
+| Browser | Installation |
 | --- | --- |
-| Chrome 121+ | [Load the extracted folder](#chrome) |
+| Chrome 121+ | [Chrome Web Store](https://chromewebstore.google.com/detail/aegent/ifhjcncalcpkcccilibmmnoohdfibfig) |
 | Firefox 142+ | [Load the ZIP](#firefox) |
+
+Reload open tabs after installing. For development or testing, you can also [load the Chrome ZIP manually](#chrome).
 
 ## Using Aegent
 
@@ -56,6 +56,8 @@ With history on, a match to a saved passage from the current decision format can
 Filtering affects what people and screen readers see. Aegent watches for later edits, but a script or agent reading raw page data can see text before filtering runs. It can also miss indirect wording, instructions split across paragraphs, later shadow roots, images, PDFs, editable fields and direct API responses.
 
 ## Manual installation
+
+You can install [Aegent 0.6.1 from GitHub](https://github.com/foglerek/aegent/releases/latest) without build tools. GitHub releases can be newer than the Chrome Web Store version.
 
 ### Chrome
 

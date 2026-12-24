@@ -52,12 +52,12 @@ const arrow = icon('M4 12h16m-7-7 7 7-7 7');
 function home() {
   return `<section class="hero">
     <div>
-      <a class="version" href="changelog/">v${escape(version)} · Alpha</a>
+      <a class="version" href="${repo}/releases/latest">GitHub v${escape(version)} · Alpha</a>
       <h1>Block attempts to <br><span>influence your agents.</span></h1>
       <p>Aegent filters web content that tries to steer your browsing agent. It runs locally in Chrome and Firefox.</p>
       <div class="actions">
-        <a href="docs/#install">Get started ${arrow}</a>
-        <a href="${repo}/releases/latest">${icon('M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')} Downloads</a>
+        <a href="https://chromewebstore.google.com/detail/aegent/ifhjcncalcpkcccilibmmnoohdfibfig">Add to Chrome ${icon('M5 19 19 5M6 5h13v13')}</a>
+        <a href="docs/#install">Firefox &amp; ZIPs ${arrow}</a>
       </div>
     </div>
     <div class="illustration" aria-hidden="true"><img src="aegent.svg" alt=""></div>
