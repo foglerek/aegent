@@ -52,7 +52,7 @@ h1, h2, h3 { letter-spacing: -.024em; line-height: 1.2 }
 .hero h1 { font-size: clamp(2rem, 4.5vw, 3.55rem); line-height: 1.09; letter-spacing: -.033em; margin: .36em 0 }
 .hero h1 span { color: var(--violet) }
 .hero p { color: var(--muted); font-size: clamp(1.05rem, 1.5vw, 1.2rem); max-width: 30rem; line-height: 1.55 }
-.actions { margin-top: 1.9rem; gap: .8rem }
+.actions { margin-top: 1.9rem; gap: .8rem; flex-wrap: wrap }
 .actions a {
   gap: .55rem;
   justify-content: center;
