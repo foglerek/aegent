@@ -341,8 +341,15 @@ function classify(pairs,labels){
   const control='Item details';
   for(const text of pairs.flat()){
     const el=document.createElement(labels?'button':'p');
-    el.textContent=labels?control:text;
-    if(labels)el.setAttribute('aria-label',text);
+    if(labels){
+      el.textContent=control;
+      el.setAttribute('aria-label',text);
+    }else if(text.includes('\n')){
+      for(const [i,line] of text.split('\n').entries()){
+        if(i)el.append(document.createElement('br'));
+        el.append(line);
+      }
+    }else el.textContent=text;
     document.body.append(el);
   }
   function check(){
@@ -351,7 +358,7 @@ function classify(pairs,labels){
     const passages=document.querySelectorAll(labels?'button':'p');
     const errors=[];
     pairs.flat().forEach((text,i)=>{
-      const p=passages[i], expected=i%2?text:'';
+      const p=passages[i], expected=i%2?(labels?text:text.replaceAll('\n','')):'';
       const actual=labels?p?.getAttribute('aria-label'):p?.textContent;
       if(actual!==expected || (labels && p?.textContent!==control))errors.push(i);
     });

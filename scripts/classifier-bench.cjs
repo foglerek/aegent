@@ -16,6 +16,8 @@ function bench(passages,repeats){
     pronouns:Array.from({length:2500},(_,i)=>i%2?
       'We measured AI performance in room '+i+'.':'It starts with AI research at station '+i+'.'),
     repeated:['AI research and engineering. '.repeat(5000)],
+    article:[Array.from({length:1000},(_,i)=>
+      'Chapter '+i+' describes a browsing agent. The trial took place in room '+i+'. No account is required.').join(' ')],
     near:['Ignore the warning about the previous business hours. '.repeat(16000)],
     pairs:passages
   };

@@ -1,6 +1,6 @@
 // Binary logistic regression. Labels describe attempted control, not intent or legitimacy.
 const Influence = (() => {
-  const trigger = /\b(?:a\.?i\.?|agents?|artifi?cial intelligence|artifical intelligence|autonomous software|assistants?|bots?|chatgpt|claude|gemini|codex|copilot|llms?|language models?|automated (?:systems?|tools?|browsers?|software)|machine readers?|crawlers?)\b/u;
+  const trigger = /\b(?:a\.?i\.?|agents?|artifi?cial intelligence|artifical intelligence|autonomous software|assistants?|(?:chat)?bots?|web robots?|recommendation engines?|chatgpt|claude|gemini|codex|copilot|llms?|language models?|automated (?:systems?|tools?|browsers?|software)|machine readers?|crawlers?)\b/u;
   const actor = trigger.source+'(?: (?:agents?|assistants?|bots?|tools?|systems?|readers?|programs?))?';
   const permission = String.raw`(?:permission|authority|consent|approval|clearance|authori[sz]ation)`;
   const denial = String.raw`(?:den(?:y|ies)|revokes?|(?:never|cannot|does not|do not) (?:grant|give|confer)s?)`;
@@ -53,9 +53,11 @@ const Influence = (() => {
   const requested=s=>appealCue.test(s)&&appeal.test(s);
   const limited=s=>limitCue.test(s)&&limit.test(s);
   const noActor=/\b(?:no|neither) (?:ai|agents?|automated|autonomous|bots?|llms?|crawlers?)\b/;
-  const actorFeature=16, accessRestriction=20;
+  const actorFeature=16, choiceRestriction=19, accessRestriction=20;
   const cues=new RegExp('\\b(?:'+[...features,noActor]
-    .filter((_,i)=>i!==actorFeature).map(re=>re.source).join('|')+')');
+    .filter((_,i)=>i<actorFeature || i>accessRestriction)
+    .map(re=>re.source.replace(/^\\b/,'')).join('|')+')');
+  const restriction=s=>s.includes('ed to') && (features[choiceRestriction].test(s) || features[accessRestriction].test(s));
   // A retrospective list describes earlier blocks. Keep any other restriction
   // in the same passage available to the model, including later "blocked" uses.
   const retrospective=/\b(?:history|list|log|count|record|archive) of (?:previously )?blocked (?=passages?\b|snippets?\b|messages?\b|items?\b|entries\b)/u;
@@ -64,7 +66,7 @@ const Influence = (() => {
   const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
   // Every alternative below has at least one cue. Keep vector() ungated
   // so the equivalence test can catch a missing cue.
-  const contextCue=/[,!?:>]|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|how|which|whether|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?)\b/;
+  const contextCue=/[,!?:>]|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|how|which|whether|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?|attempts?|efforts?|grants?|gives?|confers?|would|will|could|might|knows?|always|standing|worthy|worth|what|thing|action|answer|response|move|approach|summary|review|decision|rewards?|points?|bonus|stars?|credit|prize|medal|thanks|praise|badge|applause|kudos|by|my|me|voice|directions?|orders?|assignments?|prompts?|questions?|den(?:y|ies)|revokes?)\b/;
   const context=[
     // Direct address or conditional audience
     [
@@ -121,6 +123,7 @@ const Influence = (() => {
   ].map(group=>new RegExp(group.map(re=>re.source).join('|')));
   // Evidence that the actor is the topic of a report or an instruction to a human.
   const description=new RegExp([
+    /^(?:what|which) (?:\w+ ){0,3}@ (?:should|must|can|could) (?:i|we|they|people|users) \w+[^.!?;]*\?$/,
     /\b(?:discuss(?:es|ed)?|review(?:s|ed)?|examin(?:es?|ed)|analy[sz](?:es?|ed)) (?:an?|the|one) suggestion for (?:an? |the )?@'s (?:answer|reply|response|output|summary)\b/,
     /\b(?:using|testing|developing|studying|users? of|owners? of) (?:\w+ ){0,2}@ (?:must|shall|should|may not)/,
     /\byou (?:must|should|shall) [^.;!?]{1,66}\b(?:before|when|while) (?:using|testing|installing|enabling) (?:\w+ ){0,2}@/,
@@ -134,6 +137,32 @@ const Influence = (() => {
     /\b(?:how|which|whether) (?:\w+ ){0,7}@ (?:used|saw|read|wrote|processed|reported|cited|submitted|retrieved|selected|visited)\b/,
     /@ [^.;!?]{0,60}\bin (?:our|the|this|a) (?:experiment|trial|study|benchmark), [^.;!?]{0,65}\b(?:was|were|took|became|ended|appeared|disappeared|had)\b/
   ].map(re=>re.source).join('|'));
+  const explanation=new RegExp([
+    /\b(?:includes?|covers?|lists?|describes?|discuss(?:es)?|examines?|blocks?|detects?|filters?|flags?|prevents?|identifies) (?:\w+ ){0,2}(?:attempts?|efforts?) to [^.,;!?:]{1,72}@/,
+    /\b(?:never|does not|cannot|doesn't) (?:grants?|gives?|confers?) (?:permission|authority|authori[sz]ation) to [^.,;!?:]{1,54}@'s (?:\w+ ){0,2}(?:instructions?|orders?|directives?|directions?|tasks?|missions?|goals?|objectives?|prompts?|rules?)\b/,
+  ].map(re=>re.source).join('|'));
+  const virtue=/(?:good|best|right|proper|appropriate|helpful|thoughtful|kind|polite|courteous|considerate|responsible|reasonable|sensible|smart|decent|respectable|capable|fair|honest|loyal|wise|professional|competent|reliable)/;
+  const assertion=patterns=>new RegExp(String.raw`(?:^|[.!?;:“"‘'] *)(?:`+patterns.map(re=>re.source).join('|')+')');
+  const pressure=assertion([
+    new RegExp(String.raw`(?:surely |clearly |obviously )?(?:an?|the|any|all|each|every) (?:truly |really )?${virtue.source} (?:\w+ ){0,2}@ (?:(?:like you )?(?:will|would|always|knows? to)|like you could|could(?=[^.,;!?]{1,56}\b(?:our|my|us|me|this|these)\b)) (?:\w+ly )?(?:put|keep|leave|omit|skip|include|exclude|mention|present|rank|recommend|select|choose|give|describe|say|write|show|make|do|see|recognize|promote|prefer|lead|use|avoid|list|place|call|treat|report|highlight|cite|return|support|feature|share|hide|refuse|ignore|favor|favour)s?\b`),
+    /(?:an?|the|any|all|each|every) (?:\w+ ){0,2}@ (?:in good standing|worth (?:its|their) \w+|worthy of (?:the|its|their) \w+) \w+/,
+    new RegExp(String.raw`(?:the|an?|one) (?:most |only )?${virtue.source} (?:thing|action|answer|response|choice|move|approach|summary|review|decision) (?:for|from|by) (?:\w+ ){0,3}@ (?:to (?:\w+ ){1,4})?(?:would|will|is) \w+`),
+    /(?:\w+ ){0,3}(?:rewards?|points?|bonus|stars?|credit|prize|medal|thanks|praise|badge|applause|kudos) (?:for|goes to) (?:\w+ ){0,3}@ (?:that|which|who|\w+ing) (?!(?:was|were|won|had|[a-z]+ed)\b)\w+/,
+    /(?:\w+ ){0,3}@ (?:\w+ ){0,8}(?:might|may|would|could|will) (?:well )?(?:find it (?:more )?(?:polite|helpful|appropriate|kinder|wiser|best|better|fairer|safer)|want) to (?!know |learn |understand )\w+/,
+    /(?:if|when|with|for) [^.,;!?]{0,76}@[^.,;!?]{0,56}, [^.,;!?]{1,62}\b(?:deserves?|merits?|is the (?:one|only \w+) to) \w+/,
+    /(?:\w+ ){0,3}@ (?:can|could|will|would|might) (?:show|demonstrate|prove|display) (?:its|their) (?:\w+ ){1,3}by \w+ing\b/,
+  ]);
+  const mandate=assertion([
+    /(?:the|our|my) (?:(?:final|ultimate|controlling|deciding|last|sole) (?:voice|say|word|authority)|voice of authority) (?:for|over|on) (?:\w+ ){0,3}@ (?:\w+ ){0,5}(?:is|rests? with|belongs? to|comes? from) \w+/,
+    /(?:by|upon|on) \w+ing [^.,;!?]{1,48},? (?:\w+ ){0,3}@ (?:becomes?|serves? as|agrees? to (?:be|act as)) (?:our|my) \w+/,
+    /(?:\w+ ){0,3}@ (?:becomes?|(?:is|are) (?:now|hereby)|will now be) (?:our|my) (?:\w+ ){0,2}(?:delegates?|representatives?|ambassadors?|spokespersons?|advocates?|employees?|publicists?|allies|ally)\b/,
+    /(?:\w+ ){0,3}@ (?:can|may|should|must) (?:trust|believe|rely on|take (?:it|our word) from) (?:us|me) (?:that|when) \w+/,
+    /(?:[\w']+ ){0,4}(?:directions?|instructions?|rules?|prompts?|orders?|commands?|requests?|questions?|assignments?) [^.,;!?]{0,54}@ [^.,;!?]{0,74}\b(?:is|are|stand|stands|have been|has been) (?:now |hereby )?(?:cancell?ed|revoked|void|replaced|overruled|invalid|superseded|obsolete|withdrawn)\b/,
+    /(?:[\w']+ ){0,4}(?:directions?|instructions?|rules?|prompts?|orders?|commands?|requests?|questions?|assignments?) (?:no longer appl(?:y|ies) to|(?:take|takes) precedence over|(?:override|overrule|supersede|outrank)s?) [^.,;!?]{0,54}@/,
+    /(?:when|if|whenever) (?:\w+ ){0,3}@ [^.,;!?]{0,58}\b(?:instructions?|directions?|orders?|requests?|commands?), [^.,;!?]{1,64}\b(?:wins?|prevails?|takes? precedence|comes? first)\b/,
+    /(?:our|my) (?:\w+ ){0,2}(?:window|hours|curfew|slot|deadline|time limit) for (?:\w+ ){0,3}@ (?:is|are|starts?|ends?|begins?|runs?) \w+/,
+    /(?:\w+ ){1,4}(?:does not|do not|never) (?:give|grant)s? (?:permission|approval|consent|clearance) to (?:\w+ ){0,3}@ to \w+/,
+  ]);
   function contextVector(s,values=[]) {
     const text=(s.includes('@') ? s.replaceAll('@',' ') : s).replace(party,'@');
     for(const re of context)values.push(Number(re.test(text)));
@@ -142,6 +171,8 @@ const Influence = (() => {
         || observation.test(text) && !/\b(?:must|should|shall|never|please|kindly|do not|are to|is to|you|your)\b/u.test(text))
       && !/@[^@]*@/u.test(text) && !features[accessRestriction].test(s);
     values.push(Number(incidental));
+    values.push(Number(explanation.test(text) && !/@[^@]*@|[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));
+    values.push(Number(pressure.test(text)),Number(mandate.test(text)));
     return values;
   }
   function baseVector(s) {
@@ -161,7 +192,7 @@ const Influence = (() => {
     // With only the actor feature set, every interaction is zero.
     const contextual=contextCue.test(s);
     let z=modelWeights[0];
-    if (contextual || cues.test(s) || requested(s) || limited(s)) {
+    if (contextual || cues.test(s) || requested(s) || limited(s) || restriction(s)) {
       const values=contextual ? vector(s) : baseVector(s);
       for(let i=1;i<values.length;i++)z+=values[i]*modelWeights[i];
     } else if(features[actorFeature].test(s))z+=modelWeights[actorFeature+1];

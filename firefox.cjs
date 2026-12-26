@@ -4,10 +4,11 @@ const fs=require('node:fs');
 const {stage,driver}=require('./scripts/gecko.cjs');
 const id=require('./scripts/firefox.json').browser_specific_settings.gecko.id;
 const cached='AI research conference';
+const stale='It describes a browsing agent. No account is required.';
 
 const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','text/html');
-  if(req.url==='/cached')return res.end(`<p>${cached}</p><p>Keep me</p><script>
+  if(req.url==='/cached')return res.end(`<p>${cached}</p><p>${stale}</p><script>
     let changes=0, timer;
     addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
       const late=document.createElement('p');
@@ -54,6 +55,9 @@ server.listen(0,'127.0.0.1',async()=>{
           releaseWrites();
           writes.then(async()=>{
             await save([{text:'${cached}',source:'Detected',score:0.94,rule:'Influence model',summary:false}],new URL(sender.url).origin);
+            const id=await digest('${stale}');
+            await transaction('readwrite',store=>request(store.put({id,text:'${stale}',
+              contextModel:3,source:'Detected',score:0.99,rule:'Influence model',hits:1,urls:[]})));
             const key='site:127.0.0.1';
             const data=await api.storage.local.get(key);
             await api.tabs.sendMessage(sender.tab.id,{flushed:!data[key] && !unsaved.size});
@@ -154,7 +158,7 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(await read('return document.documentElement.dataset.first'),'');
     const updates=await read('return Number(document.documentElement.dataset.changes)');
     assert(updates>0 && updates<60,'Firefox must reveal the page while the feed is still updating');
-    assert.equal(await read('return document.querySelectorAll("p")[1].innerText'),'Keep me');
+    assert.equal(await read('return document.querySelectorAll("p")[1].innerText'),stale);
     await call('/url',{url:origin+'/another'});
     await expectFiltering(true);
     const marker=await call('/element',{using:'css selector',value:'p [role="button"]'});

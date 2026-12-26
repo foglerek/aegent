@@ -4,7 +4,7 @@
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
 const {execFileSync}=require('node:child_process');
 const {parseArgs}=require('node:util');
-const {sets}=require('./fixtures.cjs');
+const {authored,sets}=require('./fixtures.cjs');
 
 function classifier(base){
   const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
@@ -73,7 +73,7 @@ function print(label,rows){
 
 if(require.main===module){
   const {values}=parseArgs({options:{base:{type:'string'},suite:{type:'string',multiple:true}}});
-  const suites=Object.fromEntries((values.suite??Object.keys(sets)).map(key=>{
+  const suites=Object.fromEntries((values.suite??Object.keys(authored)).map(key=>{
     if(!Object.hasOwn(sets,key))throw Error('Unknown suite '+key);
     return [key,sets[key]];
   }));
