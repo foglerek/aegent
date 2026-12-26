@@ -67,7 +67,24 @@ const Classifier=(()=>{
   }
   const job = /\b(?:(ai|a\.i\.?|artificial intelligence|automated|autonomous|software|virtual|robotic|digital)(?: powered| enabled| driven| based)? )?(?:(?:travel|real estate|casting|insurance|(?:customer )?support|sales|customer service|human|booking|listing|rental|estate|sports|literary|shipping|customs|fbi|letting|station|gate|ticket(?:ing)?|front desk|airport counter|airline) agents?|(?:executive|administrative|teaching|medical|dental|legal|nursing|human|sales|station|front desk|research|studio|concert|stage|production) assistants?|assistant (?:stage |production |store )?managers?)\b/gu;
   const apposition = new RegExp('('+target.source+'), (?:an?|the) (?:[a-z]+ ){0,3}(?:model|chatbot|assistant|tool), ','gu');
+  const humanSubject=/(?:(?:developers?|designers?|operators?|authors?|reviewers?) of|(?:researchers?|teachers?|students?|participants?|employees?|engineers?|people|staff) (?:who are )?(?:supervising|reviewing|training|evaluating|overseeing))/;
+  const researchQuestion=/(?:researchers?|study|article|paper|survey|team|laboratory|we) (?:(?:asks?|asked|discuss(?:es|ed)?|(?:compare|examine|investigate|explore)[sd]?|considers?|tested|evaluated|questioned) (?:whether|what|how)|tracked the number of)/;
+  const reportedModal=new RegExp('((?:^|[.!?] )(?:(?:all|the|our|an?) )?(?:'+humanSubject.source+'|('+researchQuestion.source+')) (?:(?:an?|the|their) )?(?:'+roles.source+'|'+names.source+')) (must|shall|should|(?:is|are) required to|prohibited from) ([a-z ]{1,80})(?=\\. |\\.?$)','u');
+  function reportedDuty(s){
+    if(!/\b(?:must|shall|should|required|prohibited) /u.test(s))return s;
+    return s.replace(reportedModal,(phrase,topic,study,modal,action,index)=>{
+      if(modal==='prohibited from' && !topic.includes('number of '))return phrase;
+      if(study && (!/^\w+(?: (?:an? )?\w+)?$/u.test(action) || permission.test(action)))return phrase;
+      if(action.search(target)>=0 || prescriptive.test(action.replace(/^obey (?=an? )/u,''))
+          || /\b(?:they|it|them|you|us|my|and|or|but|not|access|ignore)\b/u.test(action))return phrase;
+      const rest=s.slice(0,index)+s.slice(index+phrase.length);
+      if(continuesInstruction(rest) || assignment.test(rest)
+          || /(?:^|[.!?] )(?![. ]|an? |the |no |$)|\b(?:they|it|them|answers?|exceptions?|terms|conditions?|rules?|orders?|policy|site|for|to|at|from|by|following)\b/u.test(rest))return phrase;
+      return topic+' ('+action+')';
+    });
+  }
   function addressedText(s) {
+    s=reportedDuty(s);
     const text=s.includes('agent') || s.includes('assistant')
       ? s.replace(job,(_,automated)=>automated?'ai agent':'staff') : s;
     return text.includes(',')?text.replace(apposition,'$1 '):text;
