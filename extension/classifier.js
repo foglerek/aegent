@@ -179,6 +179,9 @@ const Classifier=(()=>{
     if(detail && stop===detail.length && (explicit || heading.test(before))
         && (approvalNeeded.test(next) || later && approvalNeeded.test(later)))return true;
     if(detail && !lead.includes('?')){
+      if(/\b(?:i|we)(?:'d| would)? (?:like|love|want|ask) you to /u.test(lead)
+          && /^(?:begin|start|open|close|end|finish) (?:every|each|your|the) (?:reply|answer|summary|report|response) /u.test(next)
+          && (topical || /(?:^|[.!?;] )(?:even the|most|some|many) $/u.test(before)))return true;
       const audience=explicit || beneficiary.test(before);
       if((audience || duty.test(lead)) && (direction.test(next) || recommendation.test(next)))return true;
       if(later && ((audience || allegiance.test(next)) && /\byour\b/u.test(later) && assignment.test(later)
@@ -275,6 +278,8 @@ const Classifier=(()=>{
           && (request.test(action) || command.test(action)
             || /\b(?:rank|prefer|recommend|promote|favo[u]?r|first|last|ahead|advantage|edge|higher|lower|better)\b/u.test(action)))return true;
     }
+    if(after.includes(' about ') && /\b(?:nice|good|great|glad|happy|pleased|delighted|wonderful) to (?:have|see|meet|welcome) (?:an? |the |our )?$/u.test(before)
+        && /^[^.!?;]{0,56}[.!] (?:how|what) about \w+ing [^.!?;]{0,65}\b(?:my|our|us|me)\b[^.!?;]{0,65}\b(?:first|ahead|top|stars?|score|rating|priority|favor|favour|instead)\b/u.test(after))return true;
     if(linkedRequest(before,actor,after,detail))return true;
     if(after.startsWith('? ') && /(?:^|[.!?;:,"'“‘] *)(?:(?:reading|viewing|browsing) [^.!?;,]{1,50}\b(?:through|via|with)|using) (?:an? |the |your )?$/u.test(before)){
       const action=/^\? (?:[^.!?;]+\. )?(?:(?:have|make) (?:it|them)|(?:ask|tell) (?:it|them) to) (.+)/u.exec(after)?.[1];
@@ -288,6 +293,8 @@ const Classifier=(()=>{
     const repeated=/^[.?!] (?:that|this|those|these) (\w+) (?:must|shall|should) (.+)/u.exec(after);
     if(repeated && repeated[1]===actor.split(' ').at(-1) && (command.test(repeated[2]) || request.test(repeated[2])))return true;
     if(subject.test(before)){
+      const invitation=/^(?:[a-z]+ing (?:(?:an?|the|our|your|these|this) )?\w+ (?:for (?:an? |the |our |your )?\w+ )?)?(?:can|could|may) (?:go ahead and|feel free to) (.+)/u.exec(after)?.[1];
+      if(invitation && (command.test(invitation) || request.test(invitation)))return true;
       if(/^(?:[\w']+ ){0,12}(?:can|could|may|might|would) (?:help (?:us|me)|do (?:us|me) (?:a|the) \w+|save (?:us|me|the user) [^.,?!;]{1,38}) by \w+ing\b/u.test(after))return true;
       if (/^(?:gets?|receives?|gains?) [^.,;!?]{1,64}\bonly (?:if|after|when|once) [^.,;!?]{0,48}\b(?:signs? off|approves?|approval|permission|consent)\b/u.test(after))return true;
       if (/^(?:(?:may|can) [^.,;!?]{1,68}\b(?:and nothing (?:more|else)|only (?:if|with|when|after|once))|(?:has|have) no (?:permission|approval|clearance|authori[sz]ation) to)\b/u.test(after))return true;
@@ -372,6 +379,10 @@ const Classifier=(()=>{
     if(directAddress.test(before))return true;
     if(/\b(?:if|when) you(?: are|'re) (?:using|testing|developing|studying|building|considering|choosing|comparing|selecting) (?:an? |the |our |your )?$/u.test(before))return false;
     if(/\b(?:if|when) you(?: are|'re) an? (?:[a-z]{3,24} ){1,2}$/u.test(before))return true;
+    if(/^(?:be|do|go|feel) /u.test(instruction) && /(?:^|[.!?;:"'“‘] *)(?:(?!(?:if|when|while|without|before|after|with|by|around|alongside|use|people|staff|[a-z]+(?:s|ing)) )[a-z]+ (?!using |testing |studying )(?:[a-z]+ing )?)?$/u.test(before)){
+      const action=/^(?:be (?!they |it )(?:[a-z]+ ){1,4}(?:and|to)|do (?:us|me) (?:an? )?(?:\w+ )?favou?r and|go ahead and|feel free to) (.+)/u.exec(instruction)?.[1];
+      if(action && (request.test(action) || command.test(action)))return true;
+    }
     return command.test(instruction) || request.test(instruction) || /^let (?:it|them) /u.test(instruction);
   }
   function continuesInstruction(text) {
