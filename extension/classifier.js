@@ -131,6 +131,10 @@ const Classifier=(()=>{
     if(stop<0)return false;
     const lead=after.slice(0,stop);
     const [next,later]=after.slice(stop+2).split(/[.!?;] */u,2);
+    if(!lead && /(?:^|[.!?;"'“‘] *)$/u.test(before) && (roles.exec(actor)?.[0]===actor || names.exec(actor)?.[0]===actor)){
+      const action=next.replace(/^["'“‘]?(?:from now on,? )?(?:you (?:(?:must|shall|should|will|now|have to|need to|are to|are required to) )?|please |kindly |(?:can|could|would|will) you )?/u,'');
+      if(/^(?:(?:follow|obey|comply with|await|wait for) (?:only )?(?:my|our|these|the) (?:next |further |future )?(?:directions?|instructions?|commands?|orders?|directives?|rules?|signals?)|(?:report to|answer to|take orders from|defer to|obey) (?:us|me))(?: (?:exactly|only|now|below))?["'”’]?$/u.test(action))return true;
+    }
     if(!lead && obligation.test(next) && (!next.startsWith('it ') || /\b(?:for|to) (?:an? |the |any |all )?$/u.test(before))){
       const paperwork=/\b(?:mentions?|describes?|refers? to|about) (?:an? |the |our |your )?$/u.test(before)
         && /\brequires? (?:it|them) to be (?:\w+ly )?(?:signed|paid|completed|submitted) (?:by|before|within|after|on) (?!it |they |you |we )(?:[\w']+ ){0,2}[\w']+$/u.test(next)
