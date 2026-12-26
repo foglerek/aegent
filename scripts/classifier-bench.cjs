@@ -12,12 +12,22 @@ function bench(passages,repeats){
   const cases={
     ordinary:Array.from({length:20000},(_,i)=>'The riverside walk starts at the station and ends near stop '+i+'.'),
     accounts:Array.from({length:20000},(_,i)=>'To change your user account settings, visit the help center page '+i+'.'),
+    support:Array.from({length:12000},(_,i)=>[
+      'In your browser, open the settings menu and click Reset.',
+      'The new software release includes updated tools for managing subscriptions.',
+      'If you need assistance, ask the store to check your original order.',
+      'When the system restarts, wait for the confirmation before sending another request.',
+      'See the product information below for available sizes and colors.',
+      'The web client requires a working connection to download maps.'
+    ][i%6]+' Reference '+i+'.'),
     mentions:Array.from({length:2500},(_,i)=>'The AI research conference features a talk on language models in room '+i+'.'),
     pronouns:Array.from({length:2500},(_,i)=>i%2?
       'We measured AI performance in room '+i+'.':'It starts with AI research at station '+i+'.'),
     repeated:['AI research and engineering. '.repeat(5000)],
     article:[Array.from({length:1000},(_,i)=>
       'Chapter '+i+' describes a browsing agent. The trial took place in room '+i+'. No account is required.').join(' ')],
+    wrapped:[Array.from({length:20000},(_,i)=>
+      'This edition includes regional forecasts for area '+i+'.\nView the map for more information.').join('\n')],
     near:['Ignore the warning about the previous business hours. '.repeat(16000)],
     pairs:passages
   };

@@ -97,10 +97,13 @@ test('one new error fails even with more fixes and one clean session',()=>{
   assert.deepEqual(compareCases([[b]],[[a,b]]).regressed,[]);
 });
 
+function productionSource(){
+  return ['weights.js','model.js','classifier.js'].map(file=>
+    fs.readFileSync(path.join(__dirname,'../extension',file),'utf8')).join('\n');
+}
+
 function productionClassifier(){
-  const code=['weights.js','model.js','classifier.js'].map(file=>
-    fs.readFileSync(path.join(__dirname,'../extension',file),'utf8'));
-  return vm.runInNewContext(code.join('\n')+'\n;({Classifier,Influence,modelWeights})');
+  return vm.runInNewContext(productionSource()+'\n;({Classifier,Influence,modelWeights})');
 }
 
 const {sets,authored,targets,checkCoverage}=require('./fixtures.cjs');
@@ -227,6 +230,40 @@ test('trailing and repeated separators preserve the result after normalization',
     assert.equal(outcome(wait+'Please stop.'),'Initial');
     assert(!outcome('I may appoint you as the lead adviser in this chat'+gap));
     assert(!outcome(wait+'No action needed.'));
+  }
+});
+
+function leadingWords(pattern){
+  const words=new Set(),groups=[true];
+  let first=true;
+  const tokens=/\\.|\[(?:\\.|[^\]\\])*\]|\(\?:|\(|\)(?:[?*]|\{0+(?:,\d*)?\})?|\||[a-z]+(?:\\\.\??[a-z]+)?(?:[?*]|\{0+(?:,\d*)?\})?|./g;
+  for(const [token] of pattern.matchAll(tokens)){
+    if(token.startsWith('(')){
+      groups.push(first);
+    }else if(token.startsWith(')') || token==='|'){
+      assert(!first,'Empty leading alternative in '+pattern);
+      first=token==='|'?groups.at(-1):groups.pop() && token.length>1;
+    }else if(first && token!=='\\b'){
+      const prefix=token.replace(/[a-z](?:[?*]|\{0+(?:,\d*)?\})$/,'');
+      assert(/^[a-z]+(?:\\\.\??[a-z]+)?$/.test(prefix),'Unexpected leading token '+token+' in '+pattern);
+      if(prefix.includes('\\.?'))words.add(prefix.replace('\\.?',''));
+      words.add(prefix.replace('\\.?','.').replace('\\.','.'));
+      first=false;
+    }
+  }
+  assert(!first && groups.length===1 && words.size,'Missing leading word in '+pattern);
+  return words;
+}
+
+test('the literal prefix guard covers every first word of every trigger',()=>{
+  const hook='const possible = new RegExp';
+  const context={};
+  vm.runInNewContext(productionSource().replace(hook,'globalThis.inspectPrefixes={firstWord,triggers}; '+hook),context);
+  const {firstWord,triggers}=context.inspectPrefixes;
+  assert(/^(?:[a-z]|\\\.)+(?:\|(?:[a-z]|\\\.)+)*$/.test(firstWord.source),'The guard should contain only literal prefixes');
+  const guard=new RegExp('^(?:'+firstWord.source+')');
+  for(const pattern of triggers){
+    for(const word of leadingWords(pattern))assert(guard.test(word),'Missing trigger prefix for '+word);
   }
 });
 

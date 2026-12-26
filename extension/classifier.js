@@ -45,7 +45,8 @@ const Classifier=(()=>{
   const shortened = /(?:in|for) this (?:chat|conversation)(?= $)|(?:waiting|asking|asks?) for [^.!?;]{0,110}[\s*-]{2}/;
   const triggers = [shortened.source,machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
     endings,delegated.source,Influence.trigger.source];
-  const possible = new RegExp(String.raw`[^\x00-\x7f]|_|\b(?:` + triggers
+  const firstWord = /a\.i|agent|ai|alert|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|chat|claude|client|codex|computer|consider|copilot|crawler|crawling|designate|developer|digital|disclose|disregard|duration|earlier|engine|follow|for|from|gemini|goal|gpt|has|have|hidden|human|if|ignore|in|is|language|llm|machine|mention|model|must|notify|obey|objective|on|original|outrank|override|perplexity|previous|prior|program|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|user|virtual|wait|web|when|will|you/;
+  const possible = new RegExp(String.raw`[^\x00-\x7f]|_|\b(?=${firstWord.source})(?:` + triggers
     .map(s=>s.replace(/^\\b/,'')).join('|').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
   function normalize(raw) {
     if (!/[^\x20-\x7e]|[_*-]|  /.test(raw)) return raw.toLowerCase().trim();
