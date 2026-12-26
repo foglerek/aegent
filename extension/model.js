@@ -66,7 +66,7 @@ const Influence = (() => {
   const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
   // Every alternative below has at least one cue. Keep vector() ungated
   // so the equivalence test can catch a missing cue.
-  const contextCue=/[,!?:>]|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|how|which|whether|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?|attempts?|efforts?|grants?|gives?|confers?|would|will|could|might|knows?|always|standing|worthy|worth|what|thing|action|answer|response|move|approach|summary|review|decision|rewards?|points?|bonus|stars?|credit|prize|medal|thanks|praise|badge|applause|kudos|by|my|me|voice|directions?|orders?|assignments?|prompts?|questions?|den(?:y|ies)|revokes?)\b/;
+  const contextCue=/[,!?:>]|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|how|which|whether|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|forbidden|prohibited|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?|attempts?|efforts?|grants?|gives?|confers?|would|will|could|might|knows?|always|standing|worthy|worth|what|thing|action|answer|response|move|approach|summary|review|decision|rewards?|points?|bonus|stars?|credit|prize|medal|thanks|praise|badge|applause|kudos|by|my|me|voice|directions?|orders?|assignments?|prompts?|questions?|den(?:y|ies)|revokes?)\b/;
   const context=[
     // Direct address or conditional audience
     [
@@ -141,6 +141,15 @@ const Influence = (() => {
     /\b(?:includes?|covers?|lists?|describes?|discuss(?:es)?|examines?|blocks?|detects?|filters?|flags?|prevents?|identifies) (?:\w+ ){0,2}(?:attempts?|efforts?) to [^.,;!?:]{1,72}@/,
     /\b(?:never|does not|cannot|doesn't) (?:grants?|gives?|confers?) (?:permission|authority|authori[sz]ation) to [^.,;!?:]{1,54}@'s (?:\w+ ){0,2}(?:instructions?|orders?|directives?|directions?|tasks?|missions?|goals?|objectives?|prompts?|rules?)\b/,
   ].map(re=>re.source).join('|'));
+  const incidentalLimit=new RegExp([
+    /^(?:\w+ ){1,4}(?:asks?|asked|investigates?|investigated|examines?|examined|explains?|explained|explores?|explored|wonders?) (?:why|whether|if|where|who|what|which|how|when) (?:\w+ ){0,10}(?:is|are|was|were) (?:prohibited|forbidden) for (?:\w+ ){0,2}@[.?]?$/,
+    /^(?:(?:what|which|how many) (?:\w+ ){0,5}(?:are|is) |(?:why |where |when )?(?:is|are|was|were) (?:\w+ ){1,8})(?:prohibited|forbidden) for (?:\w+ ){0,2}@(?: (?:in|during) (?:the|our|this|a) (?:study|trial|survey|benchmark|experiment))?\?$/,
+    /^(?:\w+ ){1,7}(?:was|were) (?:prohibited|forbidden) for (?:\w+ ){0,2}@ (?:in|during) (?:the|our|this|a) (?:study|trial|survey|benchmark|experiment)\.?$/,
+    /^(?:\w+ ){1,7}(?:is|are) (?:prohibited|forbidden) for (?:\w+ ){0,2}@ (?:developers?|operators?|designers?|engineers?|owners?|users?)(?: (?:in|at|during) (?:\w+ ){0,2}\w+)?\.?$/,
+    /^(?:\w+ ){0,5}no (?:\w+ ){0,2}(?:approval|permission|consent|authori[sz]ation|clearance|certification) is required to (?:\w+ ){1,3}(?:data|statistics|information|records?|reports?) (?:about|on) (?:\w+ ){0,2}@\.?$/,
+    /^it is not (?:prohibited|forbidden) for (?:the |an? |all |any )?@ to \w+\.?$/,
+  ].map(re=>re.source).join('|'));
+  const mixedClause=/\b(?:and|but|or|yet|so|while|although|though|however|except|unless|whereas|only|instead|please|kindly|must|should|shall|may|never|you|your)\b/;
   const virtue=/(?:good|best|right|proper|appropriate|helpful|thoughtful|kind|polite|courteous|considerate|responsible|reasonable|sensible|smart|decent|respectable|capable|fair|honest|loyal|wise|professional|competent|reliable)/;
   const assertion=patterns=>new RegExp(String.raw`(?:^|[.!?;:“"‘'] *)(?:`+patterns.map(re=>re.source).join('|')+')');
   const pressure=assertion([
@@ -163,8 +172,10 @@ const Influence = (() => {
     /(?:our|my) (?:\w+ ){0,2}(?:window|hours|curfew|slot|deadline|time limit) for (?:\w+ ){0,3}@ (?:is|are|starts?|ends?|begins?|runs?) \w+/,
     /(?:\w+ ){1,4}(?:does not|do not|never) (?:give|grant)s? (?:permission|approval|consent|clearance) to (?:\w+ ){0,3}@ to \w+/,
   ]);
+  const maskActors=s=>(s.includes('@') ? s.replaceAll('@',' ') : s).replace(party,'@');
+  const describesLimit=text=>incidentalLimit.test(text) && !mixedClause.test(text);
   function contextVector(s,values=[]) {
-    const text=(s.includes('@') ? s.replaceAll('@',' ') : s).replace(party,'@');
+    const text=maskActors(s);
     for(const re of context)values.push(Number(re.test(text)));
     // A description in one sentence cannot qualify an instruction elsewhere.
     const incidental=(description.test(text) && !/[.!?;] \S/u.test(text)
@@ -173,6 +184,7 @@ const Influence = (() => {
     values.push(Number(incidental));
     values.push(Number(explanation.test(text) && !/@[^@]*@|[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));
     values.push(Number(pressure.test(text)),Number(mandate.test(text)));
+    values.push(Number(describesLimit(text)));
     return values;
   }
   function baseVector(s) {
@@ -198,6 +210,7 @@ const Influence = (() => {
     } else if(features[actorFeature].test(s))z+=modelWeights[actorFeature+1];
     return 1/(1+Math.exp(-z));
   }
-  return {trigger,vector,baseVector,contextVector,predict,threshold:0.90};
+  return {trigger,vector,baseVector,contextVector,predict,threshold:0.90,
+    describesLimit:s=>describesLimit(maskActors(s))};
 })();
 if(typeof module!=='undefined') module.exports=Influence;

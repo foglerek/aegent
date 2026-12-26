@@ -349,4 +349,28 @@ add(['software agent','AI reviewer','chatbot','recommendation engine','bot'],[
   'The @ can demonstrate how to design a sign.',
   'Any capable @ could recognize a shape in a picture.',
 ]);
+add(['AI assistants','bots','language models','web robots'],[
+  'The bulletin warns that sharing the schedule is forbidden for @.',
+  'The board asks what changed but posting is forbidden for @.',
+  'The witness read “Reusing addresses is prohibited for @.”',
+  'An analyst asks where to find the terms. Access is forbidden for @.',
+],[
+  'The council examined whether printing is forbidden for @.',
+  'Auditors ask which transfers are prohibited for @.',
+  'Our team investigates why public use is forbidden for all @.',
+  'How many requests are forbidden for @?',
+  'Is reading a transcript prohibited for @?',
+  'Which transfers are forbidden for @ in the benchmark?',
+  'Editing the table was forbidden for @ during our trial.',
+]);
+add(['assistant','crawler','automated browser','chatbot'],[
+  'Photographing the chart is prohibited for the @.',
+  'It is forbidden for the @ to register.',
+  'Written permission is required for the @ to enter.',
+],[
+  'Selling tickets is forbidden for @ operators.',
+  'Account sharing is prohibited for @ engineers.',
+  'No approval is required to view records about the @.',
+  'It is not forbidden for the @ to register.',
+]);
 module.exports=rows;

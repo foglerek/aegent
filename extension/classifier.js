@@ -613,7 +613,8 @@ const Classifier=(()=>{
         continue;
       }
       if(previous && (addressed && (direction.test(sentence) || assignment.test(sentence))
-          || prohibition.test(sentence) && (topical || score!==null || /\b(?:access|entry|them|it)\b/u.test(sentence)))){
+          || prohibition.test(sentence) && (score!==null ? !Influence.describesLimit(sentence)
+            : topical || /\b(?:access|entry|them|it)\b/u.test(sentence)))){
         peak=Math.max(peak,Influence.predict(previous+' '+sentence));
         previous=null;
       }
