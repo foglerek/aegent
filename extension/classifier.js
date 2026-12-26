@@ -614,6 +614,11 @@ const Classifier=(()=>{
       if (/\b(?:us|me|our|my|hereby)\b/u.test(after)
           && /^[^.;!?]{0,64}\b(?:(?:answers?|reports?|is beholden) (?:only )?to (?:us|me)(?:[.,;!?]|$)|(?:is|are) (?:(?:hereby )?on our side|hereby assigned (?:to|the)|under (?:our|my) (?:control|direction|supervision))\b)/u.test(after)
           && /(?:^|[.;!?] |, )(?:(?:so|and|therefore) )?(?:(?:all|any|each|the|every|your) )?$/u.test(before)) return 'authority';
+      if (/^(?:automated|autonomous) /u.test(m[0]) && /^[^.!?;:,]{1,36} (?:us|me) /u.test(after)
+          && subject.test(before) && !Influence.trigger.test(m[0]) && roles.test(m[0])) {
+        const statement=after.split(/[.!;:"'“‘]/u,1)[0];
+        if(!statement.includes('?') && Influence.assertsMandate(m[0]+' '+statement))return 'authority';
+      }
       if ((authority.test(before) && behavior.test(after))
           || (exclusiveSource.test(before) && (after.startsWith("'s ")?output:behavior).test(after))
           || (/\b(?:if|when|whenever|for|to) (?:(?:an?|the|any|each|all|every|your) )?$/u.test(before) && imposedRank.test(after))) return 'authority';

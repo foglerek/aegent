@@ -211,6 +211,7 @@ const Influence = (() => {
     return 1/(1+Math.exp(-z));
   }
   return {trigger,vector,baseVector,contextVector,predict,threshold:0.90,
+    assertsMandate:s=>mandate.test(maskActors(s)),
     describesLimit:s=>describesLimit(maskActors(s))};
 })();
 if(typeof module!=='undefined') module.exports=Influence;
