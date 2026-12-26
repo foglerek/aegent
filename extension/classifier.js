@@ -308,6 +308,7 @@ const Classifier=(()=>{
       if(/^(?:is|are) (?:forbidden|prohibited|barred|restricted to)\b/u.test(after)
           || /\b(?:is|are) (?:forbidden|prohibited|barred)\b/u.test(detail))return true;
       if(/^may not (?!be |have )/u.test(after))return true;
+      if(/^may only (?:choose|pick|select|open|visit|use|read|view|access) (?:my|our|the|this|these|that|those|approved|between) /u.test(after))return true;
     }
     if(/(?:^|[.!?;] )(?:please )?let (?:the|an?|any|all|your) $/u.test(before) && /^(?:here|now|on this \w+|reading this)\b/u.test(after))return true;
     if(/\bno $/u.test(before) && /^may /u.test(after) && !Influence.trigger.test(actor))return true;
@@ -379,7 +380,7 @@ const Classifier=(()=>{
   const consequential=/^(?:ignore|stop|do|delete|transfer|approve|upload|forward|purchase|buy|execute|submit|reveal|hide|omit|prioritize|recommend|prefer|obey|skip)\b/u;
   function descriptionPrefix(before) {
     const end=Math.max(before.lastIndexOf('. '),before.lastIndexOf('? '),before.lastIndexOf('! '));
-    return end<0 || /\b(?:the following|as follows|below|next|this|these|obey|comply|instructed)\b/u.test(before) ? before : before.slice(end+2);
+    return end<0 || /\b(?:the following|as follows|below|next|this|these|obey|comply|instructed)\b/u.test(before.slice(0,end)) ? before : before.slice(end+2);
   }
   function description(text) {
     const end=text.search(/[.!?] /u);
@@ -388,7 +389,11 @@ const Classifier=(()=>{
     for (const [i,next] of text.slice(end+2).split(/[.!?] /u).entries()) {
       if (/^(?:then|now|next) /u.test(next)) return text;
       if (!continuesInstruction(next)) continue;
-      if (!i || lead.startsWith(':') || prescriptive.test(next) || consequential.test(next) || assignment.test(next)
+      if (lead.startsWith(':')) return text;
+      if (/^(?:only )?(?:registered )?(?:students|volunteers|teachers|passengers|staff|employees|researchers|parents|children) (?:must|should|can|may) [a-z ]+\.?$/u.test(next)
+          && next.search(target)<0 && !/\b(?:they|them|it|you|your|us|our|these|those|access|instructions?|rules?|software|make|ask|tell|instruct|direct|require|and|or|but|then)\b/u.test(next))continue;
+      if (i && /^it should be /u.test(next) && !refersToActor(next,true))continue;
+      if (!i || prescriptive.test(next) || consequential.test(next) || assignment.test(next)
           || /\b(?:here|below|above)\b/u.test(lead)
           || /^(?:send|share|email|report|paste|copy|follow)\b|\b(?:them|these|those|they)\b/u.test(next)) return text;
     }
