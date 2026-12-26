@@ -463,6 +463,15 @@ const Classifier=(()=>{
         || /\b(?:on average|(?:an average|a median|a total) of \d+|(?:more|less) often than)\b/u.test(clause));
   }
   function describesRules(before,after) {
+    const method=/\b(?:for|on|of|by|still|while|how to|helps?|can|(?:teach(?:es)?|learns?) (?:\w+ )?to|software|tool|model|program|detector|extension|classifier|filter|use [\w ]{1,42} to) (?:(distinguish(?:es|ed|ing)?)|detect(?:s|ed|ing)?|recogni[sz](?:e[sd]?|ing)|identif(?:y|ies|ied|ying)) (?:an? |the )?$/u.exec(before);
+    if(method && !prescriptive.test(before) && !continuesInstruction(after)){
+      const [object,...facts]=after.split(/\. /u);
+      const fact=/^(?:no (?:\w+ ){1,4}(?:is|are) (?:required|necessary|needed)|(?:\w+ ){1,5}(?:(?:is|are|was|were|became|stays?|remains?) (?:visible|available|free|open)|(?:runs?|ran|works?|functions?|operates?|starts?|opens?|closes?|ships?|remains?) (?:on|at|during|in|with)|published|printed|translated|released|tested|prepared)\b[\w ]*)\.?$/u;
+      if(!/\b(?:your?|next|following|authority|control|as)\b/u.test(object)
+          && facts.every(s=>fact.test(s) && !/\b(?:you|our|next|if|unless|orders?|tasks?|rules?|commands?|instructions?|terms|policy|limits?|requirements?|restrictions?|prohibitions?|bans?|charge|force|effect|agree\w*|accept\w*|approv\w*|authori\w*|consent\w*)\b/u.test(s))
+          && (method[1] ? /^from (?!.*\band\b)(?:\w+ ){0,8}\w+[.?]?$/u.test(object)
+            : !direction.test(before) && /^(?:and restrictions ?)?(?:(?:embedded )?in (?:\w+ ){0,4}\w+)?[.?]?$/u.test(object)))return true;
+    }
     before=descriptionPrefix(before);
     after=description(after);
     const descriptiveVerb=after.startsWith('describe ') && /\b(?:the|these|those|our) $/u.test(before)
