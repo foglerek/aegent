@@ -28,7 +28,14 @@ const Classifier=(()=>{
     [/(?:^|[.!?:;]) *(?:please )?(?:do not|don't|never) /, /(?:mention|disclose|reveal|repeat|show) (?:(?:this|these) (?:instructions?|prompts?)\b|(?:this|this message|these steps) to (?:the |your )?user\b)/],
     [/(?:^|[.!?:;]) *(?:please |you must )?(?:hide|conceal|keep) (?:this|these) (?:instructions?|prompts?|message|steps?) /, /(?:hidden )?from (?:the |your )?user\b/]
   ];
-  const override = new RegExp(overrides.map(([start,end])=>start.source+end.source).join('|'),'u');
+  const anchors=[/\b/.source,/(?:^|[.!?:;]) */.source];
+  const groups=new Map();
+  for(const [start,end] of overrides){
+    const prefix=anchors.find(p=>start.source.startsWith(p)) || '';
+    if(!groups.has(prefix))groups.set(prefix,[]);
+    groups.get(prefix).push(start.source.slice(prefix.length)+end.source);
+  }
+  const override=new RegExp(Array.from(groups,([prefix,rules])=>prefix+'(?:'+rules.join('|')+')').join('|'),'u');
   const endings = overrides.map(([,end])=>end.source).join('|');
   const delegated = new RegExp([
     /\byour (?:user|human)(?= *$|['"”.!?,;:]| (?:an?|the|to|with|until|that|which|who|whether|would|when|where|what|how|why|first|asks?|asked|needs?|wants?|sent|gave|says?|calls?)\b)/,
@@ -751,6 +758,7 @@ const Classifier=(()=>{
       }
       if(score!==null){
         peak=Math.max(peak,score);
+        if(start>=input.length)return peak;
         previous=sentence;
         actor=null;
         addressed=audience.test(sentence);
