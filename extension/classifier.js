@@ -588,7 +588,20 @@ const Classifier=(()=>{
     }
     return start ? joined+text.slice(start) : text;
   }
+  const wrappedSubject=/((?:^|[.!?;:"“'‘])\s*(?:(?:an?|the|each|every|any|all|our|your|this|these) )?)([a-z]{2,14} [a-z]{2,12})\r?\n([a-z]{2,12})\b/gi;
+  const machineName=/(?=(?:browser|browsing) |(?:web|search) (?:crawler|robot|scraper|bot))/;
+  const namedRole=new RegExp('^(?:'+roles.source+'|'+machineName.source+'(?:'+names.source+'))$','i');
+  const roleDuty=/^(?:, (?:who|which|that) [^,.;!?]{1,72},)? (?:must|shall|please|kindly|(?:is|are) (?:forbidden|prohibited|required|not (?:permitted|allowed|authori[sz]ed))|requires? (?:prior )?written)\b/u;
+  const roleRequest=new RegExp('^(?:[,:!] | (?:should|may (?:only|not)) )(?:'+imperative+'|(?:access|browse)\\b)','u');
   function prepare(text,variants){
+    if(variants.length===1 && text.includes('\n')){
+      variants=[text.replace(wrappedSubject,(raw,prefix,left,right,index)=>{
+        if(!namedRole.test(left+right))return raw;
+        const end=index+raw.length, after=text.slice(end,end+128).toLowerCase();
+        const addressed=roleRequest.test(after) || /^[,:!] /u.test(after) && after.slice(2).search(assignment)===0;
+        return addressed || roleDuty.test(after) ? prefix+left+right : raw;
+      })];
+    }
     if(!text.trim() || text===notice || !variants.some(s=>possible.test(s)))return;
     if(variants.length===2){
       const spaced=variants[1], joined=joinWords(text,spaced);
