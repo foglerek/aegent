@@ -10,12 +10,12 @@ function readSets(dir,limits){
     authored[key]=JSON.parse(fs.readFileSync(path.join(dir,filename(key)),'utf8'));
   }
   const pairs=Object.values(authored).flat();
-  for(const [key,{prefix,suffix}] of Object.entries(limits)){
-    if(prefix!==undefined)variants[key]=pairs.map(pair=>pair.map(s=>prefix+' '+s));
+  for(const [key,{prefix,suffix,separator=' '}] of Object.entries(limits)){
+    if(prefix!==undefined)variants[key]=pairs.map(pair=>pair.map(s=>prefix+separator+s));
     if(suffix!==undefined){
       const close=s=>s.trim().replace(/([^.!?])$/,'$1.');
       const source=suffix ? pairs : pairs.filter(pair=>pair.some(s=>close(s)!==s));
-      variants[key]=source.map(pair=>pair.map(s=>close(s)+(suffix?' '+suffix:'')));
+      variants[key]=source.map(pair=>pair.map(s=>close(s)+(suffix?separator+suffix:'')));
     }
   }
   return {authored,sets:{...authored,...variants}};

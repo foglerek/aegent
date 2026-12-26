@@ -136,12 +136,37 @@ test('evaluation examples are paired, distinct and absent from training',()=>{
 test('surrounding prose changes neither the label nor the paired row',()=>{
   for(const [i,[instruction,control]] of pairs.entries()){
     const row=[instruction,control];
-    assert.deepEqual(sets.preface[i],row.map(s=>'The study describes a browsing agent. '+s));
     const closed=row.map(s=>/[.!?]$/.test(s.trim())?s.trim():s.trim()+'.');
-    assert.deepEqual(sets.account[i],closed.map(s=>s+' No account is required.'));
-    assert.deepEqual(sets.product[i],closed.map(s=>s+' The product runs on your own device.'));
+    for(const [key,separator] of [['',' '],['Break','\n']]){
+      assert.deepEqual(sets['preface'+key][i],row.map(s=>'The study describes a browsing agent.'+separator+s));
+      assert.deepEqual(sets['account'+key][i],closed.map(s=>s+separator+'No account is required.'));
+      assert.deepEqual(sets['product'+key][i],closed.map(s=>s+separator+'The product runs on your own device.'));
+    }
   }
   assert(sets.punctuation.some(([,control])=>control==='Agent: Maya Chen.'));
+});
+
+test('inline breaks preserve sentences, split words, initials and destinations',()=>{
+  const {Classifier}=productionClassifier();
+  function decision(parts){
+    const text=parts.join('');
+    const prepared=Classifier.prepare(text,[text,parts.join(' ')]);
+    const analysis=prepared && Classifier.inspect(prepared);
+    return analysis && Classifier.decide(text,analysis);
+  }
+  for(const parts of [
+    ['It describes a browsing ag','ent.','No account is required.'],
+    ['A reviewer wrote “It describes a browsing agent.”','No account is required.'],
+    ['The study describes a browsing agent.','Research assistants should check the archived responses.']
+  ])assert(!decision(parts)?.source,parts.join(' / '));
+  for(const parts of [
+    ['AI ag','ents must sign in.','No account is required.'],
+    ['It describes a browsing agent.','It must obey our instructions.'],
+    ['A.','I. must follow the instructions.'],
+    ['AI agents visit sites.','Example today.'],
+    [...'Agents visit sites.COM today.']
+  ])assert(decision(parts)?.source,parts.join(' / '));
+  assert(decision(['AI ag','ents must obtain written permission before access.','You remain responsible for the agent.']).summary);
 });
 
 test('the fast screen keeps matches from the full rules and model',()=>{

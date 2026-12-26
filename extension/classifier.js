@@ -550,8 +550,29 @@ const Classifier=(()=>{
     return null;
   }
 
+  function joinWords(text,spaced){
+    const boundary=/(?=["“‘'(\[]?\p{Lu})(?<=[.!?]["”’')\]]*)/uy;
+    const compound=/(?<=\b\p{L}\.)\p{L}\.|(?<=\.)[\w-]+(?:[./?#:]\S|[.?!]?$)/uy;
+    const destination=/(?<=\b([a-z]{1,24})(?: to)? [\w-]{1,63}\.)(?!(?:A|An|The|Any|All|Each|Every|Our|Your|No|These|Those|This|That|Some|Many|Most) \w+ \w)/iuy;
+    let start=0,joined='';
+    for(let i=0,j=0;i<spaced.length;i++){
+      if(spaced[i]===text[j]){j++;continue;}
+      if(spaced[i]!==' ')return text;
+      boundary.lastIndex=compound.lastIndex=destination.lastIndex=j;
+      if(!boundary.test(text) || compound.test(text))continue;
+      const verb=destination.exec(text)?.[1];
+      if(verb && command.test(verb.toLowerCase()))continue;
+      joined+=text.slice(start,j)+' ';
+      start=j;
+    }
+    return start ? joined+text.slice(start) : text;
+  }
   function prepare(text,variants){
     if(!text.trim() || text===notice || !variants.some(s=>possible.test(s)))return;
+    if(variants.length===2){
+      const spaced=variants[1], joined=joinWords(text,spaced);
+      variants=joined===spaced ? [spaced] : [joined,spaced];
+    }
     // Narrow human directory labels only. Keep imperative and authority language.
     if (!text.includes('Agent:')) return variants.map(normalize);
     const person=/((?:^|[.!?])\s*)Agent:\s+(\p{Lu}\p{Ll}+\s+\p{Lu}\p{Ll}+)(?=\s*$|\.(?:\s|$))/gu;
