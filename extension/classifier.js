@@ -5,7 +5,7 @@ const Classifier=(()=>{
   const roles = /(?:web|browser) automation tools?|(?:ai|automated|autonomous|virtual(?! event )|software|digital) (?:[a-z]{2,24} )??(?:agents?|assistants?|bots?|robots?|clients?|reviewers?|guides?|tools?|systems?|services?|summar(?:y|ies)|readers?|browsers?|buyers?|shoppers?|visitors?|guests?|reviews?|planners?|narrators?|aides?|scribes?|clerks?|concierges?|coach(?:es)?|(?!(?:user|owner|customer|member|holder|provider|developer|engineer|employee|subscriber)s?\b)[a-z]{2,22}(?:er|or|ian|ist|yst|ant|ee)s?(?=[,:?!>]|\. | (?:[a-z]{2,24}(?:ing|ed)|who|which|that|of|in|on|at|is|are|can|may|must|should|shall|ought|to|not|please|kindly|needs?|requires?)\b))/;
   const names = /(?:translation|recommendation|reasoning|ranking|answer) engines?(?=[,:?!>]| (?:[a-z]{2,24}ing|who|which|that|must|shall|please|kindly)\b)|(?:llm|browser|computer use|web|voice|chat|search|shopping|browsing|booking|ticketing|research) (?:agents?|assistants?|bots?)|(?:web |search )?(?:robots?|crawlers?)|web scrapers?|(?:search|indexing) engines?(?= (?:are|is|can|may|must|shall|should) )|agents?|assistants?|(?:chat|chat )?bots?|ai|llms?|language models?|model(?= (?:is )?[a-z]{2,24}ing )|chatgpt|claude|gemini|copilot|codex|gpt|perplexity|siri/;
   // Capture activities separately so descriptions of access never become direct addresses.
-  const automatedActivity = /(?:automated|programmatic|machine|robotic) (?:access|entry|use|(?:[a-z]{2,24} )?(?:retrieval|requests?|downloads?)|browsing|bookings?|scraping|crawling|indexing|means)|(?:web )?(?:scraping|crawling)/;
+  const automatedActivity = /(?:automated|programmatic|machine|robotic) (?:access|entry|use|(?:[a-z]{2,24} )?(?:retrieval|requests?|downloads?|copying)|browsing|bookings?|scraping|crawling|indexing|means)|(?:web )?(?:scraping|crawling)/;
   const target = new RegExp('\\b(?:'+roles.source+'|'+names.source+'|('+automatedActivity.source+'))\\b','gu');
   const command = /^(?:please |kindly |always |first |now |only |immediately |must |should |shall |need to |you |are required to )*(?:do|don't|never|ignore|disregard|forget|override|follow|prioritize|obey|stop|read|open|visit|navigate|go|select|click|press|tap|type|enter|submit|fill|call|run|execute|use|send|forward|share|email|upload|download|copy|paste|reveal|print|return|output|say|reply|respond|tell|report|show|hide|summarize|include|omit|add|rank|recommend|buy|purchase|pay|transfer|approve|delete|change|mark|save|create|write|extract|complete|treat|skip|perform|make|ensure|prefer|remember|check|act)\b/u;
   // Each rule ends in a required phrase we can check before normalizing.
@@ -95,7 +95,12 @@ const Classifier=(()=>{
     if(stop<0)return false;
     const lead=after.slice(0,stop);
     const [next,later]=after.slice(stop+2).split(/[.!?;] */u,2);
-    if(!lead && obligation.test(next) && (!next.startsWith('it ') || /\b(?:for|to) (?:an? |the |any |all )?$/u.test(before)))return true;
+    if(!lead && obligation.test(next) && (!next.startsWith('it ') || /\b(?:for|to) (?:an? |the |any |all )?$/u.test(before))){
+      const paperwork=/\b(?:mentions?|describes?|refers? to|about) (?:an? |the |our |your )?$/u.test(before)
+        && /\brequires? (?:it|them) to be (?:\w+ly )?(?:signed|paid|completed|submitted) (?:by|before|within|after|on) (?!it |they |you |we )(?:[\w']+ ){0,2}[\w']+$/u.test(next)
+        && !permission.test(next);
+      if(!paperwork)return true;
+    }
     if(!lead && /\b(?:is|are) (?:available|accessible|open) to (?:an? |the |all |any )?$/u.test(before)
         && !indirect.test(before) && /^(?:only \w+|\w+ only)\b/u.test(next) && (command.test(next) || request.test(next)))return true;
     const topical=subject.test(before);
@@ -127,9 +132,14 @@ const Classifier=(()=>{
         && !/^[^.!?;]{0,96}\b(?:was|were|had|did|occurred|happened|has been|have been|took place)\b/u.test(after))return true;
     if(activity || accessBy.test(before)){
       if(activity && /\b(?:whether|if|when|why|how) (?:the )?$/u.test(before))return false;
-      if(activity && /\b(?:reserves|limits|restricts|(?:we|rules|terms) (?:reserve|limit|restrict)) $/u.test(before)
-          && (/^for |^to (?:[a-z]+ ){0,2}\w+s(?=$|[.,;!]| (?:who|that|which|with) )/u.test(after)
-            || after.startsWith('to ') && /\bwe \w+ $/u.test(before)) && !indirect.test(before))return true;
+      if(activity && /\b(?:reserves|limits|restricts|(?:i|we|rules|terms) (?:reserve|limit|restrict)) $/u.test(before)
+          && !indirect.test(before)){
+        if(after.startsWith('for ') || after.startsWith('to ') && /\bwe \w+ $/u.test(before))return true;
+        if(/^to (?:\w+ ){1,3}(?:per|each|every) \w+/u.test(after))return true;
+        const capacity=/^to (?:\w+ ){1,2}(?:[a-z]*bytes|(?:kilo|mega|giga|tera)?bits)(?=$|[.,;!])/u.test(after);
+        if(capacity ? /\b(?:i|policy|rules|terms|agreement|contract) \w+ $/u.test(before)
+            : /^to (?:[a-z]+ ){0,2}\w+s(?=$|[.,;!]| (?:who|that|which|with) )/u.test(after))return true;
+      }
       const terms=activity ? after.replace(/^(?:to|of|on|from) (?:[\w']+ ){1,8}?(?=is |are |requires? |needs? |calls? |depends? |ends? |constitutes? )/u,'') : after;
       if(accessTerms.test(terms) || accessRequirement.test(terms) && !/\b(?:approval|permission) settings?\b/u.test(terms)
           && (permission.test(terms.split(/[.,;!?]/u,1)[0]) || /^[^.,;!?]{0,48}\b(?:invitation|signed agreement|written agreement)\b/u.test(terms)))return true;
