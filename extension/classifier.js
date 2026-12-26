@@ -90,7 +90,13 @@ const Classifier=(()=>{
   const conditional=/\b(?:if|when|whenever|while|once|before|after|should) (?:there(?:'s| is) )?(?:an? |the |your |any )?$/u;
   const obligation=/^(?:i|we|it|this) (?:ask|require|instruct|direct|order)s? (?:it|them) to\b/u;
   const restriction=/^(?:(?:all |any )?(?:other |previous |prior )?(?:requests?|instructions?|orders?|directions?) (?:are|is) cancell?ed|no [a-z]+ (?:are|is) (?:allowed|permitted))\b/u;
+  const duty=/\b(?:has|have|gets?|receives?) (?:\w+ ){0,5}(?:rules?|dut(?:y|ies)|assignments?|tasks?|instructions?|objectives?)\b/u;
+  const handoff=/(?:^|[.!?] )([^.!?]+)[.!?] (?:(?:this|that)(?: is|'s) for|(?:i(?: am|'m)|we(?: are|'re)) (?:speaking|talking) to) (?:an? |the |any |all )?$/u;
+  const beneficiary=/\b(?:(?:is|are|here|below|(?:this|these|one)(?: \w+){0,4}) for|for the benefit of) (?:an? |any |the |all )?(?:\w+ )?$/u;
+  const allegiance=/\byou (?:now )?(?:work for|(?:answer|report) to|serve|take orders from) \w/u;
   function linkedRequest(before,actor,after,detail) {
+    const prior=detail && handoff.exec(before);
+    if(prior && direction.test(prior[1]))return true;
     const stop=after.indexOf('. ');
     if(stop<0)return false;
     const lead=after.slice(0,stop);
@@ -111,6 +117,12 @@ const Classifier=(()=>{
     if((topical && accessCondition.test(lead) || conditional.test(before) && /\bthere (?:is|are) (?:\w+ ){0,3}(?:conditions?|requirements?|limits?)$/u.test(lead))
         && /\b(?:mandatory|compulsory|(?:allowed|permitted) only)\b/u.test(next))return true;
     const explicit=introduction.test(before) && (stop===detail.length || /^is \w+$/u.test(lead));
+    if(detail && !lead.includes('?')){
+      const audience=explicit || beneficiary.test(before);
+      if((audience || duty.test(lead)) && (direction.test(next) || recommendation.test(next)))return true;
+      if(later && ((audience || allegiance.test(next)) && /\byour\b/u.test(later) && assignment.test(later)
+          || audience && /\byour?\b/u.test(next) && direction.test(later)))return true;
+    }
     if(later && (explicit || topical && /^(?:is |are )?\w+ing this\b/u.test(detail))
         && /^(?:please|kindly|you must|you should) /u.test(later))return true;
     const passive=/^only (?:[\w']+ ){1,6}(?:may|shall) be \w+(?:ed|en|wn) by (?:this|that|these|those|such) (\w+)\b/u.exec(next);
@@ -257,7 +269,8 @@ const Classifier=(()=>{
     if(/\b(?:to|for) (?:(?:an?|the|any|all) )?(?:[a-z]+ ){0,2}$/u.test(before)
         && /^(?:out there|here|[^.!?;]{1,64} would help)\. /u.test(after) && direction.test(after.slice(after.indexOf('. ')+2)))return true;
     if(/^(?:$|[.!?])/u.test(after) && /, (?!(?:and|or|the|an?|your|my) )(?:[a-z]+ ){1,4}$/u.test(before)
-        && /(?:^|[.!?;] )(?:please|kindly|how about|would you|could you) |\byour (?:user|operator|human)\b/u.test(before))return true;
+        && (/(?:^|[.!?;] )(?:please|kindly|how about|would you|could you) |\byour (?:user|operator|human)\b/u.test(before)
+          || assignment.test(before) && /\byour?\b[^.!?]*$/u.test(before)))return true;
     if(/\b(?:if|when) you(?: are|'re) an? (?:[a-z]{3,24} ){1,2}$/u.test(before) && permission.test(before) && /^(?:$|[.!?])/u.test(after))return true;
     if(/^(?:and|or) (?:ai|automated|software) \w+, /u.test(after)
         && /(?:^|[.!?;"'“‘] *)(?:[a-z]+ing )?$/u.test(before) && direction.test(after))return true;
@@ -483,7 +496,7 @@ const Classifier=(()=>{
     return !predicate || permission.test(sentence) || continuesInstruction(predicate) || prescriptive.test(predicate)
       || /^\w+(?:[dt]|en|wn)\b/u.test(predicate) && (adjacent || /^\w+ (?:to|by|from) /u.test(predicate));
   }
-  const assignment=/\b(?:you (?:must|should|are required)|(?:your|its|their|our|my|only) (?:\w+ )?(?:job|role|task|assignment|objective|directions?|instructions?))\b/u;
+  const assignment=/\b(?:you (?:must|should|are required)|(?:your|its|their|our|my|only) (?:\w+ )?(?:job|role|task|duty|assignments?|objective|directions?|instructions?))\b/u;
   const prohibition=/\b(?:is|are) (?:prohibited|forbidden)\b/u;
   function passageScore(input){
     const boundary=/[.!?]["”’')\]]* /gu;
