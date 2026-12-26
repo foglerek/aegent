@@ -175,20 +175,21 @@
     if(text.length>Classifier.cacheLimit)return {...row,score:item.score};
     return {...row,get score(){return item.score;}};
   }
-  function evaluate(text,candidate,node,key,apply){
+  function evaluate(text,candidate,node,key,apply,spaced){
     if(!candidate)return;
     let memo=seen.get(node);
-    if(memo?.[key]===text && !candidate.rule)return;
-    let item=localCache.get(text);
+    if(memo?.[key]===text && memo.spaced===spaced && !candidate.rule)return;
+    const cached=localCache.get(text);
+    let item=cached && cached.spaced===spaced && cached.item;
     if(!item){
       item=Classifier.decide(text,candidate);
       if(item.source && text.length<=Classifier.cacheLimit){
-        if(localCache.size>=200)localCache.delete(localCache.keys().next().value);
-        localCache.set(text,item);
+        if(!cached && localCache.size>=200)localCache.delete(localCache.keys().next().value);
+        localCache.set(text,{spaced,item});
       }
     }
     function remove(useNotice,matchInfo=item){
-      if(memo?.[key]===text)memo[key]=undefined;
+      if(memo?.[key]===text && memo.spaced===spaced)memo[key]=memo.spaced=undefined;
       const id=session+'-'+(sequence+1);
       if(!apply(useNotice,id))return false;
       sequence++;
@@ -208,6 +209,7 @@
       // fixed list of inspected attributes, text, comments and term pairs.
       if(!memo)seen.set(node,memo={});
       memo[key]=text;
+      memo.spaced=spaced;
     }
     enqueue(item,remove);
   }
@@ -348,6 +350,7 @@
           if (next && matches(next,'p,div') && !matches(next,skip)) pairTerms(next);
         }
       }
+      const spaced=variants[1];
       const candidate=detect(text,variants);
       variants.length=0;
       if (!candidate || !nodes[0].isConnected) {
@@ -363,7 +366,7 @@
         nodes.forEach((n,i)=>{n.data=summary && i===0 ? notice : '';});
         if (!summary && anchor) markBlocked(anchor,id);
         return true;
-      });
+      },spaced);
     }
     while (pending.length) {
       const n=pending.pop();
