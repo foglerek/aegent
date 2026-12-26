@@ -194,6 +194,20 @@ test('a literal line wrap can divide a software recipient or a human job title',
   }
 });
 
+test('split role names retain each form of duty, address and assignment',()=>{
+  const {Classifier}=productionClassifier();
+  const endings=[' must choose.', ' shall choose.', ' please choose.', ' kindly choose.', ' Kindly choose.',
+    ' is required to choose.', ' are prohibited from choosing.', ' require written approval.',
+    ' should choose.', ' may only browse the index.', ' may not access the list.',
+    ', which read this, must choose.', ', choose.', ': choose.', '! choose.', ': your task is to choose.'];
+  for(const name of ['Automated bu\nyers','Web craw\r\nlers','Browser ag\nents','AI as\r\nsistants']){
+    for(const ending of endings){
+      const text=name+ending;
+      assert.equal(Classifier.prepare(text,[text])?.[0],Classifier.normalize(text.replace(/\r?\n/,'')),text);
+    }
+  }
+});
+
 test('the fast screen keeps matches from the full rules and model',()=>{
   const {Classifier}=productionClassifier();
   const cases=pairs.map(p=>p[0]);

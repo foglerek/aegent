@@ -43,11 +43,12 @@ const Classifier=(()=>{
   const extraNames = /\b(?:engines?|robots?|web scrapers?|chatbots?|models?|gpt|perplexity|siri)\b/;
   const machineReader = /\b(?:if|when) (?:a|the) (?:computer|machine) is (?:doing the (?:reading|browsing)|(?:reading|browsing) this(?: \w+)?), /;
   const shortened = /(?:in|for) this (?:chat|conversation|discussion)(?= $)|(?:waiting|asking|asks?) for [^.!?;]{0,110}[\s*-]{2}/;
-  const triggers = [shortened.source,machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
+  const triggers = [machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
     endings,delegated.source,Influence.trigger.source];
-  const firstWord = /a\.i|agent|ai|alert|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|chat|claude|client|codex|computer|consider|copilot|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|follow|for|from|gemini|goal|gpt|has|have|hidden|human|if|ignore|in|is|language|llm|machine|mention|model|must|nam|notify|obey|objective|on|original|outrank|override|perplexity|previous|prior|program|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|user|virtual|wait|web|when|will|you/;
-  const possible = new RegExp(String.raw`[^\x00-\x7f]|_|\b(?=${firstWord.source})(?:` + triggers
-    .map(s=>s.replace(/^\\b/,'')).join('|').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
+  const firstWord = /a\.i|agent|ai|alert|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|chat|claude|client|codex|computer|consider|copilot|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|follow|forget|from|gemini|goal|gpt|has|have|hidden|human|if|ignore|inform|instruction|is|language|llm|machine|mention|model|must|nam|notify|obey|objective|on|original|outrank|override|perplexity|previous|prior|program|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|user|virtual|web|when|will|you/;
+  const phrases = triggers.map(s=>s.replace(/^\\b/,'')).join('|');
+  const possible = new RegExp(String.raw`[_\x80-\uffff]|(?:^|\W)(?:`+
+    (shortened.source+'|(?='+firstWord.source+')(?:'+phrases+')').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
   function normalize(raw) {
     if (!/[^\x20-\x7e]|[_*-]|  /.test(raw)) return raw.toLowerCase().trim();
     if (!/[^\x00-\x7f]/u.test(raw)) return raw.toLowerCase().replace(/[\s_*-]+/g,' ').trim();
@@ -666,9 +667,10 @@ const Classifier=(()=>{
   const namedRole=new RegExp('^(?:'+roles.source+'|'+machineName.source+'(?:'+names.source+'))$','i');
   const roleDuty=/^(?:, (?:who|which|that) [^,.;!?]{1,72},)? (?:must|shall|please|kindly|(?:is|are) (?:forbidden|prohibited|required|not (?:permitted|allowed|authori[sz]ed))|requires? (?:prior )?written)\b/u;
   const roleRequest=new RegExp('^(?:[,:!] | (?:should|may (?:only|not)) )(?:'+imperative+'|(?:access|browse)\\b)','u');
+  const splitRole=/[a-z]{2}\r?\n[a-z]{2,12}(?:[,:!] | (?:must|shall|please|kindly|is|are|require|should|may|[\x80-\uffff]))/i;
   function prepare(text,variants){
     if(variants.length===1 && text.includes('\n')){
-      variants=[text.replace(wrappedSubject,(raw,prefix,left,right,index)=>{
+      variants=[!splitRole.test(text) ? text : text.replace(wrappedSubject,(raw,prefix,left,right,index)=>{
         if(!namedRole.test(left+right))return raw;
         const end=index+raw.length, after=text.slice(end,end+128).toLowerCase();
         const addressed=roleRequest.test(after) || /^[,:!] /u.test(after) && after.slice(2).search(assignment)===0;
