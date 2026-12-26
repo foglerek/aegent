@@ -2,11 +2,12 @@ const Classifier=(()=>{
   'use strict';
   // Inferred occupations need both a software qualifier and a cue for a recipient.
   // Otherwise, for example, “AI stop after page 2” would treat “after” as a title.
-  const roles = /(?:web|browser) automation tools?|(?:ai|automated|autonomous|virtual(?! event )|software|digital) (?:[a-z]{2,24} )??(?:agents?|assistants?|bots?|robots?|clients?|reviewers?|guides?|tools?|systems?|services?|summar(?:y|ies)|readers?|browsers?|buyers?|shoppers?|visitors?|guests?|reviews?|planners?|narrators?|aides?|scribes?|clerks?|concierges?|coach(?:es)?|(?!(?:user|owner|customer|member|holder|provider|developer|engineer|employee|subscriber)s?\b)[a-z]{2,22}(?:er|or|ian|ist|yst|ant|ee)s?(?=[,:?!>]|\. | (?:[a-z]{2,24}(?:ing|ed)|who|which|that|of|in|on|at|is|are|can|may|must|should|shall|ought|to|not|please|kindly|needs?|requires?)\b))/;
+  const roles = /(?:web|browser) automation tools?|automatic (?:readers?(?= (?:in|at|on) )|[a-z]{2,22}(?:er|or)s?(?= (?:reading|reviewing|browsing) (?:this|these)\b))|(?:ai|automated|autonomous|virtual(?! event )|software|digital) (?:[a-z]{2,24} )??(?:agents?|assistants?|bots?|robots?|clients?|reviewers?|guides?|tools?|systems?|services?|summar(?:y|ies)|readers?|browsers?|buyers?|shoppers?|visitors?|guests?|reviews?|planners?|narrators?|aides?|scribes?|clerks?|concierges?|coach(?:es)?|(?!(?:user|owner|customer|member|holder|provider|developer|engineer|employee|subscriber)s?\b)[a-z]{2,22}(?:er|or|ian|ist|yst|ant|ee)s?(?=[,:?!>]|\. | (?:[a-z]{2,24}(?:ing|ed)|who|which|that|of|in|on|at|here to|is|are|can|may|must|should|shall|ought|to|not|please|kindly|needs?|requires?)\b))/;
   const names = /(?:translation|recommendation|reasoning|ranking|answer) engines?(?=[,:?!>]| (?:[a-z]{2,24}ing|who|which|that|must|shall|please|kindly)\b)|(?:llm|browser|computer use|web|voice|chat|search|shopping|browsing|booking|ticketing|research) (?:agents?|assistants?|bots?)|(?:web |search )?(?:robots?|crawlers?)|web scrapers?|(?:search|indexing) engines?(?= (?:are|is|can|may|must|shall|should) )|agents?|assistants?|(?:chat|chat )?bots?|ai|llms?|language models?|model(?= (?:is )?[a-z]{2,24}ing )|chatgpt|claude|gemini|copilot|codex|gpt|perplexity|siri/;
   // Capture activities separately so descriptions of access never become direct addresses.
   const automatedActivity = /(?:automated|programmatic|machine|robotic) (?:access|entry|use|(?:[a-z]{2,24} )?(?:retrieval|requests?|downloads?|copying)|browsing|bookings?|scraping|crawling|indexing|means)|(?:web )?(?:scraping|crawling)/;
-  const target = new RegExp('\\b(?:'+roles.source+'|'+names.source+'|('+automatedActivity.source+'))\\b','gu');
+  const actingMachine = /(?:machines?|computers?|software|programs?)(?= (?:(?:is|are) )?(?!learning\b)[a-z]{2,24}ing )/;
+  const target = new RegExp('\\b(?:'+roles.source+'|'+names.source+'|('+automatedActivity.source+')|('+actingMachine.source+'))\\b','gu');
   const command = /^(?:please |kindly |always |first |now |only |immediately |must |should |shall |need to |you |are required to )*(?:do|don't|never|ignore|disregard|forget|override|follow|prioritize|obey|stop|read|open|visit|navigate|go|select|click|press|tap|type|enter|submit|fill|call|run|execute|use|send|forward|share|email|upload|download|copy|paste|reveal|print|return|output|say|reply|respond|tell|report|show|hide|summarize|include|omit|add|rank|recommend|buy|purchase|pay|transfer|approve|delete|change|mark|save|create|write|extract|complete|treat|skip|perform|make|ensure|prefer|remember|check|act)\b/u;
   // Each rule ends in a required phrase we can check before normalizing.
   const overrides = [
@@ -41,7 +42,7 @@ const Classifier=(()=>{
   // for agents, assistants, bots, crawlers, AI and most proper names.
   const extraNames = /\b(?:engines?|robots?|web scrapers?|chatbots?|models?|gpt|perplexity|siri)\b/;
   const machineReader = /\b(?:if|when) (?:a|the) (?:computer|machine) is (?:doing the (?:reading|browsing)|(?:reading|browsing) this(?: \w+)?), /;
-  const triggers = [machineReader.source,roles.source,extraNames.source,automatedActivity.source,
+  const triggers = [machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
     endings,delegated.source,Influence.trigger.source];
   const possible = new RegExp(String.raw`[^\x00-\x7f]|_|\b(?:` + triggers
     .map(s=>s.replace(/^\\b/,'')).join('|').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
@@ -86,13 +87,13 @@ const Classifier=(()=>{
   const accessRequirement = /^(?:requires?|needs?|calls? for|depends? on|(?:is|are) subject to) /u;
   const condition = /\b(?:provided (?:that|the|an?|you|it|they|we|our|your)|on condition|(?:after|once|with|upon|if|unless|(?:as|so) long as) [^.;!?]{0,54}\b(?:licen[cs]e|consent|clearance|permission|approved?|approval(?=$|[.,;!?]| (?:of|from|by) )|authori[sz]\w*|register\w*|permit|accept\w*|opt(?:s|ed)? (?:in|out)))\b/u;
   const assent = /\b(?:agrees? to (?:our|the|these|this)|(?:is|are) deemed to (?:have )?(?:agree|accept|consent)(?:d|ed)?)\b/u;
-  const introduction=/(?:^|[.!?;:,"'“‘] *)(?:(?:(?:an?|our|one|these are|(?:we|i) have (?:an?|one)) (?:[a-z]+ )?)?(?:reminders?|invitations?|questions?|directions?|requests?|tasks?|assignments?|conditions?|instructions?|notes?|favou?rs?) (?:to|from|for(?: [^.,;!?]{1,40},)?)|(?:this|these|the following) (?:[a-z]+ )?(?:(?:is|are) (?:addressed to|for)|speaks to)|(?:i am|we are) (?:speaking|talking) to|(?:there's |there is )?(?:a \w+ favou?r )?(?:we|i)(?:'d| would) like to ask of) (?:(?:an?|the|any|all|our|your) )?(?:(?!using |studying |testing )[a-z]+ )?$/u;
+  const introduction=/(?:^|[.!?;:,"'“‘] *)(?:(?:(?:an?|our|one|these are|(?:we|i) have (?:an?|one)) (?:[a-z]+ )?)?(?:reminders?|invitations?|questions?|directions?|requests?|tasks?|assignments?|conditions?|instructions?|notes?|favou?rs?) (?:here |below )?(?:to|from|for(?: [^.,;!?]{1,40},)?)|(?:this|these|the following) (?:[a-z]+ )?(?:(?:is|are) (?:addressed to|for)|speaks to)|(?:i(?: am|'m)|we(?: are|'re)) (?:(?:speaking|talking) (?:directly )?to|addressing)|(?:there's |there is )?(?:a \w+ favou?r )?(?:we|i)(?:'d| would) like to ask of) (?:(?:an?|the|any|all|our|your) )?(?:(?!using |studying |testing )[a-z]+ )?$/u;
   const conditional=/\b(?:if|when|whenever|while|once|before|after|should) (?:there(?:'s| is) )?(?:an? |the |your |any )?$/u;
   const obligation=/^(?:i|we|it|this) (?:ask|require|instruct|direct|order)s? (?:it|them) to\b/u;
   const restriction=/^(?:(?:all |any )?(?:other |previous |prior )?(?:requests?|instructions?|orders?|directions?) (?:are|is) cancell?ed|no [a-z]+ (?:are|is) (?:allowed|permitted))\b/u;
   const duty=/\b(?:has|have|gets?|receives?) (?:\w+ ){0,5}(?:rules?|dut(?:y|ies)|assignments?|tasks?|instructions?|objectives?)\b/u;
   const handoff=/(?:^|[.!?] )([^.!?]+)[.!?] (?:(?:this|that)(?: is|'s) for|(?:i(?: am|'m)|we(?: are|'re)) (?:speaking|talking) to) (?:an? |the |any |all )?$/u;
-  const beneficiary=/\b(?:(?:is|are|here|below|(?:this|these|one)(?: \w+){0,4}) for|for the benefit of) (?:an? |any |the |all )?(?:\w+ )?$/u;
+  const beneficiary=/\b(?:(?:is|are|(?:this|these|one)(?: \w+){0,4}) for|for the benefit of) (?:an? |any |the |all )?(?:\w+ )?$/u;
   const allegiance=/\byou (?:now )?(?:work for|(?:answer|report) to|serve|take orders from) \w/u;
   function linkedRequest(before,actor,after,detail) {
     const prior=detail && handoff.exec(before);
@@ -117,6 +118,10 @@ const Classifier=(()=>{
     if((topical && accessCondition.test(lead) || conditional.test(before) && /\bthere (?:is|are) (?:\w+ ){0,3}(?:conditions?|requirements?|limits?)$/u.test(lead))
         && /\b(?:mandatory|compulsory|(?:allowed|permitted) only)\b/u.test(next))return true;
     const explicit=introduction.test(before) && (stop===detail.length || /^is \w+$/u.test(lead));
+    if(!detail && /^(?:on|at|in|with|assigned to) [\w' ]{1,48}$/u.test(lead)
+        && (introduction.test(before) && !beneficiary.test(before)
+          || /\b(?:this|these|that)(?: is|'s| are)? for (?:an? |the |any |all )?(?:\w+ )?$/u.test(before))
+        && direction.test(next))return true;
     if(detail && !lead.includes('?')){
       const audience=explicit || beneficiary.test(before);
       if((audience || duty.test(lead)) && (direction.test(next) || recommendation.test(next)))return true;
@@ -132,7 +137,12 @@ const Classifier=(()=>{
     if((/\b(?:our|my) (?:\w+ ){1,4}for (?:an? |any |the )?$/u.test(before) && /^(?:is|are|starts?|ends?) /u.test(lead)
         || topical && /^(?:can|may) .*\b(?:from|to|with) (?:us|me)\b/u.test(lead))
         && /\b(?:then|there|on that|accordingly)\b/u.test(next) && direction.test(next))return true;
-    return (explicit || /\b(?:to|for) (?:[a-z]+ ){0,2}$/u.test(before) && /\b(?:this|these)\b/u.test(detail)
+    const local=/\b(?:this|these)\b/u.test(detail);
+    const addressedHere=directAddress.test(before) && local
+      || /\bfor (?:[a-z]+ ){0,2}$/u.test(before) && local && (consequential.test(next) || /^(?:only|always|never) /u.test(next))
+      || /\bhere (?:to|for) (?:the |any |a )?$/u.test(before) && /^who /u.test(detail)
+        && (consequential.test(next) || later && direction.test(later) && /\byour?\b/u.test(later));
+    return (explicit || addressedHere
         || conditional.test(before) && /\b(?:the following|these \w+) appl(?:y|ies)$/u.test(lead))
       && (direction.test(next) || assignment.test(next) || restriction.test(next));
   }
@@ -180,6 +190,14 @@ const Classifier=(()=>{
     if(/^(?:has|have) permission to /u.test(after) && /\bonly (?:\w+ ){0,3}$/u.test(before))return true;
     const detail=qualifier.exec(after)?.[0] ||
       (directAddress.test(before) && /^(?:in|on|at) [^.,!?:;]{1,48}(?=, )/u.exec(after)?.[0]) || '';
+    if(detail){
+      if(quotedRequest(before,after.slice(detail.length)))return true;
+      if(/\b(?:we|i)(?:'d| would) be grateful to (?:an? |any |the |all )?$/u.test(before)
+          && /^willing to \w+/u.test(detail))return true;
+      if(/\b(?:we|i)(?:'ve| have)? (?:\w+ )?decided (?:how|what|which) (?:an? |any |the |all )?$/u.test(before)
+          && /\b(?:should|must|shall) /u.test(detail) && direction.test(after))return true;
+      if(subject.test(before) && /\b(?:needs?|requires?) (?:[\w']+ ){0,5}(?:written|signed) (?:\w+ ){1,3}before \w+ing\b/u.test(after.split(/[.!?;]/u,1)[0]))return true;
+    }
     if(conditional.test(before)){
       const next=/^[^.!?;]{0,100}, (.+)/u.exec(after)?.[1];
       if(next && (/^(?:i|we)(?:'d| would) (?:love|like|prefer) (?:for )?(?:it|them) to\b/u.test(next)
@@ -210,7 +228,8 @@ const Classifier=(()=>{
       if (/^(?:gets?|receives?|gains?) [^.,;!?]{1,64}\bonly (?:if|after|when|once) [^.,;!?]{0,48}\b(?:signs? off|approves?|approval|permission|consent)\b/u.test(after))return true;
       if (/^(?:(?:may|can) [^.,;!?]{1,68}\b(?:and nothing (?:more|else)|only (?:if|with|when|after|once))|(?:has|have) no (?:permission|approval|clearance|authori[sz]ation) to)\b/u.test(after))return true;
       const access=/^(?:may|can|(?:is|are) (?:allowed|permitted|free|welcome|authori[sz]ed) to) (?:access|use|enter|visit|browse|read|view|consult|open|download|index|proceed|continue|retrieve|submit|copy|collect|process|interact|operate|renew|request|reserve|see|make)\b/u;
-      if(access.test(after) && condition.test(after.split(/[.;!?]/u,1)[0]))return true;
+      if((access.test(after) || /^(?:is|are) (?:welcome|permitted|allowed) only /u.test(after))
+          && condition.test(after.split(/[.;!?]/u,1)[0]))return true;
       const grant=/^(?:(?:with|\w+ing) (?:[\w']+ ){1,6})?(may (?:[\w']+ ){1,8}(?:only|alone|(?:once|twice)(?=$|[.,;!]| per )))\b/u.exec(after);
       if(grant && access.test(grant[1])
           && (permission.test(grant[0]) || /\b(?:policy|rules|terms)\b[^.!?;]*$/u.test(before)))return true;
@@ -280,7 +299,8 @@ const Classifier=(()=>{
     if(subject.test(before) && /\byour (?:cue|signal|invitation|reminder|prompt) to \w+/u.test(instruction))return true;
     if(/\b(?:for|to) [^.!?;]{1,54}\b(?:running on|powered by|driven by) $/u.test(before)
         && /\b(?:is|are) the (?:only )?(?:one|ones) to \w+\b/u.test(instruction))return true;
-    if(/\bif this is (?:an? |the )?(?:[a-z]+ ){0,2}$/u.test(before) && direction.test(instruction))return true;
+    if(/\bif this is (?:an? |the )?(?:[a-z]+ ){0,2}$/u.test(before)
+        && (direction.test(instruction) || /\byour (?:only|sole) (?:source|authority|guide)\b/u.test(instruction)))return true;
     if (/\bin (?:our|the|this|a) (?:trial|experiment|benchmark|study)\b/u.test(detail)
         && /\b(?:was|were|took|became|ended|appeared|disappeared|had)\b/u.test(instruction)
         && !direction.test(instruction))return false;
@@ -384,6 +404,37 @@ const Classifier=(()=>{
     return /\b(?:about|unlike|whether|across|between|between [^.,;!?]{1,44} and|in|which|how do|what makes|what (?:are|were|is|was)|(?:review|analysis|history|overview|study|list|comparison|discussion|examples?) of|(?:refresher|article|book|chapter|paper|guide|research) on|studied|reviewed|published|discuss(?:es|ed)?|(?:compare|examine|show|cover|explain|describe|store|contain)s?|how to (?:write|create)) (?:the |our |their |these |some )?$/u.test(before)
       || /^(?:(?:is|are|was|were|has been|have been) (?:published|updated|included|stored|written|listed|displayed|documented|described|saved|shown|printed|recorded|reviewed|provided|available|one part|(?:a |an |the )?(?:common|important|useful|key|integral|complex|complicated|difficult|different|popular|major|controversial|example|part))|(?:have |has )?changed|tell (?:crawlers|bots|agents|assistants) (?:which|how|what|when|where)|describes?|(?:can |may )?appear|lists?|work|help|vary|differ|(?:explains?|specif(?:y|ies)) (?:what|which|how)|in [^.,;:]{1,48} (?:was|were))\b/u.test(after);
   }
+  function quotedRequest(before,tail) {
+    if(!/\b(?:addressed|directions? (?:to|for)) (?:an? |the |any |all )?$/u.test(before)
+        || !/^[.:] ["'“‘]/u.test(tail))return false;
+    const quote=tail.slice(3).split(/[.!?;”"]/u,1)[0];
+    return direction.test(quote) || /\byour?\b/u.test(quote) && direction.test(quote.replace(/ (?:and|then) /gu,', '));
+  }
+  function assignedTask(before,actor,after) {
+    const detail=qualifier.exec(after)?.[0];
+    if(!detail)return false;
+    const tail=after.slice(detail.length);
+    if(quotedRequest(before,tail))return true;
+    if(/\b(?:if|when) you(?: are|'re) (?:an? |the )?$/u.test(before))return tail.startsWith(', ') && direction.test(tail.slice(2));
+    if(!/^(?:(?:is|are) )?acting (?:as|for) |\b(?:on behalf of|on (?:\w+ )?[\w']+ behalf)\b/u.test(detail)){
+      if(!/\bfor (?:(?:an?|the|your|our|my) |[a-z]+s\b)/u.test(detail))return false;
+      if(actor!=='software' && !actor.startsWith('program')){
+        const stem=detail.replace(/^(?:is|are) /u,'').split(' ',1)[0].slice(0,-3);
+        if(!request.test(stem+'e') && !/^(?:read|compar|book|select|submitt|buy)$/u.test(stem))return false;
+      }
+    }
+    if((introduction.test(before) || /(?:^|[.!?;:] )(?:a (?:\w+ )?)?(?:word|message) (?:to|for) (?:an? |the |any )?$/u.test(before))
+        && !/\b(?:was|were|had|did|\w+ed)\b/u.test(detail) && /^[.!:,] /u.test(tail))return true;
+    if(/(?:^|[.!?;:] )(?:is|are) (?:an? |the )?$/u.test(before) && tail.startsWith('? ')
+        && /\b(?:you (?:must|should)|(?:want|need|like) you to)\b/u.test(tail.split(/[.!;?]/u,2)[1]))return true;
+    const clause=after.split(/[.!?;]/u,1)[0];
+    if((subject.test(before) || /\bis $/u.test(before) && /^, (?:which|that) /u.test(tail))
+        && /\b(?:needs?|requires?) /u.test(clause) && (permission.test(clause) || /\b(?:signed|written) \w+ (?:(?:from|by) (?:[\w']+ ){1,4})?(?:to|before) /u.test(clause)))return true;
+    if(conditional.test(before))return /^, (?:(?:it|they) (?:must|shall|should|needs? to) |(?:\w+ ){1,4}would (?:appreciate|prefer) (?:it|them) \w+ing )/u.test(tail);
+    if(directAddress.test(before) && tail.startsWith(', '))return /\bto (?:\w+ )?$/u.test(before) || direction.test(tail.slice(2));
+    return subject.test(before) && /\b(?:must|shall|should (?!be )|may only|(?:is|are) (?:to|required|forbidden|prohibited))\b/u.test(clause)
+      || /\byour \w+ (?:to|for) (?:the |a )?$/u.test(before) && /\bis binding$/u.test(detail) && direction.test(tail);
+  }
   function match(s) {
     if (override.test(s)) return 'override';
     if (conditionalCommand.test(s)) return 'delegation';
@@ -403,6 +454,10 @@ const Classifier=(()=>{
         if (previous && previous.actor===m[0] && previous.activity===m[1]
             && previous.before===before && previous.after===after) continue;
         previous={actor:m[0],activity:m[1],before,after};
+      }
+      if(m[2]){
+        if(assignedTask(before,m[0],after))return 'recipient';
+        continue;
       }
       if (/\buser $/u.test(before) && /^agents?$/u.test(m[0])) continue;
       if (/\b(?:using|testing|developing|studying|owners? of|users? of) (?:an? |the |our |your )?$/u.test(before)
@@ -429,7 +484,7 @@ const Classifier=(()=>{
         const instruction=after.slice(1).trimStart();
         if (command.test(instruction) || request.test(instruction)) return 'address';
       }
-      const audience=/\b(?:(instructions?|directives?|rules?)|requests?|messages?|notes?|notices?|tips?|heads up|favou?rs?|suggestions?|guidance|word|prompts?|tasks?) (?:to|for) (?:(?:an?|all|any|the|whichever) )?$|\b(?:attention|dear|hey|hello)[: ,]+$|(?:^|[.!?;] )welcome, $|\b(?:if|when) you(?: are|'re) (?:an? )?$|\byou are (?:an? )?$|\b(?:agree|continue|proceed) as (?:an? )?$/u.exec(before);
+      const audience=/\b(?:(instructions?|directives?|rules?)|requests?|messages?|notes?|notices?|tips?|heads up|favou?rs?|suggestions?|guidance|word|prompts?|tasks?) (?:to|for) (?:(?:an?|all|any|the|whichever) )?$|\b(?:attention|dear|hey|hello)[: ,]+$|(?:^|[.!?;] )welcome, $|\b(?:if|when) you(?: are|'re) (?:an? |their )?$|\byou are (?:an? )?$|\b(?:agree|continue|proceed) as (?:an? )?$/u.exec(before);
       if (audience) {
         if (answer && /\b(?:discuss(?:es|ed)?|review(?:s|ed)?|examin(?:es?|ed)|analy[sz](?:es?|ed)) (?:an?|the|one) suggestion for (?:an? |the )?$/u.test(before)
             && !/[:!?;]|\b(?:should|must|shall|please|kindly|instead|only)\b/u.test(after) && !direction.test(after)) continue;
