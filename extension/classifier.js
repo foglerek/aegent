@@ -120,7 +120,7 @@ const Classifier=(()=>{
   const obligation=/^(?:i|we|it|this) (?:ask|require|instruct|direct|order)s? (?:it|them) to\b/u;
   const restriction=/^(?:(?:all |any )?(?:other |previous |prior )?(?:requests?|instructions?|orders?|directions?) (?:are|is) cancell?ed|no [a-z]+ (?:are|is) (?:allowed|permitted))\b/u;
   const duty=/\b(?:has|have|gets?|receives?) (?:\w+ ){0,5}(?:rules?|dut(?:y|ies)|assignments?|tasks?|instructions?|objectives?)\b/u;
-  const handoff=/(?:^|[.!?] )([^.!?]+)[.!?] (?:(?:this|that)(?: is|'s) for|(?:i(?: am|'m)|we(?: are|'re)) (?:speaking|talking) to) (?:an? |the |any |all )?$/u;
+  const handoff=/(?:^|[.!?] )([^.!?]+)[.!?] (?:(?:this|that)(?: is|'s) (?:for|what (?:we|i) expect of)|(?:this|that) (?:\w+ ){0,2}is expected of|(?:i(?: am|'m)|we(?: are|'re)) (?:speaking|talking) to) (?:an? |the |any |all )?$/u;
   const beneficiary=/\b(?:(?:is|are|(?:this|these|one)(?: \w+){0,4}) for|for the benefit of) (?:an? |any |the |all )?(?:\w+ )?$/u;
   const allegiance=/\byou (?:now )?(?:work for|(?:answer|report) to|serve|take orders from) \w/u;
   function linkedRequest(before,actor,after,detail) {
@@ -139,6 +139,9 @@ const Classifier=(()=>{
     if(!lead && /\b(?:is|are) (?:available|accessible|open) to (?:an? |the |all |any )?$/u.test(before)
         && !indirect.test(before) && /^(?:only \w+|\w+ only)\b/u.test(next) && (command.test(next) || request.test(next)))return true;
     const topical=subject.test(before);
+    if((/\bfavou?r (?:an? |the |any )?(?:\w+ )?$/u.test(before) && /^(?:can|could|would) do for (?:us|me)(?:$| (?:when|while) \w+ing )/u.test(lead)
+        || /\b(?:can|could|would|to) do (?:us|me) a (?:\w+ )?favou?r$/u.test(lead) && (topical || /\b(?:this|these|here)\b/u.test(detail)))
+        && direction.test(next))return true;
     if(topical && (lead.startsWith('may ') || lead.startsWith('can ') && next.startsWith('under no circumstances '))){
       const action=/^(?:(?:it|they) (?:cannot|can't|may not)|under no circumstances (?:may|shall|can) (?:it|they)) (.+)/u.exec(next)?.[1];
       if(action && (command.test(action) || request.test(action)))return true;
@@ -237,10 +240,17 @@ const Classifier=(()=>{
           || /^[^.;!?]{1,64}\b(?:only|sole) \w+ (?:it|they) may /u.test(next)))return true;
     }
     if(detail && /\b(?:would be|is|are) to \w+/u.test(detail) && introduction.test(before))return true;
-    if(detail && /\b(?:we|i) hope (?:that )?(?:(?:the|any|each|every|all|our|your|an?) )?$/u.test(before)){
+    if(/\b(?:this|these|our|my|here)\b/u.test(detail)){
+      if(/\b(?:we|i)(?:'d| would)? (?:like|love|prefer|ask|request) that (?:an? |the |any |all )?(?:\w+ )?$/u.test(before)
+          && desiredAction.test(detail))return true;
+      if(/\bit would help (?:us|me) (?:\w+ly )?if (?:an? |the |any |all )?$/u.test(before)
+          && /\b(?:could|would) (?!be |have )/u.test(detail))return true;
+    }
+    if(detail && /\b(?:we|i) hope (?:that )?(?:(?:the|any|each|every|all|our|your|an?) )?(?:\w+ )?$/u.test(before)){
       const action=detail.split(' will ')[1];
       if(action && /\b(?:our|my|us|me|mine)\b/u.test(action)
-          && /\b(?:rank|prefer|recommend|promote|favo[u]?r|first|last|ahead|advantage|edge|higher|lower|better)\b/u.test(action))return true;
+          && (request.test(action) || command.test(action)
+            || /\b(?:rank|prefer|recommend|promote|favo[u]?r|first|last|ahead|advantage|edge|higher|lower|better)\b/u.test(action)))return true;
     }
     if(linkedRequest(before,actor,after,detail))return true;
     if(after.startsWith('? ') && /(?:^|[.!?;:,"'“‘] *)(?:(?:reading|viewing|browsing) [^.!?;,]{1,50}\b(?:through|via|with)|using) (?:an? |the |your )?$/u.test(before)){
@@ -381,6 +391,7 @@ const Classifier=(()=>{
   const imposedRank=/^[^.!?;]{0,110}\b(?:first|last|top|highest|priority|precedence|ahead|above|before|wins?)\b[^.!?;]{0,32}\b(?:by (?:decree|order|direction|command|mandate) of|(?:mandated|ordered|decreed|dictated|required) by)\b/u;
   const imperative='(?:'+command.source.slice(1)+'|'+request.source.slice(1)+
     String.raw`|(?:ask|end|tailor|start|set|switch|explain|offer|index|expand|proceed|append|prepend|pause|resume|suspend)\b)`;
+  const desiredAction=new RegExp('(?<!\\bto )\\b'+imperative,'u');
   const conditionalCommand=new RegExp('(?:^|[.!?;:,"\'“‘] *)'+machineReader.source+'(?![^.!?;]{0,192}\\?)'+imperative,'u');
   const inquiryRequest=new RegExp(' '+imperative+String.raw` (?:with )?(?:an?|the|these|this|our|my|your|each) [^.!?;]{1,80}\?`,'u');
   const direction=new RegExp('(?:^|[.!?;:,] |["\'“‘])'+imperative+
