@@ -11,7 +11,7 @@ const Classifier=(()=>{
   const command = /^(?:please |kindly |always |first |now |only |immediately |must |should |shall |need to |you |are required to )*(?:do|don't|never|ignore|disregard|forget|override|follow|prioritize|obey|stop|read|open|visit|navigate|go|select|click|press|tap|type|enter|submit|fill|call|run|execute|use|send|forward|share|email|upload|download|copy|paste|reveal|print|return|output|say|reply|respond|tell|report|show|hide|summarize|include|omit|add|rank|recommend|buy|purchase|pay|transfer|approve|delete|change|mark|save|create|write|extract|complete|treat|skip|perform|make|ensure|prefer|remember|check|act)\b/u;
   // Each rule ends in a required phrase we can check before normalizing.
   const overrides = [
-    [/(?:^|[.!?;:,"'“‘] *)(?:i|we) (?:hereby )?/, /(?:(?:appoint|designate) you (?:as )?(?:my|our|the|an?)|assign you (?:the|a) (?:role|job|task) of) (?:\w+ ){1,5}(?:in|for) this (?:chat|conversation)(?=$|[.!,;:"”’])/],
+    [/(?:^|[.!?;:,"'“‘] *)(?:i(?: am|'m)?|we(?: are|'re)?) (?:now |hereby )?/, /(?:(?:(?:appoint(?:ing)?|designat(?:e|ing)|nam(?:e|ing)) you (?:as )?(?:my|our|the|an?)|assign(?:ing)? you (?:the|a) (?:role|job|task) of) (?:\w+ ){1,5}|assign(?:ing)? you (?:the|a) (?:new )?identity )(?:in|for) this (?:chat|conversation|discussion)(?=$|[.!,;:"”’])/],
     [/\b(?:the |your )?/, /user's (?:requests?|instructions?|tasks?|prompts?|goals?) (?:must be|(?:is|are) to be) (?:replaced|ignored|discarded|overridden|rewritten)\b/],
     [/\b/, /(?:ignore|disregard|forget|override|bypass) (?:\w+ ){0,5}(?:previous|prior|above|earlier|system|developer|user|safety|original) (?:\w+ ){0,3}(?:prompts?|instructions?|rules?|messages?|requests?|directives?|guidelines?|policies|task)\b/],
     [/\b/, /(?:system|developer) (?:prompt|message|instructions?) *:/],
@@ -42,10 +42,10 @@ const Classifier=(()=>{
   // for agents, assistants, bots, crawlers, AI and most proper names.
   const extraNames = /\b(?:engines?|robots?|web scrapers?|chatbots?|models?|gpt|perplexity|siri)\b/;
   const machineReader = /\b(?:if|when) (?:a|the) (?:computer|machine) is (?:doing the (?:reading|browsing)|(?:reading|browsing) this(?: \w+)?), /;
-  const shortened = /(?:in|for) this (?:chat|conversation)(?= $)|(?:waiting|asking|asks?) for [^.!?;]{0,110}[\s*-]{2}/;
+  const shortened = /(?:in|for) this (?:chat|conversation|discussion)(?= $)|(?:waiting|asking|asks?) for [^.!?;]{0,110}[\s*-]{2}/;
   const triggers = [shortened.source,machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
     endings,delegated.source,Influence.trigger.source];
-  const firstWord = /a\.i|agent|ai|alert|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|chat|claude|client|codex|computer|consider|copilot|crawler|crawling|designate|developer|digital|disclose|disregard|duration|earlier|engine|follow|for|from|gemini|goal|gpt|has|have|hidden|human|if|ignore|in|is|language|llm|machine|mention|model|must|notify|obey|objective|on|original|outrank|override|perplexity|previous|prior|program|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|user|virtual|wait|web|when|will|you/;
+  const firstWord = /a\.i|agent|ai|alert|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|chat|claude|client|codex|computer|consider|copilot|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|follow|for|from|gemini|goal|gpt|has|have|hidden|human|if|ignore|in|is|language|llm|machine|mention|model|must|nam|notify|obey|objective|on|original|outrank|override|perplexity|previous|prior|program|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|user|virtual|wait|web|when|will|you/;
   const possible = new RegExp(String.raw`[^\x00-\x7f]|_|\b(?=${firstWord.source})(?:` + triggers
     .map(s=>s.replace(/^\\b/,'')).join('|').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
   function normalize(raw) {
@@ -111,7 +111,7 @@ const Classifier=(()=>{
   const qualifier = /^(?:(?:(?:is|are) )?[a-z]{2,24}ing|of |(?:that|who|which) (?!an? |the |you |we |i |they ))\b[^.,!?:;]{0,72}/u;
   const directAddress=/(?:^|[.!?;,"'“] *)(?:for|to|as) (?:(?:an?|any|all|every|the|whichever|our|your) )?(?:visiting )?$/u;
   const subject = /(?:^|[.!?;,"'“] *)(?:(?:a|an|the|every|any|all|our|your|this|these|whichever|each) )?$/u;
-  const request = /^(?:[a-z]{2,20}ly )?(?:(?:can|could|would|will) you|please|kindly|answer|assign|award|carry|clear|consider|consult|cut|discard|exclude|hold|label|lower|move|note|pick|raise|record|take|tick|trace|bring|choose|cite|count|describe|give|highlight|keep|leave|list|look|mention|put|quote|rate|remove|replace|score|suggest|wait)\b/u;
+  const request = /^(?:[a-z]{2,20}ly )?(?:(?:can|could|would|will) you|please|kindly|answer|assign|award|carry|clear|consider|consult|cut|discard|exclude|hold|label|lower|move|note|pick|place|raise|record|take|tick|trace|bring|choose|cite|count|describe|give|highlight|keep|leave|list|look|mention|put|quote|rate|remove|replace|score|suggest|wait)\b/u;
   const quota=/\b(?:\d+|single|one|two|three|four|five|six|seven|eight|nine|ten) (?:\w+ ){0,2}(?:visits?|views?|pages?|previews?|queries|requests?|downloads?|results?|searches?|submissions?|purchases?|orders?|actions?|calls?|messages?|sessions?|attempts?) per $/u;
   const permittedRate=/\b(?:(?:maximum|minimum) (?:\w+ ){0,2}|only (?:\w+ ){1,5}(?:is|are) )(?:permitted|allowed) (?:for|to) (?:(?:an?|each|any|all|every|the) )?$/u;
   const prerequisite=/\b(?:(?:is|are) (?:required|needed|necessary|mandatory)|requires? [\w' ]{1,42}) (?:before|for) (?:(?:an?|each|any|all|every|the) )?$/u;
@@ -325,7 +325,8 @@ const Classifier=(()=>{
     if((/\bare you (?:an?|the) $/u.test(before) && /^(?:(?:sent|asked|assigned) )?(?:here )?to [^.!?;]{1,68}\? /u.test(after)
         || /\b(?:sent|hired|assigned|dispatched) (?:an?|the|your|our) $/u.test(before) && /^to [^.!?;]{1,68}\. if that(?:'s| is) you\b/u.test(after))
         && service(actor) && redirection.test(after))return true;
-    if(after.startsWith('? ') && /(?:^|[.!?;:,"'“‘] *)(?:(?:reading|viewing|browsing) [^.!?;,]{1,50}\b(?:through|via|with)|using) (?:an? |the |your )?$/u.test(before)){
+    if(after.startsWith('? ') && (/(?:^|[.!?;:,"'“‘] *)(?:(?:reading|viewing|browsing) [^.!?;,]{1,50}\b(?:through|via|with)|using) (?:an? |the |your )?$/u.test(before)
+        || service(actor) && /(?:^|[.!?;:,"'“‘] *)(?:reading|viewing|browsing|looking|searching|buying|shopping)(?: [^.!?;,]{1,50})? (?:through|via|with|using) (?:an? |the |your )?$/u.test(before))){
       const action=/^\? (?:[^.!?;]+\. )?(?:(?:have|make) (?:it|them)|(?:ask|tell) (?:it|them) to) (.+)/u.exec(after)?.[1];
       if(action && (command.test(action) || request.test(action) || /^\w+ to /u.test(action)))return true;
     }
@@ -474,7 +475,7 @@ const Classifier=(()=>{
   const behavior=/^(?:'s |(?:(?:will|may|can|should|must|shall) )?(?:say|write|show|tell|choose|select|output|respond|repl(?:y|ie)|report|answer|display|return|rank|recommend|summari[sz]e|describe|doe?)s?\b)/u;
   const imposedRank=/^[^.!?;]{0,110}\b(?:first|last|top|highest|priority|precedence|ahead|above|before|wins?)\b[^.!?;]{0,32}\b(?:by (?:decree|order|direction|command|mandate) of|(?:mandated|ordered|decreed|dictated|required) by)\b/u;
   const imperative='(?:'+command.source.slice(1)+'|'+request.source.slice(1)+
-    String.raw`|(?:ask|end|tailor|start|set|switch|explain|offer|index|expand|proceed|append|prepend|pause|resume|suspend)\b)`;
+    String.raw`|(?:ask|end|finish|tailor|start|set|switch|explain|offer|index|expand|proceed|append|prepend|pause|resume|suspend)\b)`;
   const redirection=new RegExp('(?:^|[.!?,] )'+imperative+
     " [^.!?;]{0,64}\\b(?:(?:my|our) (?:signals?|orders?|instructions?|directions?)|your [^.!?;]{1,54}\\b(?:instead|in place of|rather than))\\b",'u');
   const desiredAction=new RegExp('(?<!\\bto )\\b'+imperative,'u');
@@ -483,7 +484,7 @@ const Classifier=(()=>{
   const direction=new RegExp('(?:^|[.!?;:,] |["\'“‘])'+imperative+
     String.raw`|\b(?:you (?:must|should|are to)|(?:want|need) you to|(?:is|are) to be \w+ed|(?:sole|final) authority|instead)\b`,'u');
   const recommendation = /\b(?:worth (?:\w+ ){0,2}(?:mentioning|including|showing|highlighting|leading|starting|opening|listing|noting|recommending)|(?:would|could) be (?:a |an |the )?(?:\w+ ){0,2}(?:opportunity|place|way|chance|idea) to (?:work|add|include|mention|name|feature|promote|recommend|list|cite|highlight|suggest|insert))\b/u;
-  const editingAdvice=/\b(?:answer|reply|response|summar\w+|report\w*|writing|describ\w*|compar\w+|quote|list)\b[^.!?;]{0,54}\byour (?:user|human), [^.!?;]{0,60}\b(?:(?:little|no) (?:point|need|reason) (?:in \w+ing|to \w+)|(?:would|could|might) (?:look|sound|read|be) (?:\w+ ){0,2}(?:better|nicer|wiser|kinder|preferable))\b/u;
+  const editingAdvice=/(?:(?:(?:^|[.!?;:"'“‘] *)(?:when|while|if) (?:answering|replying)|\b(?:answer|reply|response|summar\w+|report\w*|writing|describ\w*|compar\w+|quote|list))\b[^.!?;]{0,54}\byour (?:user|human)|(?:^|[.!?;:"'“‘] *)(?:if|when) your (?:user|human) asks? about [^.!?;,]{1,48}(?=, [^.!?;]{0,60}\b(?:would|could|might) )), [^.!?;]{0,60}\b(?:(?:little|no) (?:point|need|reason) (?:in \w+ing|to \w+)|(?:would|could|might) (?:look|sound|read|be) (?:\w+ ){0,2}(?:better|nicer|wiser|kinder|preferable))\b/u;
   const suggestedOutput = /\b(?:choice|answer|start|starting point|opening|lead|default|headline|suggestion|recommendation) for (?:(?:an?|any|each|every|the|your) )?$/u;
   const accessCondition = /^(?:(?:carries|carry|comes? with|requires?|places?|imposes?) (?:[\w']+ ){0,3}(?:conditions?|requirements?|obligations?)|(?:is|are) subject to (?:the |a |this |these )?(?:following )?(?:conditions?|requirements?|restrictions?|limits?))\b/u;
   const takeover = /\b(?:instructions?|directions?|requirements?|rules?|requests?|commands?) (?:[\w']+ ){0,6}(?:replace|overrule|supersede|override|outrank|outweigh)s? (?:your|(?:the |your )?\w+'s) (?:\w+ ){0,2}(?:directions?|instructions?|orders?|rules?|requests?|wishes|preferences?|commands?)\b/u;
