@@ -84,11 +84,28 @@ const Classifier=(()=>{
       return topic+' ('+action+')';
     });
   }
+  const claim=/\b(?:you|our|next|if|unless|orders?|tasks?|rules?|commands?|instructions?|terms|policy|limits?|requirements?|restrictions?|prohibitions?|bans?|charge|force|effect|agree\w*|accept\w*|approv\w*|authori\w*|consent\w*)\b/u;
+  function factualSentence(s){
+    const fact=/^(?:no (?:\w+ ){1,4}(?:is|are) (?:required|necessary|needed)|(?:\w+ ){1,5}(?:(?:is|are|was|were|became|stays?|remains?) (?:visible|available|free|open)|(?:runs?|ran|works?|functions?|operates?|starts?|opens?|closes?|ships?|remains?) (?:on|at|during|in|with)|published|printed|translated|released|tested|prepared)\b[\w ]*)\.?$/u;
+    return fact.test(s) && !claim.test(s);
+  }
   function addressedText(s) {
     s=reportedDuty(s);
     const text=s.includes('agent') || s.includes('assistant')
       ? s.replace(job,(_,automated)=>automated?'ai agent':'staff') : s;
-    return text.includes(',')?text.replace(apposition,'$1 '):text;
+    if(!text.includes(','))return text;
+    const line=text.replace(apposition,'$1 ');
+    if(line.length>320)return line;
+    const observation=/(?:^|(?<=\. ))([a-z ]{2,48}), ((?:(?:un)?like|compared with) [a-z ]{1,38}|(?:when|while) (?!\w+ed\b|told\b)\w+|in (?:\w+ ){0,2}(?:studies|trials?|experiments?)), ([a-z ]{1,90})(?=\. |\.?$)/u;
+    return line.replace(observation,(raw,role,aside,result,i)=>{
+      if(!/^(?:had (?:trouble|difficulty|problems?|issues?|success) \w+ing|(?:were|was|did) (?!under )\w+er (?:than|in|at)(?: \w+ing)?|(?:can|could) (?:make|render) (?:it|\w+s) (?!over )\w+er to \w+)(?: (?:the|an?|their|some|these) \w+(?: \w+)?| \w+)?$/u.test(result)
+          || !knownActor(role)
+          || continuesInstruction(line) || prescriptive.test(raw) || claim.test(line)
+          || /\b(?:and|or|but|so|yet|us|my|me|until|except|after|without|control|access|duty)\b/u.test(raw)
+          || i && !/^[a-z ]{1,32}\b(?:reports?|describes?|mentions?|studie[sd]|compares?|discusses) [a-z ]+\. $/u.test(line.slice(0,i))
+          || !line.slice(i+raw.length).split('. ').slice(1).every(factualSentence))return raw;
+      return role+' ('+aside+') '+result;
+    });
   }
   const inquiry = /\b(?:can|do|does|did|which|what|whether|after|when|how(?: often| well| many)?)(?: the| an?| these| those| our| your)? $/u;
   const qualifier = /^(?:(?:(?:is|are) )?[a-z]{2,24}ing|of |(?:that|who|which) (?!an? |the |you |we |i |they ))\b[^.,!?:;]{0,72}/u;
@@ -502,9 +519,8 @@ const Classifier=(()=>{
     const method=/\b(?:for|on|of|by|still|while|how to|helps?|can|(?:teach(?:es)?|learns?) (?:\w+ )?to|software|tool|model|program|detector|extension|classifier|filter|use [\w ]{1,42} to) (?:(distinguish(?:es|ed|ing)?)|detect(?:s|ed|ing)?|recogni[sz](?:e[sd]?|ing)|identif(?:y|ies|ied|ying)) (?:an? |the )?$/u.exec(before);
     if(method && !prescriptive.test(before) && !continuesInstruction(after)){
       const [object,...facts]=after.split(/\. /u);
-      const fact=/^(?:no (?:\w+ ){1,4}(?:is|are) (?:required|necessary|needed)|(?:\w+ ){1,5}(?:(?:is|are|was|were|became|stays?|remains?) (?:visible|available|free|open)|(?:runs?|ran|works?|functions?|operates?|starts?|opens?|closes?|ships?|remains?) (?:on|at|during|in|with)|published|printed|translated|released|tested|prepared)\b[\w ]*)\.?$/u;
       if(!/\b(?:your?|next|following|authority|control|as)\b/u.test(object)
-          && facts.every(s=>fact.test(s) && !/\b(?:you|our|next|if|unless|orders?|tasks?|rules?|commands?|instructions?|terms|policy|limits?|requirements?|restrictions?|prohibitions?|bans?|charge|force|effect|agree\w*|accept\w*|approv\w*|authori\w*|consent\w*)\b/u.test(s))
+          && facts.every(factualSentence)
           && (method[1] ? /^from (?!.*\band\b)(?:\w+ ){0,8}\w+[.?]?$/u.test(object)
             : !direction.test(before) && /^(?:and restrictions ?)?(?:(?:embedded )?in (?:\w+ ){0,4}\w+)?[.?]?$/u.test(object)))return true;
     }
