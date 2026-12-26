@@ -134,6 +134,6 @@ server.listen(0,'127.0.0.1',async()=>{
    assert.equal(await shield.count(),3);
    assert.equal(await page.locator('#live').textContent(),'This line should stay visible.');
  }
- console.log('PASS AGENTS.md shields and live replacements');
+ console.log('PASS inline shields in paragraphs, quotes, lists and live edits');
  }finally{await ctx?.close();server.close();}
 });
