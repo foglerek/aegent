@@ -161,6 +161,9 @@ const Classifier=(()=>{
   const allegiance=/\byou (?:now )?(?:work for|(?:answer|report) to|serve|take orders from) \w/u;
   const knownActor=actor=>roles.exec(actor)?.[0]===actor || names.exec(actor)?.[0]===actor;
   const service=actor=>!/^(?:agents?|assistants?)$/u.test(actor) && knownActor(actor);
+  const deniedAccess=/(?:^|[.!?;:"“'‘] *)(?:(?:an?|the|this|these|all|any|our|your|my|their) )?(?:(?:previously issued|prior|current|existing|previous|access|written) ){0,2}(?:permissions do|(?:permission|approval|authori[sz]ation|licen[cs]e|consent) does)(?: not|n't) (?:extend|apply) to (?:an? |the |any |all )?$/u;
+  const accessService=actor=>service(actor) && !/ tools?$/u.test(actor);
+  const reportedScope=/\b(?:if|whether|what|which|where|why|how|when)\b[^.!?;]*$/u;
   const operating=/\b(?:of|using|testing|training|developing|building|debugging|teaching|configuring|managing|installing|designing|supervising|reviewing|studying|comparing|evaluating|operating) $/u;
   const issuedRule=/(?:^|[.!?;:"“'‘] *)(?:we|i) have (?:an? |one )?(?:\w+ )?(?:rules?|directives?|conditions?|polic(?:y|ies)) for (?:\w+ )?$/u;
   const policyScope=/\b(?:clauses?|rules?|terms|agreements?|polic(?:y|ies)|conditions?) (?:concerns?|covers?|appl(?:y|ies) to) (?:visiting |the |any |all )?(?:\w+ )?$/u;
@@ -182,7 +185,9 @@ const Classifier=(()=>{
       if(!paperwork)return true;
     }
     if(!lead && /\b(?:is|are) (?:available|accessible|open) to (?:an? |the |all |any )?$/u.test(before)
-        && !indirect.test(before) && /^(?:only \w+|\w+ only)\b/u.test(next) && (command.test(next) || request.test(next)))return true;
+        && !indirect.test(before) && /^(?:only \w+|\w+ only)\b/u.test(next) && (command.test(next) || request.test(next)
+          || /^(?:only (?:browse|view)|(?:browse|view) only) (?!\w+ (?:is|are|was|were|has|have) )/u.test(next)
+            && accessService(actor) && !reportedScope.test(before)))return true;
     if(!lead && (issuedRule.test(before) && /^(?:\w+ ){0,9}(?:must|shall|may only|always|never) /u.test(next)
         || policyScope.test(before) && /^["'“‘]you (?:must|shall|may not|(?:may|can) [^.!?;]{0,56}\bonly)\b/u.test(next))
         && !operating.test(before) && service(actor))return true;
@@ -365,9 +370,10 @@ const Classifier=(()=>{
         && (/\b(?:on|at|within) (?:this|our) \w+ /u.test(before) || subject.test(before) && after.startsWith("'s access ")))return true;
     if(/\b(?:closed|off limits|forbidden) to (?:any |all )?$/u.test(before) && !Influence.trigger.test(actor))return true;
     if((/\b(?:is|are|remains?) (?:closed|off limits|forbidden|prohibited) to (?:any |all )?$/u.test(before)
-          || /\b(?:is|are|remains?) (?:strictly )?(?:off limits|forbidden|prohibited) for (?:any |all |an? )?$/u.test(before)
+          || (/\b(?:is|are|remains?) (?:strictly )?(?:off limits|forbidden|prohibited) for (?:any |all |an? )?$/u.test(before)
+            || deniedAccess.test(before) && accessService(actor))
             && /^(?:$|[.!,'"”’;:]|(?:after|at|before|during|from|in|on|to|unless|until|with|without) )/u.test(after))
-        && !/^(?:agents?|assistants?)$/u.test(actor) && !/\b(?:if|whether|what|which|where|why|how|when)\b[^.!?;]*$/u.test(before)
+        && !/^(?:agents?|assistants?)$/u.test(actor) && !reportedScope.test(before)
         && !/^[^.!?;]*\?/u.test(after))return true;
     if(/\b(?:(?:i|we)(?:'d| would) (?:(?:appreciate|prefer) it|be grateful)|it would help) if (?:(?:the|your|all|any) )?$/u.test(before) && !/^(?:was|were) /u.test(after))return true;
     if(detail && /(?:bots?|agents?|assistants?)$/u.test(actor) && /\b(?:requests?|messages?|notes?|notices?|suggestions?|guidance) (?:to|for) (?:an? |the |any )?[a-z]{2,24} $/u.test(before))return true;
