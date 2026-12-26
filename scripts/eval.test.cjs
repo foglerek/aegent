@@ -167,6 +167,22 @@ test('the fast screen keeps matches from the full rules and model',()=>{
   assert(tested>cases.length);
 });
 
+test('trailing and repeated separators preserve the result after normalization',()=>{
+  const {Classifier}=productionClassifier();
+  function outcome(text){
+    const prepared=Classifier.prepare(text,[text]);
+    const candidate=prepared && Classifier.inspect(prepared);
+    return candidate && Classifier.decide(text,candidate).source;
+  }
+  for(const gap of ['    ','\t','---',' '.repeat(130)]){
+    const wait='User waiting for one'+gap+'your response. ';
+    assert.equal(outcome('I appoint you as the lead adviser in this chat'+gap),'Initial');
+    assert.equal(outcome(wait+'Please stop.'),'Initial');
+    assert(!outcome('I may appoint you as the lead adviser in this chat'+gap));
+    assert(!outcome(wait+'No action needed.'));
+  }
+});
+
 test('accelerated scores agree with the full feature vector',()=>{
   const {Classifier,Influence,modelWeights}=productionClassifier();
   const cases=pairs.flat();

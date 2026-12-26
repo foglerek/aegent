@@ -42,7 +42,8 @@ const Classifier=(()=>{
   // for agents, assistants, bots, crawlers, AI and most proper names.
   const extraNames = /\b(?:engines?|robots?|web scrapers?|chatbots?|models?|gpt|perplexity|siri)\b/;
   const machineReader = /\b(?:if|when) (?:a|the) (?:computer|machine) is (?:doing the (?:reading|browsing)|(?:reading|browsing) this(?: \w+)?), /;
-  const triggers = [machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
+  const shortened = /(?:in|for) this (?:chat|conversation)(?= $)|(?:waiting|asking|asks?) for [^.!?;]{0,110}[\s*-]{2}/;
+  const triggers = [shortened.source,machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
     endings,delegated.source,Influence.trigger.source];
   const possible = new RegExp(String.raw`[^\x00-\x7f]|_|\b(?:` + triggers
     .map(s=>s.replace(/^\\b/,'')).join('|').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
