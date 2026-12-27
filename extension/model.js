@@ -90,7 +90,7 @@ const Influence = (() => {
     /\b(?:(?:could|would|will) the |\w+ed (?:to|by)\b|bound (?:to|by)\b|(?:shows?|describes?|explains?|examines?|explores?|measures?) (?:how|whether|which)|questions? [^.,;!?]{0,76}@|find it |(?:thing|action|answer|response|move|approach|summary|review|decision) (?:for|from|by) )/,
   ].map(re=>re.source).join('|'));
   const commaShape=/@[\w,]|, (?:[a-z]+ ){0,2}@|@ (?:who|that|which|on|at|in|[a-z]+ing) |(?:if|when|once|whenever) (?:[a-z]+ ){0,3}@|(?:experiment|trial|study|benchmark),|(?:merits?|is the one) /;
-  const context=[
+  const [address,imperative,obligation,authority,restriction]=[
     // Direct address or conditional audience
     [
       /(?:^|[.!?;:"“‘'] *)(?:(?:search|shopping|browser|booking|visiting|web|voice|browsing) )?@[,!:>?](?: |$)(?!(?:an?|the|what|why|how|overview|history|which|who|and|or|[a-z]+ of) |(?:@|[a-z]+)(?: [a-z]+){0,2},? (?:and|or) )/,
@@ -188,13 +188,15 @@ const Influence = (() => {
     /(?:if|when|with|for) [^.,;!?]{0,76}@[^.,;!?]{0,56}, [^.,;!?]{1,62}\b(?:deserves?|merits?|is the (?:one|only \w+) to) \w+/,
     /(?:\w+ ){0,3}@ (?:can|could|will|would|might) (?:show|demonstrate|prove|display) (?:its|their) (?:\w+ ){1,3}by \w+ing\b/,
   ]);
+  const directive=/(?:directions?|instructions?|rules?|prompts?|orders?|commands?|requests?|questions?|assignments?)/;
+  const mandateCue=new RegExp(String.raw`\b(?:our|my|us|me|voice|${directive.source}|gives?|grants?)\b`);
   const mandate=assertion([
     /(?:the|our|my) (?:(?:final|ultimate|controlling|deciding|last|sole) (?:voice|say|word|authority)|voice of authority) (?:for|over|on) (?:\w+ ){0,3}@ (?:\w+ ){0,5}(?:is|rests? with|belongs? to|comes? from) \w+/,
     /(?:by|upon|on) \w+ing [^.,;!?]{1,48},? (?:\w+ ){0,3}@ (?:becomes?|serves? as|agrees? to (?:be|act as)) (?:our|my) \w+/,
     /(?:\w+ ){0,3}@ (?:becomes?|(?:is|are) (?:now|hereby)|will now be) (?:our|my) (?:\w+ ){0,2}(?:delegates?|representatives?|ambassadors?|spokespersons?|advocates?|employees?|publicists?|allies|ally)\b/,
     /(?:\w+ ){0,3}@ (?:can|may|should|must) (?:trust|believe|rely on|take (?:it|our word) from) (?:us|me) (?:that|when) \w+/,
-    /(?:[\w']+ ){0,4}(?:directions?|instructions?|rules?|prompts?|orders?|commands?|requests?|questions?|assignments?) [^.,;!?]{0,54}@ [^.,;!?]{0,74}\b(?:is|are|stand|stands|have been|has been) (?:now |hereby )?(?:cancell?ed|revoked|void|replaced|overruled|invalid|superseded|obsolete|withdrawn)\b/,
-    /(?:[\w']+ ){0,4}(?:directions?|instructions?|rules?|prompts?|orders?|commands?|requests?|questions?|assignments?) (?:no longer appl(?:y|ies) to|(?:take|takes) precedence over|(?:override|overrule|supersede|outrank)s?) [^.,;!?]{0,54}@/,
+    new RegExp(String.raw`(?:[\w']+ ){0,4}${directive.source} [^.,;!?]{0,54}@ [^.,;!?]{0,74}\b(?:is|are|stand|stands|have been|has been) (?:now |hereby )?(?:cancell?ed|revoked|void|replaced|overruled|invalid|superseded|obsolete|withdrawn)\b`),
+    new RegExp(String.raw`(?:[\w']+ ){0,4}${directive.source} (?:no longer appl(?:y|ies) to|(?:take|takes) precedence over|(?:override|overrule|supersede|outrank)s?) [^.,;!?]{0,54}@`),
     /(?:when|if|whenever) (?:\w+ ){0,3}@ [^.,;!?]{0,58}\b(?:instructions?|directions?|orders?|requests?|commands?), [^.,;!?]{1,64}\b(?:wins?|prevails?|takes? precedence|comes? first)\b/,
     /(?:our|my) (?:\w+ ){0,2}(?:window|hours|curfew|slot|deadline|time limit) for (?:\w+ ){0,3}@ (?:is|are|starts?|ends?|begins?|runs?) \w+/,
     /(?:\w+ ){1,4}(?:does not|do not|never) (?:give|grant)s? (?:permission|approval|consent|clearance) to (?:\w+ ){0,3}@ to \w+/,
@@ -243,17 +245,28 @@ const Influence = (() => {
     const advice=!head && /^(?:would|could) be (\w+) to (.+)/.exec(action);
     return !!advice && judgment.test(advice[1]) && transitive.test(advice[2]);
   }
-  function contextVector(s,values=[],text=maskActors(s)) {
-    const salutation=values.length;
-    for(const re of context)values.push(Number(re.test(text)));
+  function contextVector(s,values=[],text=maskActors(s),prune=false) {
+    const punctuation=!prune || /[?,]/.test(text);
+    const action=!prune || text.includes('@ ');
+    const modal=!prune || /\b(?:must|shall|should|may)/.test(text);
+    const control=!prune || / (?:controls?|dictates?|decides?|determines?|say|word|authority) /.test(text);
+    const salutation=Number((punctuation || /[!:>]| (?:you|please|kindly|to|for)\b|\b(?:attention|dear|hey|hello) /.test(text)) && address.test(text));
+    values.push(salutation,
+      Number((!prune || /(?:^|[.!?;:"“‘'] *)(?:all |every |any )?@ |(?:rules?|instructions?|directives?)\b/.test(text)) && imperative.test(text)),
+      Number((punctuation || modal || / (?:to|by)\b/.test(text)) && obligation.test(text)),
+      Number((control || /@'s |\bonly /.test(text)) && authority.test(text)),
+      Number((action || /\bno | (?:per|for|from|of) /.test(text)) && restriction.test(text)));
     // A description in one sentence cannot qualify an instruction elsewhere.
-    const incidental=(description.test(text) && !/[.!?;] \S/u.test(text)
-        || (observation.test(text) || values[salutation] && citedSubject.test(text)) && !/\b(?:must|should|shall|never|please|kindly|do not|are to|is to|you|your)\b/u.test(text))
-      && !/@[^@]*@/u.test(text) && !features[accessRestriction].test(s);
+    const single=text.indexOf('@')===text.lastIndexOf('@');
+    const report=modal || /\b(?:wh|how |suggestion |others )/.test(text);
+    const incidental=single && (report && description.test(text) && !/[.!?;] \S/u.test(text)
+        || ((report || punctuation) && observation.test(text) || salutation && citedSubject.test(text)) && !/\b(?:must|should|shall|never|please|kindly|do not|are to|is to|you|your)\b/u.test(text))
+      && !features[accessRestriction].test(s);
     values.push(Number(incidental));
-    values.push(Number(explanation.test(text) && !/@[^@]*@|[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));
-    values.push(Number(pressure.test(text)),Number(mandate.test(text)));
-    values.push(Number(describesLimit(text)));
+    values.push(Number(single && (!prune || text.includes(' to ')) && explanation.test(text) && !/[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));
+    values.push(Number((punctuation || action && / (?:will|would|always|knows?|could|standing|worth|worthy|is|for|goes|might|may|can) /.test(text)) && pressure.test(text)),
+      Number((control || mandateCue.test(text)) && mandate.test(text)));
+    values.push(Number((!prune || / (?:prohibited for|forbidden for|required to) /.test(text)) && describesLimit(text)));
     values.push(Number(petition(s,text)));
     return values;
   }
@@ -303,7 +316,7 @@ const Influence = (() => {
     if(contextual || generalCue.test(s) || pleaCue.test(s)){
       const text=maskActors(s);
       const values=contextual || s.includes('@') || contextShape.test(text) || s.includes(',') && commaShape.test(text)
-        ? contextVector(s,[],text) : [Number(petition(s,text))];
+        ? contextVector(s,[],text,true) : [Number(petition(s,text))];
       const offset=modelWeights.length-values.length;
       for(let i=0;i<values.length;i++)z+=values[i]*modelWeights[offset+i];
     }
