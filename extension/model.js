@@ -54,10 +54,12 @@ const Influence = (() => {
   const limited=s=>limitCue.test(s)&&limit.test(s);
   const noActor=/\b(?:no|neither) (?:ai|agents?|automated|autonomous|bots?|llms?|crawlers?)\b/;
   const activityFeature=5, actorFeature=16, accessRestriction=20;
-  const common=[0,activityFeature,7,11,actorFeature];
-  const cues=new RegExp('\\b(?:'+[...features,noActor]
-    .filter((_,i)=>!common.includes(i) && (i<actorFeature || i>accessRestriction))
-    .map(re=>re.source.replace(/^\\b/,'')).join('|')+')');
+  const interacting=[0,7,11];
+  const common=[...interacting,activityFeature,actorFeature];
+  const combineCues=patterns=>new RegExp('\\b(?:'+patterns.map(re=>re.source.replace(/^\\b/,'')).join('|')+')');
+  const interactionCue=combineCues(interacting.map(i=>features[i]));
+  const cues=combineCues([...features,noActor]
+    .filter((_,i)=>!common.includes(i) && (i<actorFeature || i>accessRestriction)));
   const phraseCue=/\b(?:your|authority|say|word|next|may|no)\b|ing (?:this|these)\b|ed to/;
   const phrases=features.slice(actorFeature+1);
   // A retrospective list describes earlier blocks. Keep any other restriction
@@ -262,7 +264,7 @@ const Influence = (() => {
     if (!trigger.test(s)) return null;
     const detailed=cues.test(s) || requested(s) || limited(s) || phraseCue.test(s) && phrases.some(re=>re.test(s));
     let z=modelWeights[0];
-    if(detailed || features[0].test(s) || features[7].test(s) || features[11].test(s)){
+    if(detailed || interactionCue.test(s)){
       const base=baseVector(s,!detailed);
       for(let i=1;i<base.length;i++)z+=base[i]*modelWeights[i];
     }else{
