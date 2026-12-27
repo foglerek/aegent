@@ -356,6 +356,18 @@ const Classifier=(()=>{
       after=>!/^(?:was|were) /u.test(after)]
   ];
   const entryPrefix=new RegExp(entryRules.map(([prefix])=>prefix.source).join('|'),'u');
+  function trailingAddress(before,actor,after,detail){
+    if(!before.includes(', ') || !/^(?:$|[.!?])/u.test(after.slice(detail.length)))return false;
+    const lead=/(?:^|[.!?;] |["“‘])([^.!?;,"“”‘’]+), (?!(?:and|or|the|an?|your|my) )(?:[a-z]+ ){0,4}$/u.exec(before)?.[1];
+    if(!lead)return false;
+    if(detail)return /^\w+ing (?:this|these)\b/u.test(detail) && knownActor(actor) && direction.test(lead);
+    if(actor.endsWith('s') || !service(actor))return false;
+    return /^an? .+ would be (?:\w+ ){0,2}\w+$/u.test(lead)
+      || /^(?:i|we)(?:'d| would) (?:love|appreciate|welcome|be grateful for) (?:an?|the|it) /u.test(lead)
+      || after.startsWith('?') && /\byou (?:could|would|might)\b|^what about /u.test(lead)
+      || direction.test(lead) && /\b(?:first|instead|now|me|us)$/u.test(lead)
+      || transitive.test(lead) && /\b(?:before|after) \w+ing (?:the|an?|this|these) /u.test(lead);
+  }
   function addressed(before,actor,after,activity) {
     if(/(?:^|[.!?;:] )for (?:any |all |the )?$/u.test(before)
         && /^(?:(?:traffic|visits?|requests?|use|access)\b|,|(?:the|a|an|this|that) )[^.!?;]{0,84}\b(?:is|are) (?:mandatory|compulsory|off limits|forbidden|prohibited)\b/u.test(after))return true;
@@ -489,6 +501,7 @@ const Classifier=(()=>{
     }
     if((/^(?:(?:not |among [^.!?,;]{1,48} )?to |refrain from )/u.test(after) || detail.includes(' to '))
         && /\b(?:i|we)(?:(?:'d| would) (?:like|love|prefer)| (?:ask|request|need|want|require|invite|encourage)) (?:(?:an?|the|all|any|that|their|our|your) )?(?:[a-z]+ )?$/u.test(before))return true;
+    if(trailingAddress(before,actor,after,detail))return true;
     if(before.endsWith(', whichever ')){
       const sentence=before.split(/[.!?;] /u).at(-1);
       if(command.test(sentence) || request.test(sentence))return true;
