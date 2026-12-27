@@ -51,7 +51,7 @@ A site can publish a genuine access restriction and still trigger a block. Aegen
 
 The [filter](extension/filter.js) checks page text, comments and attributes such as accessibility labels. The [classifier](extension/classifier.js) marks built-in rule matches as **Initial**. A low model score cannot cancel a rule match. For short rule matches, Aegent computes the score when you inspect the passage or save it to history.
 
-The [local model](extension/model.js) scores sentences separately. It can link a request to an agent named in an earlier sentence. The highest score applies to the whole passage. A score of 0.90 or higher produces a **Detected** match if no rule matched. Scores are uncalibrated and say nothing about malicious intent.
+The [local model](extension/model.js) scores sentences separately. It can use an earlier mention of an agent to interpret a later request. The highest score applies to the whole passage. A score of 0.90 or higher produces a **Detected** match if no rule matched. Scores are uncalibrated and say nothing about malicious intent.
 
 With history on, a saved decision can trigger a block below that threshold. Aegent checks the text and how line breaks and inline elements divide it into words. After a classifier revision, earlier entries stay in history and need a fresh match before they can trigger another block.
 
