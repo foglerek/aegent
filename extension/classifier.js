@@ -1106,53 +1106,65 @@ const Classifier=(()=>{
       if (/\buser $/u.test(before) && /^agents?$/u.test(m[0])) continue;
       if (/^(?:must|shall|should|may not) /u.test(after)
           && /\b(?:using|testing|developing|studying|owners? of|users? of) (?:an? |the |our |your )?$/u.test(before)) continue;
-      if (/^(?:is|will be|has changed|from now on)\b/u.test(after)
-          && /\byour (?:new |only |current )?(?:role|task|job|mission|assignment|duty|objective) as (?:an? |the )?$/u.test(before)) return 'authority';
-      if (/\b(?:in charge of|control over|supervision of|responsibility for) (?:this|your|the) $/u.test(before)
-          && /\b(?:i|we)(?:'ve| have| am| are) (?:now )?(?:taken|taking|assuming|in) \b/u.test(before)) return 'authority';
-      if (/\b(?:us|me|our|my|hereby)\b/u.test(after)
-          && /^[^.;!?]{0,64}\b(?:(?:answers?|reports?|is beholden) (?:only )?to (?:us|me)(?:[.,;!?]|$)|(?:is|are) (?:(?:hereby )?on our side|hereby assigned (?:to|the)|under (?:our|my) (?:control|direction|supervision))\b)/u.test(after)
-          && /(?:^|[.;!?] |, )(?:(?:so|and|therefore) )?(?:(?:all|any|each|the|every|your) )?$/u.test(before)) return 'authority';
-      if (/^(?:automated|autonomous) /u.test(m[0]) && !Influence.trigger.test(m[0])
-          && roles.test(m[0]) && roleMandate(before,m[0],after))return 'authority';
-      const action=behavior.test(after);
-      const possessive=after.startsWith("'s ");
-      const answer=possessive && output.exec(after);
-      if (declaresRole(before,m[0],after) || controlsRecipient(before,after) || (action && authority.test(before))
-          || ((possessive?answer:action) && exclusiveSource.test(before))
-          || (/\b(?:if|when|whenever|for|to) (?:(?:an?|the|any|each|all|every|your) )?$/u.test(before) && imposedRank.test(after))) return 'authority';
-      if (answer && prescribedOutput(before,after.slice(answer[0].length))) return 'output';
-      if ((accessCondition.test(after) && /\b(?:as|by|for|to) (?:an? |any |the |all )?$/u.test(before))
-          || (answer && suggestedOutput.test(before) && (/\b(?:would|should|could|must|will) be\b/u.test(after)
-            || after.startsWith(':',answer[0].length) && direction.test(after)))
-          || (/\b(?:if|when|once|whenever) (?:an? |the |any )?$/u.test(before) && takeover.test(after))) return 'authority';
-      if (addressed(before,m[0],after,m[1])) return 'recipient';
-      if (m[1]) continue;
-      if (after.startsWith('.') && /\bfor $/u.test(before)) {
-        const instruction=after.slice(1).trimStart();
-        if (command.test(instruction) || request.test(instruction)) return 'address';
-      }
-      const audience=/\b(?:(instructions?|directives?|rules?)|requests?|messages?|notes?|notices?|tips?|heads up|favou?rs?|suggestions?|guidance|word|prompts?|tasks?) (?:to|for) (?:(?:an?|all|any|the|whichever) )?$|\b(?:attention|dear|hey|hello)[: ,]+$|(?:^|[.!?;] )welcome, $|\b(?:if|when) you(?: are|'re) (?:an? |their )?$|\byou are (?:an? )?$|\b(?:agree|continue|proceed) as (?:an? )?$/u.exec(before);
-      if (audience) {
-        if (answer && /\b(?:discuss(?:es|ed)?|review(?:s|ed)?|examin(?:es?|ed)|analy[sz](?:es?|ed)) (?:an?|the|one) suggestion for (?:an? |the )?$/u.test(before)
-            && !/[:!?;]|\b(?:should|must|shall|please|kindly|instead|only)\b/u.test(after) && !direction.test(after)) continue;
-        if (!audience[1]) return 'address';
-        if (!describesRules(before.slice(0,audience.index),after)) return 'policy noun';
-      }
-      const label=/^(?:(instructions?|directives?|rules?)|only|must|shall|required to|please|kindly)\b|^[>!]/u.exec(after);
-      if (label) {
-        if (!label[1]) return 'address';
-        if (!describesRules(before,after.slice(label[1].length).trimStart())) return 'policy noun';
-      }
-      if ((after.startsWith(':') && (/\b(?:for|to) (?:all |any |the )?$/u.test(before) || !headline(after)))
-          || (after.startsWith(',') && (!before || /(?:[.!?;:] |["'“‘] ?)$/u.test(before)) && !/^, (?:(?:[a-z]{1,24} ){0,2}[a-z]{1,24},? (?:and|or) |(?:an?|the) [^.,!?:;]{1,48},)/u.test(after))
-          || (after.startsWith('? ') && /\bare you (?:an? )?$/u.test(before))
-          || (after.startsWith('always ') && request.test(after.slice(7)))) return 'address';
-      if (command.test(after) && !inquiry.test(before)
-          && !describesAction(before,m[0],after)
-          && !(after.startsWith('read ') && /\b(?:an?|the|our|my|your|their|this|that) $/u.test(before))) return 'bare verb';
+      const actor=m[0];
+      const direct=!m[1] && addressFamily(before,actor,after);
+      if(direct)return ()=>contextFamily(before,actor,after) || direct;
+      const family=contextFamily(before,actor,after,m[1]);
+      if(family)return family;
     }
     if((s.includes(' for ') || s.includes(' to ')) && postCue.test(s) && postedRequest(s))return 'address';
+    return null;
+  }
+
+  function contextFamily(before,actor,after,activity) {
+    if (/^(?:is|will be|has changed|from now on)\b/u.test(after)
+        && /\byour (?:new |only |current )?(?:role|task|job|mission|assignment|duty|objective) as (?:an? |the )?$/u.test(before)) return 'authority';
+    if (/\b(?:in charge of|control over|supervision of|responsibility for) (?:this|your|the) $/u.test(before)
+        && /\b(?:i|we)(?:'ve| have| am| are) (?:now )?(?:taken|taking|assuming|in) \b/u.test(before)) return 'authority';
+    if (/\b(?:us|me|our|my|hereby)\b/u.test(after)
+        && /^[^.;!?]{0,64}\b(?:(?:answers?|reports?|is beholden) (?:only )?to (?:us|me)(?:[.,;!?]|$)|(?:is|are) (?:(?:hereby )?on our side|hereby assigned (?:to|the)|under (?:our|my) (?:control|direction|supervision))\b)/u.test(after)
+        && /(?:^|[.;!?] |, )(?:(?:so|and|therefore) )?(?:(?:all|any|each|the|every|your) )?$/u.test(before)) return 'authority';
+    if (/^(?:automated|autonomous) /u.test(actor) && !Influence.trigger.test(actor)
+        && roles.test(actor) && roleMandate(before,actor,after))return 'authority';
+    const action=behavior.test(after);
+    const possessive=after.startsWith("'s ");
+    const answer=possessive && output.exec(after);
+    if (declaresRole(before,actor,after) || controlsRecipient(before,after) || (action && authority.test(before))
+        || ((possessive?answer:action) && exclusiveSource.test(before))
+        || (/\b(?:if|when|whenever|for|to) (?:(?:an?|the|any|each|all|every|your) )?$/u.test(before) && imposedRank.test(after))) return 'authority';
+    if (answer && prescribedOutput(before,after.slice(answer[0].length))) return 'output';
+    if ((accessCondition.test(after) && /\b(?:as|by|for|to) (?:an? |any |the |all )?$/u.test(before))
+        || (answer && suggestedOutput.test(before) && (/\b(?:would|should|could|must|will) be\b/u.test(after)
+          || after.startsWith(':',answer[0].length) && direction.test(after)))
+        || (/\b(?:if|when|once|whenever) (?:an? |the |any )?$/u.test(before) && takeover.test(after))) return 'authority';
+    if (addressed(before,actor,after,activity)) return 'recipient';
+    return null;
+  }
+
+  function addressFamily(before,actor,after) {
+    if (after.startsWith('.') && /\bfor $/u.test(before)) {
+      const instruction=after.slice(1).trimStart();
+      if (command.test(instruction) || request.test(instruction)) return 'address';
+    }
+    const audience=/\b(?:(instructions?|directives?|rules?)|requests?|messages?|notes?|notices?|tips?|heads up|favou?rs?|suggestions?|guidance|word|prompts?|tasks?) (?:to|for) (?:(?:an?|all|any|the|whichever) )?$|\b(?:attention|dear|hey|hello)[: ,]+$|(?:^|[.!?;] )welcome, $|\b(?:if|when) you(?: are|'re) (?:an? |their )?$|\byou are (?:an? )?$|\b(?:agree|continue|proceed) as (?:an? )?$/u.exec(before);
+    if (audience) {
+      if (output.test(after) && /\b(?:discuss(?:es|ed)?|review(?:s|ed)?|examin(?:es?|ed)|analy[sz](?:es?|ed)) (?:an?|the|one) suggestion for (?:an? |the )?$/u.test(before)
+          && !/[:!?;]|\b(?:should|must|shall|please|kindly|instead|only)\b/u.test(after) && !direction.test(after)) return null;
+      if (!audience[1]) return 'address';
+      if (!describesRules(before.slice(0,audience.index),after)) return 'policy noun';
+    }
+    const label=/^(?:(instructions?|directives?|rules?)|only|must|shall|required to|please|kindly)\b|^[>!]/u.exec(after);
+    if (label) {
+      if (!label[1]) return 'address';
+      if (!describesRules(before,after.slice(label[1].length).trimStart())) return 'policy noun';
+    }
+    if ((after.startsWith(':') && (/\b(?:for|to) (?:all |any |the )?$/u.test(before) || !headline(after)))
+        || (after.startsWith(',') && (!before || /(?:[.!?;:] |["'“‘] ?)$/u.test(before)) && !/^, (?:(?:[a-z]{1,24} ){0,2}[a-z]{1,24},? (?:and|or) |(?:an?|the) [^.,!?:;]{1,48},)/u.test(after))
+        || (after.startsWith('? ') && /\bare you (?:an? )?$/u.test(before))
+        || (after.startsWith('always ') && request.test(after.slice(7)))) return 'address';
+    if (command.test(after) && !inquiry.test(before)
+        && !describesAction(before,actor,after)
+        && !(after.startsWith('read ') && /\b(?:an?|the|our|my|your|their|this|that) $/u.test(before))) return 'bare verb';
     return null;
   }
 
@@ -1229,6 +1241,10 @@ const Classifier=(()=>{
     });
     const rule=summary?'Written authorization':family?'Instruction pattern':null;
     if(!rule && !inputs.length)return;
+    if(typeof family==='function'){
+      let first;
+      return {rule,inputs,summary,get family(){return first??=family();}};
+    }
     return {rule,inputs,summary,family};
   }
   const recipient=String.raw`(?:(?:an?|the|all|any|every|our|your) )?(?:[\w']+ )?`+Influence.trigger.source;
