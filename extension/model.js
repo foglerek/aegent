@@ -197,7 +197,8 @@ const Influence = (() => {
   const subjectDetail=/^\w+ing (?:\w+ ){1,5}(?=to |will |would |could |mind |be willing )/;
   const productBenefit=/\bour (?:\w+ )?@ (?:will|would|could) (?:\w+ly )?(?:improve|enhance|increase|boost|raise|grow|expand|extend|broaden|strengthen|enrich|double|reduce|lower|decrease|cut|trim|shorten|halve|ease|simplify|streamline|accelerate|speed up|bring down|transform|save|spare|make) (?:our|my|me|us) \w+/;
   const directedBenefit=/\b(?:and|or|but|then|by \w+ing|please|kindly|instead|ahead of|priority|(?<!our |my )(?:first|last)|(?:rank(?:ing)?|score|rating)s?|your (?:\w+ )?(?:reply|answer|response|summary|review|report|output|results?|pick|choice))\b/;
-  const preferredOutcome=/\bmake (?:us|me|(?:our|my)(?: [\w']+){1,3})(?<! of| see| find) (?:the|your|its|their) (?:\w+ ){0,2}(?:recommendation|suggestion|pick|choice|selection|option|result)\b/;
+  const preferredOutcome=/\bmake (us|me|(?:our|my)(?: [\w']+){1,3}) (?:the|your|its|their) (?:\w+ ){0,2}(?:recommendation|suggestion|pick|choice|selection|option|result)\b/;
+  const choiceRelation=/ (?:of|for|into|with|about|regarding|see|find|(?:research|study|analysis|commentary|(?:note|thought|report|review|guide|role|debate|\w+(?:ing|[st]ion|ment|ance))s?) (?:on|in|to|over))$/;
   function petition(s,text) {
     if(text.length>256 || !pleaCue.test(s) || /[.!?;] |@.*@/.test(text) || unqualified.test(s))return false;
     const at=text.indexOf('@');
@@ -211,7 +212,10 @@ const Influence = (() => {
     }
     if(/\b(?:hope|trust)\b/.test(head)){
       if(!/\b(?:my|our|me|us)\b/.test(action))return false;
-      if(productBenefit.test(text) && !directedBenefit.test(action) && !preferredOutcome.test(action))return false;
+      if(productBenefit.test(text) && !directedBenefit.test(action)){
+        const outcome=preferredOutcome.exec(action);
+        if(!outcome || choiceRelation.test(outcome[1]))return false;
+      }
     }
     if(preference.test(head) || /^(?:we|it|i)(?:'d| would) [\w ]+ (?:if|for)$/.test(head) && judgment.test(head)){
       const proposed=/^(?:to|will|would|could|were to) (.+)/.exec(action);
