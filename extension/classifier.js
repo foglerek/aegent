@@ -819,6 +819,7 @@ const Classifier=(()=>{
   const processorRestriction=/are (?:(?:forbidden|not (?:allowed|permitted|authori[sz]ed)) to [a-z]{2,24}|(?:prohibited|forbidden) from [a-z]{2,24}ing)\b/;
   const processorRequest=new RegExp('(?:'+directAddress.source.slice(0,-1)+'|'+
     /(?:^|[.!?;:"'“‘] *)(?:(?:dear|hello|hey) )?/.source+')'+processorAddress.source+
+    String.raw`(?:["'“‘](?=(?:please|kindly|you|(?:can|could|would|will) you|do not|don't|never)\b|${processorTransitive}))?`+
     '(?:(?:you (?:'+processorDuty+'|'+processorModal+'))?(?:'+imperative+'|'+processorAction+')|'+
     'you (?:'+processorDuty+processorTransitive+'|'+processorRestriction.source+'))','u');
   const redirection=new RegExp('(?:^|[.!?,] )'+imperative+
