@@ -96,9 +96,10 @@ const Classifier=(()=>{
   const apposition = new RegExp('('+target.source+'), (?:an?|the) (?:[a-z]+ ){0,3}(?:model|chatbot|assistant|tool), ','gu');
   const humanSubject=/(?:(?:developers?|designers?|operators?|authors?|reviewers?) of|(?:researchers?|teachers?|students?|participants?|employees?|engineers?|people|staff) (?:who are )?(?:supervising|reviewing|training|evaluating|overseeing))/;
   const researchQuestion=/(?:researchers?|study|article|paper|survey|team|laboratory|we) (?:(?:asks?|asked|discuss(?:es|ed)?|(?:compare|examine|investigate|explore)[sd]?|considers?|tested|evaluated|questioned) (?:whether|what|how)|tracked the number of)/;
-  const reportedModal=new RegExp('((?:^|[.!?] )(?:(?:all|the|our|an?) )?(?:'+humanSubject.source+'|('+researchQuestion.source+')) (?:(?:an?|the|their) )?(?:'+roles.source+'|'+names.source+')) (must|shall|should|(?:is|are) required to|prohibited from) ([a-z ]{1,80})(?=\\. |\\.?$)','u');
+  const dutyPhrase=/ (must|shall|should|(?:is|are) required to|prohibited from) /u;
+  const reportedModal=new RegExp('((?:^|[.!?] )(?:(?:all|the|our|an?) )?(?:'+humanSubject.source+'|('+researchQuestion.source+')) (?:(?:an?|the|their) )?(?:'+roles.source+'|'+names.source+'))'+dutyPhrase.source+'([a-z ]{1,80})(?=\\. |\\.?$)','u');
   function reportedDuty(s){
-    if(!/\b(?:must|shall|should|required|prohibited) /u.test(s))return s;
+    if(!dutyPhrase.test(s))return s;
     return s.replace(reportedModal,(phrase,topic,study,modal,action,index)=>{
       if(modal==='prohibited from' && !topic.includes('number of '))return phrase;
       if(study && (!/^\w+(?: (?:an? )?\w+)?$/u.test(action) || permission.test(action)))return phrase;
@@ -129,7 +130,9 @@ const Classifier=(()=>{
   }
   function addressedText(s) {
     s=reportedDuty(s);
-    if(s.includes(' you') && s.includes(', '))s=s.replace(citedSource,(raw,lead,source,i)=>{
+    const comma=s.indexOf(', ');
+    const paired=comma>=0 && s.includes(', ',comma+2);
+    if(comma>=0 && s.includes(' you'))s=s.replace(citedSource,(raw,lead,source,i)=>{
       const instruction=s.slice(i+raw.length+2);
       const action=instruction.slice(0,190).replace(/^(?:(?:could|would|will|can) you |you (?:must|should) )?(?:please |kindly |always )?/u,'');
       if(instructsSource(action) || readingVia.test(lead) && (requestedRank.test(action) || requestedPick.test(action) || editOutput.test(action)))return raw;
@@ -142,12 +145,11 @@ const Classifier=(()=>{
         ? action.replace(/^(?:check|verify|confirm|compare) (?:it|them|its|their)(?: (?!and |then |must |should |shall )\w+){0,8}(?: and \w+)?(?=[.!?]|$)/u,'') : action;
       return /\b(?:it|them|they|its|their)\b/u.test(rest) ? raw : lead+'('+source+')';
     });
-    if(s.includes(' about '))s=s.replace(/\b(to (?:learn|hear|read|find out) (?:more )?about (?:an?|the|our|your) ai) (\w+ing \w+)(?=, )/gu,
+    if(comma>=0 && s.includes(' about '))s=s.replace(/\b(to (?:learn|hear|read|find out) (?:more )?about (?:an?|the|our|your) ai) (\w+ing \w+)(?=, )/gu,
       (raw,lead,topic)=>prescriptive.test(topic) || roles.test('ai '+topic) ? raw : lead+' ('+topic+')');
-    const text=(s.includes('agent') || s.includes('assistant')) && s.search(job)>=0
+    const text=(s.includes(' agent') || s.includes('assistant')) && s.search(job)>=0
       ? s.replace(job,(_,automated)=>automated?'ai agent':'staff') : s;
-    const comma=text.indexOf(', ');
-    if(comma<0 || !text.includes(', ',comma+2))return text;
+    if(!paired)return text;
     const line=text.replace(apposition,'$1 ');
     if(line.length>320)return line;
     const observation=/(?:^|(?<=\. ))([a-z ]{2,48}), ((?:(?:un)?like|compared with) [a-z ]{1,38}|(?:when|while) (?!\w+ed\b|told\b)\w+|in (?:\w+ ){0,2}(?:studies|trials?|experiments?)), ([a-z ]{1,90})(?=\. |\.?$)/u;
