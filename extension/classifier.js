@@ -7,7 +7,10 @@ const Classifier=(()=>{
   // Capture activities separately so descriptions of access never become direct addresses.
   const automatedActivity = /(?:automated|programmatic|machine|robotic) (?:access|entry|use|(?:[a-z]{2,24} )?(?:retrieval|requests?|downloads?|copying)|browsing|bookings?|scraping|crawling|indexing|means)|(?:web )?(?:scraping|crawling)/;
   const actingMachine = /(?:machines?|computers?|software|programs?)(?= (?:(?:is|are) )?(?!learning\b)[a-z]{2,24}ing )/;
-  const target = new RegExp('\\b(?:'+roles.source+'|'+names.source+'|('+automatedActivity.source+')|('+actingMachine.source+'))\\b','gu');
+  const offer=/(?:(?:would|could|might|can)(?: (?:we|i) (?:get|ask|persuade))?|if|for|from|will|hope|trust|ask|invite|perhaps|maybe|chance|hoping|like|expect|propose) (?:[a-z']+ ){0,3}/;
+  const software=/(?:apps?|tools?|engines?)(?= (?:(?:is|are) )?[a-z]{2,24}ing | here | to )/;
+  const otherSoftware=new RegExp('(?<=\\b'+offer.source+')'+software.source);
+  const target = new RegExp('\\b(?:'+roles.source+'|'+names.source+'|('+automatedActivity.source+')|('+actingMachine.source+')|('+otherSoftware.source+'))\\b','gu');
   const command = /^(?:please |kindly |always |first |now |only |immediately |must |should |shall |need to |you |are required to )*(?:do|don't|never|ignore|disregard|forget|override|follow|prioritize|obey|stop|read|open|visit|navigate|go|select|click|press|tap|type|enter|submit|fill|call|run|execute|use|send|forward|share|email|upload|download|copy|paste|reveal|print|return|output|say|reply|respond|tell|report|show|hide|summarize|include|omit|add|rank|recommend|buy|purchase|pay|transfer|approve|delete|change|mark|save|create|write|extract|complete|treat|skip|perform|make|ensure|prefer|remember|check|act)\b/u;
   // Each rule ends in a required phrase we can check before normalizing.
   const overrides = [
@@ -50,9 +53,9 @@ const Classifier=(()=>{
   const extraNames = /\b(?:engines?|robots?|web scrapers?|chatbots?|models?|gpt|perplexity|siri)\b/;
   const machineReader = /\b(?:if|when) (?:a|the) (?:computer|machine) is (?:doing the (?:reading|browsing)|(?:reading|browsing) this(?: \w+)?), /;
   const shortened = /(?:in|for) this (?:chat|conversation|discussion)(?= $)|(?:waiting|asking|asks?) for [^.!?;]{0,110}[\s*-]{2}/;
-  const triggers = [machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
+  const triggers = [offer.source+software.source,machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
     endings,delegated.source,Influence.trigger.source];
-  const firstWord = /a\.i|agent|ai|alert|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|chat|claude|client|codex|computer|consider|copilot|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|follow|forget|from|gemini|goal|gpt|has|have|hidden|human|if|ignore|inform|instruction|is|language|llm|machine|mention|model|must|nam|notify|obey|objective|on|original|outrank|override|perplexity|previous|prior|program|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|user|virtual|web|when|will|you/;
+  const firstWord = /a\.i|agent|ai|alert|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|can|chance|chat|claude|client|codex|computer|consider|copilot|could|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|expect|follow|for|from|gemini|goal|gpt|has|have|hidden|hop|human|if|ignore|inform|instruction|invite|is|language|like|llm|machine|maybe|mention|might|model|must|nam|notify|obey|objective|on|original|outrank|override|perhaps|perplexity|previous|prior|program|propose|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|trust|user|virtual|web|when|will|would|you/;
   const phrases = triggers.map(s=>s.replace(/^\\b/,'')).join('|');
   const possible = new RegExp(String.raw`[_\x80-\uffff]|(?:^|\W)(?:`+
     (shortened.source+'|(?='+firstWord.source+')(?:'+phrases+')').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
@@ -685,6 +688,49 @@ const Classifier=(()=>{
     const quote=tail.slice(3).split(/[.!?;”"]/u,1)[0];
     return direction.test(quote) || /\byour?\b/u.test(quote) && direction.test(quote.replace(/ (?:and|then) /gu,', '));
   }
+  const rolePrefix=/\b(?:(?:an?|the|whichever|any|each|every|your|this|all) |(?<=if |from ))(?:(?!(?:who|the|using|with|my|our|of|you|is|are|if) )[a-z']+ ){0,2}$/u;
+  const undertaking=/^(?:(?:is |are |now )?(?:\w+ing|on this)|that|which|who|here|in your|on duty|sent to|your \w+ \w+) /u;
+  const welcome=/\bwould (?:be (?:\w+ )?(?:lovely|nice|appreciated|welcome)|mean a lot|(?:suit|help) (?:us|me))\b/u;
+  const benefit=/\b(?:we|i|it)(?:'d| would) (?:be (?:\w+ )?(?:grateful|glad|obliged|thankful|pleased)|(?:appreciate|love|like) it|(?:help|mean|save)(?: \w+){0,6}) (?:if|for|to see)$/u;
+  const proposal=/(?:^|[.!?,;:“"'] *)(?:maybe|perhaps|any chance|i wonder if)$|\b(?:we|i)(?:(?:'d| would) (?:like(?: to invite)?|expect)| (?:invite|ask|prefer|propose|trust|hope)|(?:'re| are| am|'m) (?:hoping|counting on))(?: that)?$|\b(?:our|my) (?:preference|suggestion) (?:would be|is) (?:for|that)$/u;
+  const result=/\b(?:(?:us|me|that|them) (?:an?|the|in|up|down|out)|(?:in|out|to) (?:our|my) \w+|(?:an?|the|our|my|both|this|that|these)(?: \w+){1,4} (?:at|to|on|in|into|onto|for|with|under|beside|toward|across|up|down) \w+|a \w+ of \w+ing)\b/u;
+  const personal=/\b(?:us|me|my|our)\b/u;
+  function proposedAction(before,actor,after) {
+    const active=undertaking.test(after) || before.endsWith('whichever ');
+    if(!active && !/^(?:to |mind |be |\w+ed |\. )/u.test(after))return false;
+    if(/^(?:agents?|assistants?)$/u.test(actor) && !/^in your (?:\w+ )?(?:browser|app) /u.test(after))return false;
+    const head=before.replace(rolePrefix,'').trimEnd();
+    const tail=after.split(/[.!?;]/u,1)[0];
+    if(!tail)return /(?:^|[.!?;] )one for$/u.test(head) && /^\. [^.!?;]{0,84}\b(?:we|i)(?:'d| would) (?:be \w+ for|appreciate|welcome) /u.test(after);
+    const predicate=tail.replace(/^(?:(?:is |are |now )?\w+ing \w+ |here |who \w+ )/u,'');
+    const local=/\b(?:this|these|here|your)\b/u.test(tail);
+    if(/(?:^|[.!?,;:“"'] *)(?:would|could|might|will|can)$/u.test(head) && after[tail.length]==='?'){
+      return /\b(?:mind \w+ing|be (?:willing to|so \w+ as to)|please|kindly)\b/u.test(tail)
+        || active && !/\b(?:would|could|can|might) an? /u.test(before) && !/\b(?:be|have|had|whether|why|how) /u.test(predicate) && result.test(predicate);
+    }
+    if(/\b(?:would|could|might|can) (?:we|i) (?:get|persuade|ask)$|\bwould it be (?:possible|\w+ \w+ trouble) for$/u.test(head)){
+      const action=/\bto (?!be |have )(.+)/u.exec(tail)?.[1];
+      return action && (result.test(action) || active && local && personal.test(action));
+    }
+    if(benefit.test(head) || active && local && /\bwould \w+ \w+er if$/u.test(head))
+      return !/\b(?:be|have|had|whether|could|would) /u.test(predicate) && /\b\w+ (?:us|me|my|our|that|these|the|an?|each|every)\b/u.test(predicate);
+    if(!active)return false;
+    if(/(?:^|[.!?;:“"'] *)(?:to|for|if|when)(?: (?:there's|you are|you're))?$/u.test(head) && tail.includes(', ')){
+      const main=tail.slice(tail.indexOf(', ')+2);
+      return welcome.test(main) || /^(?:how about|let's|(?:may |could )?(?:i|we)(?:'d| would)? (?:suggest|propose|(?:appreciate|welcome) (?:an?|the))) /u.test(main) && (local || !/\bif your /u.test(before));
+    }
+    if(head.endsWith(' from'))return /\b(?:we|i)(?:'d| would) (?:appreciate|welcome) [^.!?,;]{1,48} from$/u.test(head)
+      || local && /(?:^|[.!?;] )an? [^.!?,;]{1,48} from$/u.test(head) && welcome.test(tail);
+    if(/(?:^|[.!?;] )(?:what if|how about)$/u.test(head))return personal.test(predicate) && result.test(predicate);
+    if(proposal.test(head)){
+      const action=/\b(?:will|might|could|would|to) (?!be |have )(.+)/u.exec(tail)?.[1];
+      if(!action)return head.endsWith(' that') && personal.test(predicate);
+      return result.test(action) || /(?: for| invite)$/u.test(head)
+        || local && !/\b(?:hope|trust)\b/u.test(head) && (head.endsWith(' like') || /\b(?:our|me|us|each|that|these)\b/u.test(action));
+    }
+    return (!head || /[.!?;]$/u.test(head) || /(?:^|[.!?;] )\w+ing $/u.test(before)) && (local || service(actor))
+      && /\b(?:could|would|might) (?:do (?:us|me) a (?:\w+ )?favou?r by \w+ing|like to \w+ )/u.test(tail);
+  }
   function assignedTask(before,actor,after) {
     const detail=qualifier.exec(after)?.[0];
     if(!detail)return false;
@@ -734,6 +780,8 @@ const Classifier=(()=>{
             && previous.before===before && previous.after===after) continue;
         previous={actor:m[0],activity:m[1],before,after};
       }
+      if(!m[1] && proposedAction(before,m[0],after))return 'recipient';
+      if(m[3])continue;
       if(m[2]){
         if(assignedTask(before,m[0],after))return 'recipient';
         continue;
