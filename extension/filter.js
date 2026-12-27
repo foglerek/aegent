@@ -307,6 +307,7 @@
     svg.setAttribute('viewBox','0 0 16 16');
     svg.setAttribute('width','20');
     svg.setAttribute('height','20');
+    svg.setAttribute('display','block');
     // Simplified toolbar shield, isolated from page SVG and path styles.
     for (const [fill,d] of [
       ['#8045ed','M7.25 .25Q8 0 8.75 .25L14 2Q15 2.3 15 3.5V6Q15 12.5 8 16Q1 12.5 1 6V3.5Q1 2.3 2 2Z'],

@@ -127,6 +127,13 @@ server.listen(0,'127.0.0.1',async()=>{
  await page.goto('http://127.0.0.1:'+server.address().port+'/markers');
  const shield=page.getByRole('button',{name:'Aegent blocked text here. Click to inspect'});
  assert.equal(await shield.count(),3);
+ const marker=shield.first();
+ await marker.evaluate(el=>el.style.lineHeight='20px');
+ const initial=await marker.screenshot();
+ await marker.evaluate(el=>el.style.lineHeight='44px');
+ assert(initial.equals(await marker.screenshot()),'Shield moved outside the button at a larger line height');
+ await marker.evaluate(el=>el.style.removeProperty('line-height'));
+
  for(const selector of ['main > p:first-of-type','blockquote p','li:nth-child(2)']){
    const sample=page.locator(selector);
    assert.equal(await sample.textContent(),'');
