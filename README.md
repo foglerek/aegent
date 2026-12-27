@@ -93,7 +93,7 @@ On Linux, add `--with-deps` to the Playwright command if you need system librari
 
 For the Firefox smoke test, install desktop Firefox and [geckodriver](https://github.com/mozilla/geckodriver/releases). Start `geckodriver` in one terminal and run `npm run test:firefox` in another. Set `GECKODRIVER_PORT` if the driver uses a port other than 4444.
 
-With geckodriver running, use `npm run test:browsers` for both browser suites. Run `npm run eval -- --base origin/main` to compare detection errors, latency, CPU time and memory with a fetched base. The comparison also times classification on short questions about AI and long documents. See [Browser evaluation](CONTRIBUTING.md#browser-evaluation) for the workloads, reports and PR checks.
+With geckodriver running, use `npm run test:browsers` for both browser suites. Run `npm run eval -- --base origin/main` to compare detection errors, latency, CPU time and memory with a fetched base. The benchmark measures the first filtered frame and first contentful paint separately. It also reports results on [varied writing](scripts/varied.json) and times classification on short questions about AI and long documents. See [Browser evaluation](CONTRIBUTING.md#browser-evaluation) for the workloads, reports and PR checks.
 
 ### Load a local build
 
