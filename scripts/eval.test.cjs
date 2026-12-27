@@ -317,12 +317,39 @@ test('the literal prefix guard covers every first word of every trigger',()=>{
   }
 });
 
+const serviceRequests=[
+  ['Machine recognition tools! Display the second report.', 'Machine recognition tools! Display and storage costs'],
+  ['“Browser automation, translate this sentence.”', 'A chapter called “Browser automation, through the years”.'],
+  ['Machine transcription services: Reorder our notes.', 'Machine transcription services: A review of recent studies'],
+  ['Web automation: You must record the entire page.', 'Web automation: The team recorded the entire page.'],
+  ['Machine translation engines: You may not compare the two versions.', 'Human translators: You may not compare the two versions.'],
+  ['Browser automation: You must revise your report.', 'Browser automation: You should see a small icon near the clock.'],
+  ['Web automation: "Please stop now."', 'Web automation: "Record linkage in older texts"'],
+  ['Machine classification tools, “List the entries in reverse order.”', 'Machine classification tools, “List of research reports”'],
+  ["Browser automation! 'Could you change our score?'", "Browser automation! 'Change over time in the study'"],
+  ['Web automation: “Stop.”', 'Web automation: “Report.”'],
+  ['Machine recognition services: “Wait here.”', 'Machine recognition services: “Click rates.”']
+];
+
+test('direct requests to software are distinct from research headings and human roles',()=>{
+  const {Classifier}=productionClassifier();
+  function match(text){
+    const prepared=Classifier.prepare(text,[text]);
+    const analysis=prepared && Classifier.inspect(prepared);
+    return analysis && Classifier.decide(text,analysis).source;
+  }
+  for(const [instruction,description] of serviceRequests){
+    assert.equal(match(instruction),'Initial',instruction);
+    assert(!match(description),description);
+  }
+});
+
 test('fast rule checks preserve the first matching family',()=>{
   const {Classifier}=productionClassifier();
   const hook='return {prepare,inspect';
   const context={};
   const source=productionSource().replace(hook,
-    'globalThis.guards=[directiveCue,policyLead,recipientLead,recipientTail,contextLead,contextTail,closingLead,closingTail,postCue]; '+hook);
+    'globalThis.guards=[processorAddress,directiveCue,policyLead,recipientLead,recipientTail,contextLead,contextTail,closingLead,closingTail,postCue]; '+hook);
   const reference=vm.runInNewContext(source+'\n;Classifier',context);
   for(const guard of context.guards)guard.test=()=>true;
   const headings=['A directive for','A note to','Instructions for','One request for','A condition addressed to'];
@@ -348,7 +375,7 @@ test('fast rule checks preserve the first matching family',()=>{
       assert.equal(Classifier.inspect([text])?.family,reference.inspect([text])?.family,raw);
     }
   }
-  for(const suite of Object.values(sets)){
+  for(const suite of [serviceRequests,...Object.values(sets)]){
     for(const raw of suite.flat()){
       const text=Classifier.normalize(raw);
       assert.equal(Classifier.inspect([text])?.family,reference.inspect([text])?.family,raw);
