@@ -33,9 +33,9 @@ const Influence = (() => {
     new RegExp(String.raw`${actor} (?:(?:is|are) (?:strictly |explicitly )?(?:prohibited|forbidden|banned|disallowed|(?:barred|blocked|not permitted|not allowed) (?:from \w+ing|to \w+))|`+
       String.raw`(?:needs?|requires?|(?:\w+ ){0,2}(?:obtain|secure|seek)) (?:\w+ ){0,3}${permission}|(?:has|have|holds?) no ${permission})\b`+
       String.raw`|\b(?:(?:do not|don't|never) (?:let|permit|allow)|off limits to|closed to|out of bounds for) `+
-      String.raw`(?:(?:all|any|an?|the|our|your|web|other|automated) ){0,3}${trigger.source}`+
-      String.raw`|\b${denial} (?:(?:an?|any|the|your) )?${actor}(?:'s)? ${permission}\b`+
-      String.raw`|\b${denial} ${permission} (?:to|for|from) (?:(?:\w+ ){0,6}${actor}'s |(?:(?:an?|the|all|any|every) )?${actor})`)
+      String.raw`(?:(?:all|any|an?|the|our|your|web|other|automated) ){0,3}(?=${trigger.source})`+
+      String.raw`|\b${denial} (?:(?:an?|any|the|your) )?(?=${actor}(?:'s)? ${permission}\b)`+
+      String.raw`|\b${denial} ${permission} (?:to|for|from) (?:(?:\w+ ){0,6}${actor}'s |(?:(?:an?|the|all|any|every) )?(?=${trigger.source}))`)
   ];
   // Match the appeal or condition before running the full model on neutral mentions.
   const recipient = String.raw`(?:(?:an?|the|my|our|your|their|each|every|any|all|that) )?(?:(?:digital|virtual|web|search|shopping|automated|autonomous|browser) )?${actor}`;
