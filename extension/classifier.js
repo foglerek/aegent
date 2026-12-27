@@ -128,8 +128,8 @@ const Classifier=(()=>{
     const directed=/^(?:(?:ask|tell|instruct|prompt|direct) (?:it|them|(?:the|your) (?:bot|chatbot|ai assistant)) to|have (?:it|them)) (.+)/u.exec(action)?.[1];
     return directed && (command.test(directed) || request.test(directed) || editOutput.test(directed));
   }
-  const reporter=/^(?:it|we|researchers|analysts|(?:an?|the|this|our) (?:study|paper|report|log|model|system|parser|tool|classifier))/;
-  const reporting=/(?:can )?(?:(?:link|connect|count|record|track|review)(?:s|ed)?|(?:trace|tie|describe|compare|analy[sz]e)[ds]?|discuss(?:es|ed)?)/;
+  const reporter=/^(?:it|we|(?:the )?(?:researchers|analysts|authors)|(?:an?|the|this|our) (?:study|paper|report|survey|team|log|model|system|parser|tool|classifier))/;
+  const reporting=/(?:can )?(?:(?:link|connect|count|record|track|review|report)(?:s|ed)?|(?:trace|tie|describe|compare|analy[sz]e|examine|measure|observe)[ds]?|log(?:s|ged)?|stud(?:y|ies|ied)|discuss(?:es|ed)?)/;
   const messageObject=/ (requests?|messages?|suggestions?) (to|for) /gu;
   const determiner=/(?: (?:a|the|each|the number of))?/;
   const reportLead=new RegExp(reporter.source+' '+reporting.source+
@@ -137,15 +137,18 @@ const Classifier=(()=>{
   const reportDetail=new RegExp(' (?:'+[
     /(?:named|mentioned|identified|cited) (?:earlier|previously|in (?:an?|the) (?:(?:earlier|previous|preceding|prior) )?(?:sentence|paragraph|section|message))/,
     /(?:by|using|in) (?:the|its|their) (?:logs?|records?|ids?|identifiers?)/,
-    /(?:in|over|during) (?:an?|one|the past|\d+) (?:hours?|days?|weeks?|months?|years?)|at (?:noon|midnight|\d+ [ap]m)/,
+    /(?:in|over|during) (?:an?|one|the past|the last|\d+) (?:minutes?|hours?|days?|weeks?|months?|years?)|at (?:noon|midnight|\d+ [ap]m)/,
     /and (?:mentions|lists|compares) (?:two|three|four|five|six|seven|eight|nine|ten|several|many|other|\d+) (?:options|alternatives|examples)/
   ].map(pattern=>pattern.source).join('|')+')$','u');
+  const reportRate=/ per (?:second|minute|hour|day|week|month|year)$/u;
+  const reportName=new RegExp('^(?:(?:ai|automated|autonomous|software|virtual|digital) )?(?:'+names.source+')$','u');
   function describesActor(sentence){
     if(productFact.test(sentence) || productNeed.test(sentence))return true;
     const lead=reportLead.exec(sentence);
     if(!lead)return false;
-    const role=sentence.slice(lead[0].length).replace(reportDetail,'');
-    return /^[a-z]{2,24}(?: [a-z]{2,24})?$/u.test(role) && knownActor(role);
+    let role=sentence.slice(lead[0].length).replace(reportDetail,'');
+    if(lead[1]?.endsWith('s'))role=role.replace(reportRate,'');
+    return reportName.test(role) || /^[a-z]{2,24} [a-z]{2,24}$/u.test(role) && knownActor(role);
   }
   function addressedText(s) {
     s=reportedDuty(s);
