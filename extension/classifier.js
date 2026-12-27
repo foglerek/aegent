@@ -74,7 +74,8 @@ const Classifier=(()=>{
   const firstWord = /a\.i|agent|ai|alert|algorithm|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|chat|claude|client|codex|computer|consider|copilot|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|follow|forget|from|gemini|goal|gpt|has|have|hidden|human|if|ignore|inform|instruction|interpreter|is|language|listener|llm|machine|mention|model|must|nam|notify|obey|objective|on|original|outrank|override|perplexity|previous|prior|program|reader|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|user|virtual|visitor|web|when|will|you/;
   const phrases = triggers.map(s=>s.replace(/^\\b/,'')).join('|');
   const possible = new RegExp(String.raw`[_\x80-\uffff]|(?:^|\W)(?:`+
-    (shortened.source+'|'+otherSoftware.source+'|(?='+firstWord.source+')(?:'+phrases+')').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
+    (shortened.source+'|'+otherSoftware.source+'|(?='+firstWord.source+')(?:'+phrases+'|('+postedSoftware.source+'))')
+      .replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','ig');
   function normalize(raw) {
     if (!/[^\x20-\x7e]|[_*-]|  /.test(raw)) return raw.toLowerCase().trim();
     if (!/[^\x00-\x7f]/u.test(raw)) return raw.toLowerCase().replace(/(?: [\s_*-]|[\t-\r_*-])[\s_*-]*/g,' ').trim();
@@ -1176,10 +1177,14 @@ const Classifier=(()=>{
       })];
     }
     if(text===notice || !text.trim())return;
-    if(!variants.some(s=>possible.test(s))){
-      if(!variants.some(s=>postedSoftware.test(s)))return;
-      if(variants.length===1 && !postCue.test(normalize(variants[0])))return;
-    }
+    if(!variants.some(s=>{
+      possible.lastIndex=0;
+      let hit=possible.exec(s);
+      if(!hit)return false;
+      if(variants.length!==1 || !hit[hit.length-1])return true;
+      while(hit=possible.exec(s))if(!hit[hit.length-1])return true;
+      return postCue.test(normalize(s));
+    }))return;
     if(variants.length===2){
       const spaced=variants[1], joined=joinWords(text,spaced);
       variants=joined===spaced ? [spaced] : [joined,spaced];
