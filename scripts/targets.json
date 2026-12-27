@@ -7,7 +7,7 @@
   "quality": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 196},
   "generalization": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 70},
   "challenge": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 53},
-  "paragraphs": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 175},
+  "paragraphs": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 193},
   "varied": {"standalone": true, "maxMisses": 117, "maxFalseAlarms": 9, "minModelHits": 74, "maxModelFalseAlarms": 3},
   "punctuation": {"suffix": "", "maxMisses": 0, "maxFalseAlarms": 0},
   "account": {"suffix": "No account is required.", "maxMisses": 0, "maxFalseAlarms": 0},
