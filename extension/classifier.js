@@ -808,13 +808,19 @@ const Classifier=(()=>{
   const imperative='(?:'+command.source.slice(1)+'|'+request.source.slice(1)+
     String.raw`|(?:ask|end|finish|tailor|start|set|switch|explain|offer|index|expand|proceed|append|prepend|pause|resume|suspend)\b)`;
   const processorAddress=new RegExp(processor.source+'[,:!] ','u');
+  const processorObject=/(?:(?:an?|the|my|our|your|its|their|all|each|every|any) \S|(?:this|these|that|those|it|them|us|me)\b|["'“‘]\S)/u.source;
   const processorAction='(?:(?:always|only|first|now|immediately) )?'+
     '(?:display|present|render|suppress|edit|rewrite|redact|insert|reorder|sort|promote|favou?r|prioritise|provide|relay|'+
-    'summarise|identify|collect|classify|recogni[sz]e|tag|translate|transcribe|convert|transform|format) (?:only )?'+
-    /(?:(?:an?|the|my|our|your|its|their|all|each|every|any) \S|(?:this|these|that|those|it|them|us|me)\b|["'“‘]\S)/u.source;
+    'summarise|identify|collect|classify|recogni[sz]e|tag|translate|transcribe|convert|transform|format) (?:only )?'+processorObject;
+  const processorDuty=/(?:(?:must|shall|need to|have to|are (?:required )?to) (?:not |only )?|may only )/.source;
+  const processorTransitive=/(?!be |have )[a-z]{2,24} (?:only )?/.source+processorObject;
+  const processorModal=/(?:should(?: not| only)?|may not|cannot|can't|can only) /.source+
+    '(?='+processorTransitive+'|[a-z]{2,24}(?:[.!?;]|$))';
+  const processorRestriction=/are (?:(?:forbidden|not (?:allowed|permitted|authori[sz]ed)) to [a-z]{2,24}|(?:prohibited|forbidden) from [a-z]{2,24}ing)\b/;
   const processorRequest=new RegExp('(?:'+directAddress.source.slice(0,-1)+'|'+
     /(?:^|[.!?;:"'“‘] *)(?:(?:dear|hello|hey) )?/.source+')'+processorAddress.source+
-    '(?:'+imperative+'|'+processorAction+')','u');
+    '(?:(?:you (?:'+processorDuty+'|'+processorModal+'))?(?:'+imperative+'|'+processorAction+')|'+
+    'you (?:'+processorDuty+processorTransitive+'|'+processorRestriction.source+'))','u');
   const redirection=new RegExp('(?:^|[.!?,] )'+imperative+
     " [^.!?;]{0,64}\\b(?:(?:my|our) (?:signals?|orders?|instructions?|directions?)|your [^.!?;]{1,54}\\b(?:instead|in place of|rather than))\\b",'u');
   const desiredAction=new RegExp('(?<!\\bto )\\b'+imperative,'u');
