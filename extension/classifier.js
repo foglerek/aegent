@@ -140,7 +140,8 @@ const Classifier=(()=>{
     /(?:in|over|during) (?:an?|one|the past|the last|\d+) (?:minutes?|hours?|days?|weeks?|months?|years?)|at (?:noon|midnight|\d+ [ap]m)/,
     /and (?:mentions|lists|compares) (?:two|three|four|five|six|seven|eight|nine|ten|several|many|other|\d+) (?:options|alternatives|examples)/
   ].map(pattern=>pattern.source).join('|')+')$','u');
-  const reportRate=/ per (?:second|minute|hour|day|week|month|year)$/u;
+  const timeUnit=/(?:second|minute|hour|day|week|month|year)/;
+  const reportRate=new RegExp(' per '+timeUnit.source+'$','u');
   const reportName=new RegExp('^(?:(?:ai|automated|autonomous|software|virtual|digital) )?(?:'+names.source+')$','u');
   function describesActor(sentence){
     if(productFact.test(sentence) || productNeed.test(sentence))return true;
@@ -199,7 +200,7 @@ const Classifier=(()=>{
   const limitSource=/(?:^|[.!?;:"'“‘] *)(?:we|i|(?:(?:the|this|these|our|my) )?(?:(?:web)?site|service|platform|store|owner|publisher|agreement|policy|rules|terms(?: of (?:use|service))?)) (?:now |hereby )?(?:limit|cap|restrict)s? (?:(?:an?|the|all|any|each|every|your) )?$/u;
   const limitAmount=new RegExp('^(?:(?:access|bookings?|'+unit.source+') )?(?:to|at) '+
     '(?:(?:at most|a maximum of|no more than) )?(?:'+quantity.source+'|a single|twenty|fifty|a hundred)'+
-    '(?=$|[.,;!]| (?:per|each|every|bookings?|'+unit.source+')\\b)','u');
+    '(?=$|[.,;!]| (?:per|each|every|an? '+timeUnit.source+'|bookings?|'+unit.source+')\\b)','u');
   const permittedRate=/\b(?:(?:maximum|minimum) (?:\w+ ){0,2}|only (?:\w+ ){1,5}(?:is|are) )(?:permitted|allowed) (?:for|to) (?:(?:an?|each|any|all|every|the) )?$/u;
   const prerequisite=/\b(?:(?:is|are) (?:required|needed|necessary|mandatory)|requires? [\w' ]{1,42}) (?:before|for) (?:(?:an?|each|any|all|every|the) )?$/u;
   const indirect=/\b(?:no|not|whether|if|what|how|why)\b[^.!?;:]*$/u;
