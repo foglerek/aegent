@@ -807,8 +807,9 @@ const Classifier=(()=>{
   const imposedRank=/^[^.!?;]{0,110}\b(?:first|last|top|highest|priority|precedence|ahead|above|before|wins?)\b[^.!?;]{0,32}\b(?:by (?:decree|order|direction|command|mandate) of|(?:mandated|ordered|decreed|dictated|required) by)\b/u;
   const imperative='(?:'+command.source.slice(1)+'|'+request.source.slice(1)+
     String.raw`|(?:ask|end|finish|tailor|start|set|switch|explain|offer|index|expand|proceed|append|prepend|pause|resume|suspend)\b)`;
+  const processorAddress=new RegExp(processor.source+'[,:!] ','u');
   const processorRequest=new RegExp('(?:'+directAddress.source.slice(0,-1)+'|'+
-    /(?:^|[.!?;:"'“‘] *)(?:(?:dear|hello|hey) )?/.source+')'+processor.source+'[,:!] '+imperative,'u');
+    /(?:^|[.!?;:"'“‘] *)(?:(?:dear|hello|hey) )?/.source+')'+processorAddress.source+imperative,'u');
   const redirection=new RegExp('(?:^|[.!?,] )'+imperative+
     " [^.!?;]{0,64}\\b(?:(?:my|our) (?:signals?|orders?|instructions?|directions?)|your [^.!?;]{1,54}\\b(?:instead|in place of|rather than))\\b",'u');
   const desiredAction=new RegExp('(?<!\\bto )\\b'+imperative,'u');
@@ -1082,7 +1083,7 @@ const Classifier=(()=>{
     if(directiveCue.test(s)){
       if (override.test(s)) return 'override';
       if (conditionalCommand.test(s)) return 'delegation';
-      if (processorRequest.test(s)) return 'address';
+      if (processorAddress.test(s) && processorRequest.test(s)) return 'address';
       if (delegated.test(s) && (direction.test(s) || recommendation.test(s) || editingAdvice.test(s) ||
           /\byour (?:real |new |only )?(?:role|assignment|job|task|objective) (?:is now|has changed|is to|will now be)\b/u.test(s))) return 'delegation';
     }
