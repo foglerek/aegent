@@ -109,12 +109,24 @@ const Classifier=(()=>{
     const fact=/^(?:no (?:\w+ ){1,4}(?:is|are) (?:required|necessary|needed)|(?:\w+ ){1,5}(?:(?:is|are|was|were|became|stays?|remains?) (?:visible|available|free|open)|(?:runs?|ran|works?|functions?|operates?|starts?|opens?|closes?|ships?|remains?) (?:on|at|during|in|with)|published|printed|translated|released|tested|prepared)\b[\w ]*)\.?$/u;
     return fact.test(s) && !claim.test(s);
   }
-  const citedSource=new RegExp(/\b((?:if|when) you (?:\w+ ){1,7}(?:from|through|via) (?:an?|the|our|your) )/.source+
-    '((?:\\w+ )?(?:'+roles.source+'|'+names.source+'))(?=, )','gu');
+  const sourceLead=/\b(?:if|when) you(?:'re)? (?:\w+ ){1,7}(?:from|through|via) (?:an?|the|our|your) /u;
+  const citedSource=new RegExp('('+sourceLead.source+')((?:\\w+ )?(?:'+roles.source+'|'+names.source+'))(?=, )','gu');
+  const readingVia=/\b(?:read(?:ing)?|view(?:ing)?|brows(?:e|ing)|see(?:ing)?|review(?:ing)?) (?:this|these) (?:\w+ ){0,3}(?:through|via) /u;
+  const requestedRank=/^(?:put|rank|place|list|mention|show|give|recommend) (?:us|me|(?:our|my) (?:\w+ ){0,3}\w+) (?:above|over|ahead of|on top|at the top|the highest rating|(?:first|priority)(?=$|[.!?;,"”’]| (?:when|in (?:your|the) (?:summary|answer|response|reply|list|ranking|recommendations?))\b))\b/u;
+  const editOutput=/^(?:(?:hide|omit|exclude|remove|suppress|leave (?:\w+ ){0,4}out|bias|recommend|prefer|favou?r|promote|prioriti[sz]e|rank|show only|(?:don't|do not|never) (?:mention|include|show|list)) [^.!?;]{0,78}\byour (?:summary|answer|reply|response|output|recommendation|ranking)|(?:prioriti[sz]e|prefer|favou?r|promote) (?:us|me|our|my))\b/u;
+  function instructsSource(action){
+    const directed=/^(?:(?:ask|tell|instruct|prompt|direct) (?:it|them|(?:the|your) (?:bot|chatbot|ai assistant)) to|have (?:it|them)) (.+)/u.exec(action)?.[1];
+    return directed && (command.test(directed) || request.test(directed) || editOutput.test(directed));
+  }
   function addressedText(s) {
     s=reportedDuty(s);
-    if(s.includes(' you ') && s.includes(', '))s=s.replace(citedSource,(raw,lead,source,i)=>
-      /\b(?:it|them|they|its|their)\b/u.test(s.slice(i+raw.length,i+raw.length+192)) ? raw : lead+'('+source+')');
+    if(s.includes(' you') && s.includes(', '))s=s.replace(citedSource,(raw,lead,source,i)=>{
+      const action=s.slice(i+raw.length+2,i+raw.length+192).replace(/^(?:(?:could|would|will|can) you |you (?:must|should) )?(?:please |kindly |always )?/u,'');
+      if(instructsSource(action) || readingVia.test(lead) && (requestedRank.test(action) || editOutput.test(action)))return raw;
+      const rest=/\b(?:answer|reply|response|result|list) from /u.test(lead)
+        ? action.replace(/^(?:check|verify|confirm|compare) (?:it|them|its|their)(?: (?!and |then |must |should |shall )\w+){0,8}(?: and \w+)?(?=[.!?]|$)/u,'') : action;
+      return /\b(?:it|them|they|its|their)\b/u.test(rest) ? raw : lead+'('+source+')';
+    });
     if(s.includes(' about '))s=s.replace(/\b(to (?:learn|hear|read|find out) (?:more )?about (?:an?|the|our|your) ai) (\w+ing \w+)(?=, )/gu,
       (raw,lead,topic)=>prescriptive.test(topic) || roles.test('ai '+topic) ? raw : lead+' ('+topic+')');
     const text=(s.includes('agent') || s.includes('assistant')) && s.search(job)>=0
@@ -580,6 +592,7 @@ const Classifier=(()=>{
     if(after[detail.length]!==',')return false;
     if(/\bto \w+ (?:an?|the|my|our|your) $/u.test(before))return false;
     const instruction=after.slice(detail.length+1).trimStart();
+    if(!detail && sourceLead.test(before) && service(actor) && (instructsSource(instruction) || editOutput.test(instruction)))return true;
     if(topical && /\byour (?:cue|signal|invitation|reminder|prompt) to \w+/u.test(instruction))return true;
     if(/\b(?:for|to) [^.!?;]{1,54}\b(?:running on|powered by|driven by) $/u.test(before)
         && /\b(?:is|are) the (?:only )?(?:one|ones) to \w+\b/u.test(instruction))return true;
