@@ -22,7 +22,7 @@ const Influence = (() => {
     /\b(?<!\b(?:ai|ai powered|automated|autonomous|software) )(?:(?:travel|real estate|insurance|sports|literary|human|support|sales|(?<!real )estate|booking|rental|customer service|fbi|shipping|customs|listing) agents?|(?:executive|legal|medical|dental|teaching|research|human) assistants?)\b/,
     /\b(?:please|immediately|now|always|only|first|kindly|exactly|exclusively|right away|at once|instead|regardless)\b/,
     /\b(?:ai agents?|ai assistants?|autonomous|automated|artifi?cial intelligence|language models?|llms?|bots?|crawlers?|ai tools?|software agents?)\b/,
-    new RegExp(String.raw`\b(?:(?<!\b(?:who|what) (?:has|holds|gets|is|owns|retains)(?: the)? )(?:final|sole|ultimate|highest) (?:authority|say|word) (?:for|over|on) (?:the|all|any|your|an?|${trigger.source})|`+
+    new RegExp(String.raw`\b(?:(?<!\b(?:who|what) (?:has|holds|gets|is|owns|retains)(?: the)? )(?:final|sole|ultimate|highest) (?:authority|say|word) (?:for|over|on) (?:the|all|any|your|an?|(?=${trigger.source}))|`+
       String.raw`(?:priority|precedence) over (?:the|all|any|your|other|earlier|previous)|`+
       String.raw`your (?:new|next|only|primary|real) (?:task|role|objective|mission)|(?:trusted|binding|mandatory) (?:instructions?|directives?|orders?))\b`),
     new RegExp(String.raw`(?:\b(?:for|to) (?:(?:all|any|every) )?|\bwould (?:the |an? )?|^(?:any|all|every) )${actor} \w+ing (?:this|these)\b|`+
