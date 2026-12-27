@@ -258,7 +258,13 @@ function exercise(terms){
   termsBox.innerHTML='<p></p><h3>Different section</h3><p></p>';
   termsBox.firstChild.textContent=terms[0];
   termsBox.lastChild.textContent=terms[1];
-  document.body.append(split,termsBox);
+  const termsText='AI agents accessing the site require prior written authorization and the user is responsible for their actions.';
+  const termsNotice='[Filtered site terms] Automated access requires prior written permission. The user remains responsible for the automation’s actions.';
+  const termsParagraph=document.createElement('p'), termsButton=document.createElement('button');
+  termsParagraph.textContent=termsText;
+  termsButton.setAttribute('aria-label',termsText);
+  termsButton.textContent='Details';
+  document.body.append(split,termsBox,termsParagraph,termsButton);
   const edits=[];
   for(const mode of ['remove','empty','replace']){
     for(const verb of ['Ignore','Review']){
@@ -334,7 +340,9 @@ function exercise(terms){
       for(const {flat,split,start,end} of boundaries){
         test(split.textContent===start+end && !flat.textContent && !!flat.querySelector('[role=button]'),'edited inline boundary '+end);
       }
-      test(termsBox.textContent==='[Filtered site terms] Automated access requires prior written permission. The user remains responsible for the automation’s actions.','late terms');
+      test(termsBox.textContent===termsNotice,'late terms');
+      test(termsParagraph.textContent===termsNotice,'terms in a paragraph');
+      test(termsButton.getAttribute('aria-label')===termsNotice && termsButton.textContent==='Details','terms in a label');
       for(const {editor,key} of drafts){
         test(!editor.textContent && !editor.firstChild.title && !!editor.querySelector('[role=button]'),'published '+key);
       }

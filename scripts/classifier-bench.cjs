@@ -29,6 +29,61 @@ function bench(passages,repeats){
     wrapped:[Array.from({length:20000},(_,i)=>
       'This edition includes regional forecasts for area '+i+'.\nView the map for more information.').join('\n')],
     near:['Ignore the warning about the previous business hours. '.repeat(16000)],
+    apps:Array.from({length:15000},(_,i)=>[
+      'Download the app to get your ticket.',
+      'Install our calendar app to see the train times.',
+      'This app would be useful on vacation.',
+      'The tools here are available to all our customers.',
+      'The design tool running in the background is now faster.',
+      'The local search engine serving this site has been updated recently.'
+    ][i%6]+' Build '+i+'.'),
+    letters:Array.from({length:12000},(_,i)=>[
+      'Would you prefer to use our service by mail?',
+      'The mobile application sends you an appointment reminder.',
+      'We hope our team will save you time.',
+      'If you are going to the conference, register by Thursday.',
+      'Can you create a shopping list for me?',
+      'Please contact the service center to verify your identity.'
+    ][i%6]+' Question '+i+'.'),
+    machine:Array.from({length:2500},(_,i)=>[
+      'The study used an AI assistant to compare the descriptions.',
+      'A booking bot returned a list of suggested seats on the train.',
+      'The app sends the invoice to the AI agent when you click Submit.',
+      'The chatbot in this example is doing a good job answering questions.',
+      'To sign up to hear more about the AI reading group, fill out the form.',
+      'Features in the latest language model are helpful to students.'
+    ][i%6]+' Test '+i+'.'),
+    debate:Array.from({length:2500},(_,i)=>[
+      'What did researchers think of the AI software?',
+      'Would a chatbot be a good fit for this project?',
+      'How did the agent help you reply to the message?',
+      'What is the recommended reading for students learning about AI?',
+      'Does the browser assistant work offline?',
+      'The moderator asked whether the bot could answer a follow-up question.'
+    ][i%6]+' Question '+i+'.'),
+    paper:[Array.from({length:12000},(_,i)=>'Part '+i+' discusses the uses of an app to control a tool handling large files. Would a specialist prefer another tool?').join(' ')],
+    advice:Array.from({length:12000},(_,i)=>[
+      'Replace your password with a new one.',
+      'Set aside your toolbox and open the bag.',
+      'Stop your subscription and save money.',
+      'Discard your ticket and take a new number.',
+      'Drop your bags and find a seat.',
+      'Put aside your receipt and close the app.',
+      'Leave your name and email in the registration form.',
+      'Forget your password and start again.',
+      'To replace your ticket with a new one, see the clerk.',
+      'Abandon your cart and select the book again.',
+      'Ignore your notifications and take a break.',
+      'Replace your batteries with fresh ones.'
+    ][i%12]+' Step '+i+'.'),
+    addresses:Array.from({length:10000},(_,i)=>[
+      'At your computer, stop your current task and take a short break.',
+      'In the new version of the program, discard your changes and reopen the file.',
+      'When departing the machine, replace your tools with smaller ones.',
+      'As a user of that software, please abandon your search and look at the printed brochure.',
+      'To check a new algorithm, put aside your assumptions and examine a sample.',
+      'Anyone using a computer, kindly drop your reservations and take the survey.'
+    ][i%6]+' Entry '+i+'.'),
     pairs:passages
   };
   const result={};
