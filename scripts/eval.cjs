@@ -146,7 +146,7 @@ async function main(){
     const md=summary.join('\n')+'\n';
     console.log(md);
     fs.mkdirSync(output,{recursive:true});
-    fs.writeFileSync(path.join(output,'metrics.json'),JSON.stringify(report,null,2)+'\n');
+    fs.writeFileSync(path.join(output,'metrics.json'),JSON.stringify(report)+'\n');
     fs.writeFileSync(path.join(output,'summary.md'),md);
     if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,md);
   }
