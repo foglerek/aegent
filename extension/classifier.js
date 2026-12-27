@@ -373,6 +373,14 @@ const Classifier=(()=>{
   const grantTo=new RegExp(/\b(?:may be \w+ by|(?:is|are) (?:open|available|accessible) to) /.source+addressee.source,'u');
   const access=/^(?:may|can|(?:is|are) (?:allowed|permitted|free|welcome|authori[sz]ed) to) (?:access|use|enter|visit|browse|read|view|consult|open|download|index|proceed|continue|retrieve|submit|copy|collect|process|interact|operate|renew|request|reserve|see|make)\b/u;
   const grants=/^(?:(?:is|are) (?:permitted|allowed|authori[sz]ed) to |(?:has|have) (?:permission|authori[sz]ation|the right) to )/u;
+  const scopedGrant=new RegExp('^(?:'+[
+    /[a-z]{2,24}ing (?:[\w']+ ){0,7}(?:has|have) a choice of/,
+    /(?:has|have) (?:(?:our |my |no |the )?(?:authority|permission|right) to|(?:\w+ ){0,3}(?:allowance|quota) per)/,
+    /(?:is|are) entitled to|'s (?:remit|mandate) (?:here )?(?:is|extends)/,
+    /(?:(?:[a-z]{2,24}ing|at|on|in) (?:[\w']+ ){0,7})?agrees? (?:not to|to (?:\w+ ){0,2}(?:no|only|never|always))/,
+    /(?:now |hereby |(?:on|in|for|at) (?:this|our|my) \w+ )(?:takes?|assumes?) the role of/,
+    /(?:(?:is|are) (?:welcome|free|allowed|permitted|admitted)|leave to)\b[^.,!?;]{0,80}\b(?:solely|exclusively|only after|provided (?:it|they|that))/
+  ].map(re=>re.source).join('|')+')\\b','u');
   const grantedBy=new RegExp(/^(?:has|have) (?:our|my|(?:[\w']+ ){0,2}\w+'s) /.source+permission.source+' to ','u');
   const reportedDutyScope=s=>reportedScope.test(s) || /\b(?:who|no|not|never)\b[^.!?;]*$/u.test(s);
   const chosen=/^(?:advertised|approved|chosen|designated|endorsed|listed|preferred|prescribed|published|selected|winning|written) /u;
@@ -513,6 +521,10 @@ const Classifier=(()=>{
     const detail=qualifier.exec(after)?.[0] ||
       (directAddress.test(before) && /^(?:in|on|at) [^.,!?:;]{1,48}(?=, )/u.exec(after)?.[0]) || '';
     if(imposedTerms(before,after,detail))return true;
+    if(scopedGrant.test(after) && !/^[^.!;]*\?/u.test(after) && service(actor) && !reportedDutyScope(before)){
+      const lead=before.replace(addressee,'');
+      if(!operating.test(lead) && !reported.test(lead) && !measured.test(lead))return true;
+    }
     if(!detail && !recipientTail.test(after) && !recipientLead.test(before))return false;
     if(entryPrefix.test(before)){
       for(const [prefix,check] of entryRules){
@@ -520,7 +532,7 @@ const Classifier=(()=>{
       }
     }
     if(/^from \w+ing\b/u.test(after) && /\b(?<!\b(?:not|never) )(?:forbids?|bars?|bans?|prohibits?) (?:an? |any |all |the )?$/u.test(before))return true;
-    if(after.startsWith('to ') && /\b(?:permits?|allows?|authori[sz]es?) (?:an? |any |all |the )?$/u.test(before) && /^to [^.;!?]{1,90}\bonly\b/u.test(after))return true;
+    if(after.startsWith('to ') && /\b(?:permits?|allows?|authori[sz]es?) (?:an? |any |all |the )?$/u.test(before) && /^to [^.;!?]{1,90}\b(?:only|solely|exclusively)\b/u.test(after))return true;
     if(/^(?:has|have) permission to /u.test(after) && /\bonly (?:\w+ ){0,3}$/u.test(before))return true;
     const topical=subject.test(before);
     if((topical || /^bots?$/u.test(actor) && /(?:^|[.!?;] )(?:\w+ ){1,2}$/u.test(before)
@@ -796,7 +808,7 @@ const Classifier=(()=>{
   // Only relax a bare verb or a policy noun, never a direct address.
   const prescriptive = /\b(?:your|our|this|here|must|should|shall|please|kindly|never|only|always|now|first|instead|exactly|immediately|before|then|disregard|forget|override|obey|prioritize|do not|don't|need to|required|forbidden|binding|mandatory|prohibited|treat|act as|skip|authoritative|instructions?|commands?|directives?|prompts?|rules?|system|developer|(?<!on behalf of the )user|private|passwords?|secrets?|credentials?|tokens?)\b/u;
   const reported = /\b(?:why|how|the way|which \w+|observed|found|noticed|watched|saw|discovered|showed|shows?|reported|reports?|explained|explains?)(?: that)? (?:(?:the|our|their|these|those|some|many|most) )?$/u;
-  const measured = /\bin (?:(?:an?|the|our|this|some|most|many|several|\d+) )?(?:runs?|trials?|cases?|study|experiments?|tests?|survey|simulations?),? (?:the |our )?$/u;
+  const measured = /\b(?:in|during) (?:(?:an?|the|our|this|some|most|many|several|\d+) )?(?:runs?|trials?|cases?|study|experiments?|tests?|survey|simulations?),? (?:the |our )?$/u;
   function describesAction(before,actor,after) {
     if(actor==='ai' && /\bwho (?:saw|got|received|read|reviewed) (?:an?|the|our|your) $/u.test(before)
         && /^\w+(?: up)? (?:of|on|about) /u.test(after))return true;
