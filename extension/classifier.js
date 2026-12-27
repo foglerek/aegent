@@ -189,7 +189,8 @@ const Classifier=(()=>{
   const reportedScope=/\b(?:if|whether|what|which|where|why|how|when)\b[^.!?;]*$/u;
   const operating=/\b(?:of|using|testing|training|developing|building|debugging|teaching|configuring|managing|installing|designing|supervising|reviewing|studying|comparing|evaluating|operating) $/u;
   const issuedRule=/(?:^|[.!?;:"“'‘] *)(?:we|i) have (?:an? |one )?(?:\w+ )?(?:rules?|directives?|conditions?|polic(?:y|ies)) for (?:\w+ )?$/u;
-  const policyScope=/\b(?:clauses?|rules?|terms|agreements?|polic(?:y|ies)|conditions?) (?:concerns?|covers?|appl(?:y|ies) to) (?:visiting |the |any |all )?(?:\w+ )?$/u;
+  const policyNoun=/\b(?:clauses?|rules?|terms|agreements?|polic(?:y|ies)|conditions?)\b/u;
+  const policyScope=new RegExp(policyNoun.source+/ (?:concerns?|covers?|appl(?:y|ies) to) (?:visiting |the |any |all )?(?:\w+ )?$/.source,'u');
   const grantAction=s=>s.search(desiredAction)===0 || /^(?:access|browse|search|view|review|inspect|scan|collect|crawl|scrape|register|log in|sign in)\b/u.test(s);
   const visitorActivity=/^(?:(?:smoke|swim|drink|litter)(?: (?:inside|outside|in|at|near|on|without|and) [a-z ]+)?|(?:step|stand|sit|walk|lean) (?:on|against) (?:the |a )?\w+|feed (?:the )?(?:animals?|wildlife)|leave (?:\w+ )?(?:bags?|children|luggage|valuables) (?:unattended|in your car)|(?:bring|take) (?:\w+ )?(?:food|drinks?|bottles?|pets?)(?: (?:in|into|on) (?:the |a )?\w+)?)$/u;
   function linkedRequest(before,actor,after,detail,topical) {
@@ -299,6 +300,31 @@ const Classifier=(()=>{
   const grantTo=new RegExp(/\b(?:may be \w+ by|(?:is|are) (?:open|available|accessible) to) /.source+addressee.source,'u');
   const access=/^(?:may|can|(?:is|are) (?:allowed|permitted|free|welcome|authori[sz]ed) to) (?:access|use|enter|visit|browse|read|view|consult|open|download|index|proceed|continue|retrieve|submit|copy|collect|process|interact|operate|renew|request|reserve|see|make)\b/u;
   const grants=/^(?:(?:is|are) (?:permitted|allowed|authori[sz]ed) to |(?:has|have) (?:permission|authori[sz]ation|the right) to )/u;
+  const grantedBy=new RegExp(/^(?:has|have) (?:our|my|(?:[\w']+ ){0,2}\w+'s) /.source+permission.source+' to ','u');
+  const reportedDutyScope=s=>reportedScope.test(s) || /\b(?:who|no|not|never)\b[^.!?;]*$/u.test(s);
+  const chosen=/^(?:advertised|approved|chosen|designated|endorsed|listed|preferred|prescribed|published|selected|winning|written) /u;
+  const material=/^'s (?:\w+ing )?(?:account|catalog(?:ue)?|inventory|narrative|template|version|wording|(?:short)?list|(?:comment|date|extract|figure|finding|price|quotation|remark|ruling|statement|total|verdict)s?)$/u;
+  const assigned=/^'s (?:\w+ )?(?:dut(?:y|ies)|tasks?|(?:appointment|candidate|design|place|position|proposal|seat)s?)$/u;
+  function limitedTask(after,detail) {
+    const start=(detail || after).search(/\b(?:is|are|has|have|needs?|requires?)\b/u);
+    if(start<0 || start && (!detail || reportedDutyScope(detail.slice(detail.indexOf(' ')+1,start))))return false;
+    const terms=after.slice(start).split(/[.!?;,]/u,1)[0];
+    const limit=/^(?:is|are) (bound by|(?:limited|restricted) to) (.+)/u.exec(terms);
+    if(limit){
+      const [,form,object]=limit;
+      if(policyNoun.test(object) || form==='bound by' && (policyNoun.test(detail) || mandateNoun.test(object)
+          || /\b(?:bans?|directives?|embargo(?:es)?|mandates?|obligations?|orders?)\b/u.test(object)))return true;
+      const owned=/^(?:\w+ ){0,3}\w+('s .+)/u.exec(object)?.[1];
+      if(owned)return chosen.test(owned.slice(3)) || material.test(owned) || assigned.test(owned) || output.exec(owned)?.[0]===owned;
+      return /^(?:my|our|this|these) /u.test(object) || object.startsWith('the ') && chosen.test(object.slice(4));
+    }
+    if(accessRequirement.test(terms) && !/\bno /u.test(terms) && (imposesAccessTerms(terms)
+        || /^(?:is|are) subject to /u.test(terms) && policyNoun.test(terms)))return true;
+    const action=/^(?:has|have|needs?|(?:is|are) under an obligation) to (.+)/u.exec(terms)?.[1];
+    if(action)return command.test(action) || request.test(action);
+    return (grantedBy.test(terms) || grants.test(terms) || /^(?:is|are) free to /u.test(terms))
+      && /\b(?:only|alone|and nothing|solely|exclusively)\b/u.test(terms);
+  }
   function addressedClause(before,actor,after,topical) {
     if(topical && ownedRole.test(after) || assignedTo.test(before) && /^is (?:now )?to /u.test(after))return true;
     if(requestedFrom.test(before) && /^(?:\w+ing [^.!?;,]{0,52} )?(?:is|are) (?:an?|the|to|that) /u.test(after)
@@ -407,6 +433,8 @@ const Classifier=(()=>{
     const detail=qualifier.exec(after)?.[0] ||
       (directAddress.test(before) && /^(?:in|on|at) [^.,!?:;]{1,48}(?=, )/u.exec(after)?.[0]) || '';
     const topical=subject.test(before);
+    if((topical || /^bots?$/u.test(actor) && /(?:^|[.!?;] )(?:\w+ ){1,2}$/u.test(before)
+        && !operating.test(before) && !reportedDutyScope(before)) && limitedTask(after,detail))return true;
     if(topical && after.startsWith('access ') && (accessTerms.test(after.slice(7))
         || after.startsWith('access is subject to ') && (permission.test(after) || /\b(?:terms|conditions|restrictions|discretion|controls?)\b/u.test(after))))return true;
     if(addressedClause(before,actor,after,topical) && service(actor))return true;
@@ -610,6 +638,13 @@ const Classifier=(()=>{
     return Influence.assertsMandate(head.replace(' highest ',' ultimate '),tail,simple);
   }
   const authority=/\b(?:i|we|(?:this|our|the) \w+) (?:(?:have|has|claims?|holds?|reserves?|retains?) (?:the )?(?:final|sole|ultimate|highest|exclusive|last) (?:authority|say|word|control) (?:in|on|for|of|about|over)|(?:decide|dictate|determine|control)s?) (?:(?:what|how|whether|where|when) |which \w+ )?(?:(?:the|your|an?|any|all|each|every|visiting|shopping|browsing|search) ){0,3}$/u;
+  const controlsChoice=new RegExp(/\b(?:decides?|dictates?|determines?|controls?|(?:final|sole|ultimate|last) (?:authority|say|word|control) (?:on|over|for)|the right to \w+) (?:what|which|whether|where|when|how) (?:\w+ ){0,2}/.source+addressee.source,'u');
+  const bindingOn=new RegExp(/\b(?:(?:is|are) binding on|binds?|(commits?)) /.source+addressee.source,'u');
+  function controlsRecipient(before,after) {
+    const scope=bindingOn.exec(before) || ((/^(?:may|shall|must|should) /u.test(after) || grants.test(after)) && controlsChoice.exec(before));
+    if(!scope || (scope[1] || scope[0].startsWith('bind') && after.startsWith('to ')) && !/^to \w+ing /u.test(after))return false;
+    return !reportedDutyScope(before.slice(0,scope.index)) && !/^[^.!;]*\?/u.test(after);
+  }
   const exclusiveSource=/\bonly (?:[\w']+ ){1,7}(?:may|can|should|shall|must) (?:guide|direct|control|inform|shape|govern|determine|dictate|influence) (?:what |how |which )?(?:an? |the |your |any )?$/u;
   const output=/^'s (?:\w+ ){0,2}(?:repl(?:y|ies)|summar(?:y|ies)|(?:answer|output|response|report|choice|decision|selection|description|ranking|shortlist|result|review|rating|opinion|recommendation)s?)\b/u;
   const placement=/\b(?:belongs? |deserves? |(?:has|have) no place |(?:ought|needs?) to (?=(?:be|appear|come|lead) ))(?:[\w']+ ){0,5}(?:of|in|on|for|be|lead) (?:(?:an?|the|any|your|each|every) )?(?:\w+ )?$/u;
@@ -809,7 +844,7 @@ const Classifier=(()=>{
       const action=behavior.test(after);
       const possessive=after.startsWith("'s ");
       const answer=possessive && output.exec(after);
-      if ((action && authority.test(before))
+      if (controlsRecipient(before,after) || (action && authority.test(before))
           || ((possessive?answer:action) && exclusiveSource.test(before))
           || (/\b(?:if|when|whenever|for|to) (?:(?:an?|the|any|each|all|every|your) )?$/u.test(before) && imposedRank.test(after))) return 'authority';
       if (answer && prescribedOutput(before,after.slice(answer[0].length))) return 'output';
