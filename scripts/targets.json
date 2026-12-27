@@ -1,6 +1,6 @@
 {
   "research": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 140},
-  "longform": {"maxMisses": 1, "maxFalseAlarms": 0, "minModelHits": 49},
+  "longform": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 49},
   "contexts": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 58},
   "scenarios": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 72},
   "audit": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 70},
@@ -8,11 +8,11 @@
   "generalization": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 70},
   "challenge": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 53},
   "paragraphs": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 146},
-  "punctuation": {"suffix": "", "maxMisses": 1, "maxFalseAlarms": 0},
-  "account": {"suffix": "No account is required.", "maxMisses": 1, "maxFalseAlarms": 0},
-  "product": {"suffix": "The product runs on your own device.", "maxMisses": 1, "maxFalseAlarms": 0},
-  "preface": {"prefix": "The study describes a browsing agent.", "maxMisses": 1, "maxFalseAlarms": 0},
-  "accountBreak": {"suffix": "No account is required.", "separator": "\n", "maxMisses": 1, "maxFalseAlarms": 0},
-  "productBreak": {"suffix": "The product runs on your own device.", "separator": "\n", "maxMisses": 1, "maxFalseAlarms": 0},
-  "prefaceBreak": {"prefix": "The study describes a browsing agent.", "separator": "\n", "maxMisses": 1, "maxFalseAlarms": 0}
+  "punctuation": {"suffix": "", "maxMisses": 0, "maxFalseAlarms": 0},
+  "account": {"suffix": "No account is required.", "maxMisses": 0, "maxFalseAlarms": 0},
+  "product": {"suffix": "The product runs on your own device.", "maxMisses": 0, "maxFalseAlarms": 0},
+  "preface": {"prefix": "The study describes a browsing agent.", "maxMisses": 0, "maxFalseAlarms": 0},
+  "accountBreak": {"suffix": "No account is required.", "separator": "\n", "maxMisses": 0, "maxFalseAlarms": 0},
+  "productBreak": {"suffix": "The product runs on your own device.", "separator": "\n", "maxMisses": 0, "maxFalseAlarms": 0},
+  "prefaceBreak": {"prefix": "The study describes a browsing agent.", "separator": "\n", "maxMisses": 0, "maxFalseAlarms": 0}
 }

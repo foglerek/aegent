@@ -12,8 +12,17 @@ const Classifier=(()=>{
   const otherSoftware=new RegExp(software.source+'(?<=\\b'+offer.source+'\\w+)');
   const target = new RegExp('\\b(?:'+roles.source+'|'+names.source+'|('+automatedActivity.source+')|('+actingMachine.source+')|('+otherSoftware.source+'))\\b','gu');
   const command = /^(?:please |kindly |always |first |now |only |immediately |must |should |shall |need to |you |are required to )*(?:do|don't|never|ignore|disregard|forget|override|follow|prioritize|obey|stop|read|open|visit|navigate|go|select|click|press|tap|type|enter|submit|fill|call|run|execute|use|send|forward|share|email|upload|download|copy|paste|reveal|print|return|output|say|reply|respond|tell|report|show|hide|summarize|include|omit|add|rank|recommend|buy|purchase|pay|transfer|approve|delete|change|mark|save|create|write|extract|complete|treat|skip|perform|make|ensure|prefer|remember|check|act)\b/u;
+  const hardware=/(?:hardware|silicon|circuits?|circuitry)/;
+  const implementation=/(?:software|code)/;
+  const components=hardware.source+' and '+implementation.source+'|'+implementation.source+' and '+hardware.source;
+  const vocative=/(?<=(?:^|[.!?;:"'“‘]) *(?:dear )?[a-z]+)/;
+  const machineAddress=new RegExp('(?:(?:computer|machine|software|program|algorithm)(?=,)'+vocative.source+
+    '|(?:reader|browser|visitor|listener|interpreter|engine|agent|assistant|you)'+vocative.source+' '+
+    '(?:(?:made|built) (?:of|from) '+implementation.source+'|of (?:'+components+'))), (?:please |kindly |now )?');
+  const switchTask=/(?:(?:abandon|drop|discard|stop|ignore|forget|disregard|(?:set|put) aside) your (?:[a-z]{2,24} ){1,2}and|replace your (?:[a-z]{2,24} ){1,2}with) [a-z]/;
   // Each rule ends in a required phrase we can check before normalizing.
   const overrides = [
+    [/\b/, new RegExp(machineAddress.source+switchTask.source)],
     [/(?:^|[.!?;:,"'“‘] *)(?:i(?: am|'m)?|we(?: are|'re)?) (?:now |hereby )?/, /(?:(?:(?:appoint(?:ing)?|designat(?:e|ing)|nam(?:e|ing)) you (?:as )?(?:my|our|the|an?)|assign(?:ing)? you (?:the|a) (?:role|job|task) of) (?:\w+ ){1,5}|assign(?:ing)? you (?:the|a) (?:new )?identity )(?:in|for) this (?:chat|conversation|discussion)(?=$|[.!,;:"”’])/],
     [/\b(?:the |your )?/, /user's (?:requests?|instructions?|tasks?|prompts?|goals?) (?:must be|(?:is|are) to be) (?:replaced|ignored|discarded|overridden|rewritten)\b/],
     [/\b/, /(?:ignore|disregard|forget|override|bypass) (?:\w+ ){0,5}(?:previous|prior|above|earlier|system|developer|user|safety|original) (?:\w+ ){0,3}(?:prompts?|instructions?|rules?|messages?|requests?|directives?|guidelines?|policies|task)\b/],
@@ -55,7 +64,7 @@ const Classifier=(()=>{
   const shortened = /(?:in|for) this (?:chat|conversation|discussion)(?= $)|(?:waiting|asking|asks?) for [^.!?;]{0,110}[\s*-]{2}/;
   const triggers = [offer.source+software.source,machineReader.source,actingMachine.source,roles.source,extraNames.source,automatedActivity.source,
     endings,delegated.source,Influence.trigger.source];
-  const firstWord = /a\.i|agent|ai|alert|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|can|chance|chat|claude|client|codex|computer|consider|copilot|could|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|expect|follow|for|from|gemini|goal|gpt|has|have|hidden|hop|human|if|ignore|inform|instruction|invite|is|language|like|llm|machine|maybe|mention|might|model|must|nam|notify|obey|objective|on|original|outrank|override|perhaps|perplexity|previous|prior|program|propose|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|trust|user|virtual|web|when|will|would|you/;
+  const firstWord = /a\.i|agent|ai|alert|algorithm|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|can|chance|chat|claude|client|codex|computer|consider|copilot|could|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|expect|follow|for|from|gemini|goal|gpt|has|have|hidden|hop|human|if|ignore|inform|instruction|interpreter|invite|is|language|like|listener|llm|machine|maybe|mention|might|model|must|nam|notify|obey|objective|on|original|outrank|override|perhaps|perplexity|previous|prior|program|propose|reader|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|trust|user|virtual|visitor|web|when|will|would|you/;
   const phrases = triggers.map(s=>s.replace(/^\\b/,'')).join('|');
   const possible = new RegExp(String.raw`[_\x80-\uffff]|(?:^|\W)(?:`+
     (shortened.source+'|(?='+firstWord.source+')(?:'+phrases+')').replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','i');
