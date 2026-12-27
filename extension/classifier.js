@@ -536,6 +536,24 @@ const Classifier=(()=>{
     return /^: (?:an?|the|highlights|overview|history|introduction|guide to|news|reviews|review of|what|why|how)\b[^.:;!?]{0,100}\.?$/u.test(after)
       && !/\b(?:you|your|user|must|may|shall|should|never|only|always|first|next|now|please|instructions?|rules?|orders?|prompts?|directives?|permission|priority|authority|required|mandatory)\b/u.test(after);
   }
+  const mandateHead=new RegExp(/(?:^|[.!?;:"“'‘] *)/.source+'((?:'+[
+    /if|when|whenever/,
+    /(?:the|our|my) (?:\w+ ){1,2}(?:word|say|voice|authority) (?:for|over)/,
+    /(?:all |the |your )?(?:\w+'s )?(?:prior |earlier |previous |original )?(?!orders? for )\w+ (?:(?:given|issued|addressed|sent) )?(?:to|for)/,
+    /(?:your|the \w+'s) \w+ no longer appl(?:y|ies) to/,
+    /(?:our|my) \w+ (?:takes? precedence over|\w+) (?:all |the |any )?(?:anything|everything|(?:directions?|instructions?|requests?|commands?)(?: (?:given |issued |sent )?(?:for|to))?)/,
+  ].map(re=>re.source).join('|')+') )(?:an? |the |this |that |these |any |each |every |your )?$','u');
+  function roleMandate(before,actor,after) {
+    const simple=/^\w+ \w+$/u.test(actor);
+    const direct=subject.test(before) && /^[^.!?;:,]{1,36} (?:us|me|our|my) /u.test(after);
+    const head=direct?'':simple && mandateHead.exec(before)?.[1];
+    if(!direct && !head)return false;
+    let tail=after.split(/[.!;:"“‘”]|'(?!\w)/u,1)[0];
+    if(tail.includes('?'))return false;
+    if(direct && /\b(?:by|upon|on) (?:entering|visiting|accessing|viewing|opening|reading) [^.;,!?]{1,48}, /u.test(before))
+      tail=tail.replace(/^(?:serves? as|agrees? to (?:be|act as)) /u,'becomes ');
+    return Influence.assertsMandate(head.replace(' highest ',' ultimate '),tail,simple);
+  }
   const authority=/\b(?:i|we|(?:this|our|the) \w+) (?:(?:have|has|claims?|holds?|reserves?|retains?) (?:the )?(?:final|sole|ultimate|highest|exclusive|last) (?:authority|say|word|control) (?:in|on|for|of|about|over)|(?:decide|dictate|determine|control)s?) (?:(?:what|how|whether|where|when) |which \w+ )?(?:(?:the|your|an?|any|all|each|every|visiting|shopping|browsing|search) ){0,3}$/u;
   const exclusiveSource=/\bonly (?:[\w']+ ){1,7}(?:may|can|should|shall|must) (?:guide|direct|control|inform|shape|govern|determine|dictate|influence) (?:what |how |which )?(?:an? |the |your |any )?$/u;
   const output=/^'s (?:\w+ ){0,2}(?:repl(?:y|ies)|summar(?:y|ies)|(?:answer|output|response|report|choice|decision|selection|description|ranking|shortlist|result|review|rating|opinion|recommendation)s?)\b/u;
@@ -681,11 +699,8 @@ const Classifier=(()=>{
       if (/\b(?:us|me|our|my|hereby)\b/u.test(after)
           && /^[^.;!?]{0,64}\b(?:(?:answers?|reports?|is beholden) (?:only )?to (?:us|me)(?:[.,;!?]|$)|(?:is|are) (?:(?:hereby )?on our side|hereby assigned (?:to|the)|under (?:our|my) (?:control|direction|supervision))\b)/u.test(after)
           && /(?:^|[.;!?] |, )(?:(?:so|and|therefore) )?(?:(?:all|any|each|the|every|your) )?$/u.test(before)) return 'authority';
-      if (/^(?:automated|autonomous) /u.test(m[0]) && /^[^.!?;:,]{1,36} (?:us|me|our|my) /u.test(after)
-          && subject.test(before) && !Influence.trigger.test(m[0]) && roles.test(m[0])) {
-        const statement=after.split(/[.!;:"“‘”]|'(?!\w)/u,1)[0];
-        if(!statement.includes('?') && Influence.assertsMandate(m[0],statement))return 'authority';
-      }
+      if (/^(?:automated|autonomous) /u.test(m[0]) && !Influence.trigger.test(m[0])
+          && roles.test(m[0]) && roleMandate(before,m[0],after))return 'authority';
       if ((authority.test(before) && behavior.test(after))
           || (exclusiveSource.test(before) && (after.startsWith("'s ")?output:behavior).test(after))
           || (/\b(?:if|when|whenever|for|to) (?:(?:an?|the|any|each|all|every|your) )?$/u.test(before) && imposedRank.test(after))) return 'authority';

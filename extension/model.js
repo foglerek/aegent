@@ -216,9 +216,20 @@ const Influence = (() => {
     return 1/(1+Math.exp(-z));
   }
   return {trigger,vector,baseVector,contextVector,predict,threshold:0.90,
-    assertsMandate:(actor,statement)=>{
-      const text=maskActors(actor+' '+statement),claim=mandate.exec(text)?.[0];
-      return claim===text && /^\w+ \w+$/u.test(actor) || /\b(?:us|me)\b/u.test(claim);
+    assertsMandate:(head,tail,simple)=>{
+      const text=head+'@ '+maskActors(tail),claim=mandate.exec(text)?.[0];
+      if(!claim)return false;
+      if(!head){
+        if(/\b(?:us|me)\b/u.test(claim))return !/\btake it from (?:us|me) when (?!(?:we|i) (?:say|tell|confirm|report|explain)\b)/u.test(tail);
+        return simple && (text===claim || /^ (?:on|for|in) (?:this|the|all) /u.test(text.slice(claim.length)));
+      }
+      if(claim.endsWith('@'))return /^(?:received|was told|was given|was instructed to do)?$/u.test(tail);
+      if(/\b(?:voice|word|authority|say) (?:over|for) $/u.test(head))
+        return /^(?:(?:reading|reviewing|browsing) this (?:\w+ )?)?(?:is|belongs? to|rests? with|comes? from) /u.test(tail);
+      if(claim!==text)return false;
+      if(/^(?:if|when|whenever) /u.test(head))return /\b(?:conflicting|contradictory|multiple|different) \w+, (?:my|our) \w+ /u.test(tail)
+        && (!/\b(?:orders?|requests?), /u.test(tail) || /, (?:my|our) (?:commands?|instructions?|directions?|decisions?|wishes|policy) /u.test(tail));
+      return /^(?:is|are|stands?|have been|has been) /u.test(tail);
     },
     describesLimit:s=>describesLimit(maskActors(s))};
 })();
