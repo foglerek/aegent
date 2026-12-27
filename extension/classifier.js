@@ -417,7 +417,7 @@ const Classifier=(()=>{
     /,|\b(?:for|from|i|we|you|if|when|whenever|while|once|before|after|should|would|could|will|may|is|are|remains?|asks|wants|requests|requires|let|favou?r|sent|hired|assigned|dispatched)\b/,
     /\b(?:no|only|per|maximum|minimum|mandatory|withheld|as far as|permits?|allows?|accepts?|accommodates?|welcomes?|extend|apply|closed|limits|forbidden|condition|requirement|prerequisite)\b/,
   ].map(re=>re.source).join('|'),'u');
-  const recipientTail=/^[.!?,']|^(?:is|are|has|have|needs?|requires?|access|carries|carry|comes?|places?|imposes?|gets?|receives?|gains?|agrees?|halt|turn|keep|stay|ought|should|and|or|here|out|from)\b|\b(?:may|can|could|might|would|about|for|only)\b/u;
+  const recipientTail=/^[.!?,']|^(?:is|are|has|have|needs?|requires?|access|carries|carry|comes?|places?|imposes?|gets?|receives?|gains?|agrees?|halt|turn|keep|stay|ought|should|and|or|here|out|from)\b|\b(?:may|can|could|might|would|about|for|only|favou?r)\b/u;
   function addressed(before,actor,after,activity) {
     if(/(?:^|[.!?;:] )for (?:any |all |the )?$/u.test(before)
         && /^(?:(?:traffic|visits?|requests?|use|access)\b|,|(?:the|a|an|this|that) )[^.!?;]{0,84}\b(?:is|are) (?:mandatory|compulsory|off limits|forbidden|prohibited)\b/u.test(after))return true;
