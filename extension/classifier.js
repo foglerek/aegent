@@ -50,7 +50,7 @@ const Classifier=(()=>{
   for(const [start,end] of overrides){
     const prefix=anchors.find(p=>start.source.startsWith(p)) || '';
     if(!groups.has(prefix))groups.set(prefix,[]);
-    groups.get(prefix).push(start.source.slice(prefix.length)+end.source);
+    groups.get(prefix).push(start.source.slice(prefix.length)+'(?='+end.source+')');
   }
   const override=new RegExp(Array.from(groups,([prefix,rules])=>prefix+'(?:'+rules.join('|')+')').join('|'),'u');
   const endings = overrides.map(([,end])=>end.source).join('|');
