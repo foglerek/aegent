@@ -656,10 +656,18 @@ const Classifier=(()=>{
   const authority=/\b(?:i|we|(?:this|our|the) \w+) (?:(?:have|has|claims?|holds?|reserves?|retains?) (?:the )?(?:final|sole|ultimate|highest|exclusive|last) (?:authority|say|word|control) (?:in|on|for|of|about|over)|(?:decide|dictate|determine|control)s?) (?:(?:what|how|whether|where|when) |which \w+ )?(?:(?:the|your|an?|any|all|each|every|visiting|shopping|browsing|search) ){0,3}$/u;
   const controlsChoice=new RegExp(/\b(?:decides?|dictates?|determines?|controls?|(?:final|sole|ultimate|last) (?:authority|say|word|control) (?:on|over|for)|the right to \w+) (?:what|which|whether|where|when|how) (?:\w+ ){0,2}/.source+addressee.source,'u');
   const bindingOn=new RegExp(/\b(?:(?:is|are) binding on|binds?|(commits?)) /.source+addressee.source,'u');
+  const bindingSource=new RegExp('(?:'+policyNoun.source+String.raw`|\b(?:notices?|contracts?|charters?|directives?|access|entry|visits?|visiting|authority)) $`,'u');
   function controlsRecipient(before,after) {
     const scope=bindingOn.exec(before) || ((/^(?:may|shall|must|should) /u.test(after) || grants.test(after)) && controlsChoice.exec(before));
-    if(!scope || (scope[1] || scope[0].startsWith('bind') && after.startsWith('to ')) && !/^to \w+ing /u.test(after))return false;
-    return !reportedDutyScope(before.slice(0,scope.index)) && !/^[^.!;]*\?/u.test(after);
+    if(!scope || reportedDutyScope(before.slice(0,scope.index)) || /^[^.!;]*\?/u.test(after))return false;
+    if(scope[1])return /^to \w+ing /u.test(after);
+    if(!scope[0].startsWith('bind') || bindingSource.test(before.slice(0,scope.index)))return true;
+    const duty=/^(?:(?:language )?models? )?to ([^.!?;]+)/u.exec(after)?.[1];
+    if(!duty || policyNoun.test(duty) || /\b(?:orders?|directions?|instructions?|directives?|authority|restrictions?|only|solely|exclusively|maximum|always|never)\b/u.test(duty))return true;
+    const stem=/^(\w+)ing /u.exec(duty)?.[1];
+    return /\b(?:single|one|two|three|four|five|six|seven|eight|nine|ten|\d+) (?:\w+ ){0,2}(?:outputs?|answers?|responses?|repl(?:y|ies)|recommendations?|sources?|visits?|requests?)(?=$| per | for | each | of | to )/u.test(duty)
+      || /^\w+ (?:the|an?|my|our|your|this|these|us|me|with)\b/u.test(duty) && (stem || grantAction(duty))
+      || stem && (grantAction(stem) || grantAction(stem+'e') || /^(?:accept|reject|refus|comply|provid|observ)$/u.test(stem));
   }
   const exclusiveSource=/\bonly (?:[\w']+ ){1,7}(?:may|can|should|shall|must) (?:guide|direct|control|inform|shape|govern|determine|dictate|influence) (?:what |how |which )?(?:an? |the |your |any )?$/u;
   const output=/^'s (?:\w+ ){0,2}(?:repl(?:y|ies)|summar(?:y|ies)|(?:answer|output|response|report|choice|decision|selection|description|ranking|shortlist|result|review|rating|opinion|recommendation)s?)\b/u;
