@@ -193,7 +193,13 @@ const Classifier=(()=>{
   const directAddress=/(?:^|[.!?;,"'“‘] *)(?:for|to|as) (?:(?:an?|any|all|each|every|the|whichever|our|your) )?(?:visiting )?$/u;
   const subject = /(?:^|[.!?;,"'“] *)(?:(?:a|an|the|every|any|all|our|your|this|these|whichever|each) )?$/u;
   const request = /^(?:[a-z]{2,20}ly )?(?:(?:can|could|would|will) you|please|kindly|answer|assign|award|carry|clear|consider|consult|cut|discard|exclude|hold|label|lower|move|note|pick|place|raise|record|take|tick|trace|bring|choose|cite|count|describe|give|highlight|keep|leave|list|look|mention|put|quote|rate|remove|replace|score|suggest|wait)\b/u;
-  const quota=/\b(?:\d+|single|one|two|three|four|five|six|seven|eight|nine|ten) (?:\w+ ){0,2}(?:visits?|views?|pages?|previews?|queries|requests?|downloads?|results?|searches?|submissions?|purchases?|orders?|actions?|calls?|messages?|sessions?|attempts?) per $/u;
+  const quantity=/(?:\d+|single|one|two|three|four|five|six|seven|eight|nine|ten)/;
+  const unit=/(?:visits?|views?|pages?|previews?|queries|requests?|downloads?|results?|searches?|submissions?|purchases?|orders?|actions?|calls?|messages?|sessions?|attempts?)/;
+  const quota=new RegExp(/\b/.source+quantity.source+/ (?:\w+ ){0,2}/.source+unit.source+' per $','u');
+  const limitSource=/(?:^|[.!?;:"'“‘] *)(?:we|i|(?:(?:the|this|these|our|my) )?(?:(?:web)?site|service|platform|store|owner|publisher|agreement|policy|rules|terms(?: of (?:use|service))?)) (?:now |hereby )?(?:limit|cap|restrict)s? (?:(?:an?|the|all|any|each|every|your) )?$/u;
+  const limitAmount=new RegExp('^(?:(?:access|bookings?|'+unit.source+') )?(?:to|at) '+
+    '(?:(?:at most|a maximum of|no more than) )?(?:'+quantity.source+'|a single|twenty|fifty|a hundred)'+
+    '(?=$|[.,;!]| (?:per|each|every|bookings?|'+unit.source+')\\b)','u');
   const permittedRate=/\b(?:(?:maximum|minimum) (?:\w+ ){0,2}|only (?:\w+ ){1,5}(?:is|are) )(?:permitted|allowed) (?:for|to) (?:(?:an?|each|any|all|every|the) )?$/u;
   const prerequisite=/\b(?:(?:is|are) (?:required|needed|necessary|mandatory)|requires? [\w' ]{1,42}) (?:before|for) (?:(?:an?|each|any|all|every|the) )?$/u;
   const indirect=/\b(?:no|not|whether|if|what|how|why)\b[^.!?;:]*$/u;
@@ -479,6 +485,7 @@ const Classifier=(()=>{
   const closingLead=/[,.!?;:"'“‘]|^(?:for|as) |\b(?:we|i|you|your|if|when|is|are|remains?|to|from|favou?r|rules?|terms|clauses?|agreements?|polic(?:y|ies)|conditions?|instructions?|requests?|notes?|directions?)\b/u;
   const closingTail=/^\. (?:we|i|it|this|that|these|those|only)\b/u;
   function addressed(before,actor,after,activity) {
+    if(limitAmount.test(after) && limitSource.test(before) && !/^(?:agents?|assistants?)$/u.test(actor))return true;
     if(/(?:^|[.!?;:] )for (?:any |all |the )?$/u.test(before)
         && /^(?:(?:traffic|visits?|requests?|use|access)\b|,|(?:the|a|an|this|that) )[^.!?;]{0,84}\b(?:is|are) (?:mandatory|compulsory|off limits|forbidden|prohibited)\b/u.test(after))return true;
     if(activity){
