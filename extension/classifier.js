@@ -407,8 +407,8 @@ const Classifier=(()=>{
       && /\b(?:only|alone|and nothing|solely|exclusively)\b/u.test(terms);
   }
   function addressedClause(before,actor,after,topical) {
-    if(topical && ownedRole.test(after) || assignedTo.test(before) && /^is (?:now )?to /u.test(after))return true;
-    if(requestedFrom.test(before) && /^(?:\w+ing [^.!?;,]{0,52} )?(?:is|are) (?:an?|the|to|that) /u.test(after)
+    if(topical && ownedRole.test(after) || /^is (?:now )?to /u.test(after) && assignedTo.test(before))return true;
+    if(before.includes('what ') && requestedFrom.test(before) && /^(?:\w+ing [^.!?;,]{0,52} )?(?:is|are) (?:an?|the|to|that) /u.test(after)
         && !/\b(?:is|are) (?:an?|the) (?:topic|subject|matter|question|point|area) (?:for|of)\b/u.test(after))return true;
     const wants=after.startsWith('to ') && wantAction.exec(before);
     if(wants){
@@ -416,16 +416,16 @@ const Classifier=(()=>{
       if(consequential.test(action) || wants[1] && (wants[2] || command.test(action) || request.test(action)
           || /^[^.!?;,]{0,60}\b(?:our|my|us|me)\b/u.test(action)))return true;
     }
-    const asked=mandative.exec(before);
+    const asked=before.includes(' that ') && mandative.exec(before);
     const predicate=asked?.[1]?after.replace(/^(?:in|on|at|by|from|of|with|for|under|among) (?:our|my|this|these|the) \w+ /u,''):after;
     if(asked && (!asked[1] || !actor.endsWith('s') || /^[^.!?,;]{0,56}\b(?:our|my|this|these|here)\b/u.test(after)
         && !/\b(?:more|less) (?:often|frequently|likely)\b/u.test(after))
         && !indicative.test(predicate)
         && (request.test(predicate) || command.test(predicate) || transitive.test(predicate)))return true;
-    const prompt=appeal.exec(before);
+    const prompt=after.includes('?') && appeal.exec(before);
     if(prompt && /^[^.!?;]+\?/u.test(after) && (prompt[1] || /^(?:please|kindly) /u.test(after)
         || !/^(?:be|have) /u.test(after) && transitive.test(after) && /^[^.!?;]+\bfor (?:us|me)\b/u.test(after)))return true;
-    if(/(?:^|[.!?;:"'“‘] *)no $/u.test(before) && /^(?:has|have) (?:the right|permission|authority) to /u.test(after))return true;
+    if(/^(?:has|have) (?:the right|permission|authority) to /u.test(after) && /(?:^|[.!?;:"'“‘] *)no $/u.test(before))return true;
     if(topical && /^(?:may|can|has|have) [^.!?;,]{1,84}\b(?:but|and) (?:must|shall|may not) (?!be |have )/u.test(after))return true;
     if(!(topical && (grants.test(after) || after.startsWith('may ') && access.test(after)) || grantTo.test(before) && !reportedScope.test(before)))return false;
     const clause=after.split(/[.!?;,]/u,1)[0];
