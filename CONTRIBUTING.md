@@ -53,7 +53,7 @@ The classifier checks word prefixes before testing full phrases. When you add a 
 
 ### Model and rule disagreements
 
-The [trainer](train.cjs) first fits the original features. It then holds those coefficients fixed and learns how much [context](scripts/context-training.cjs) should change the log odds. The model sees the text independently of rule decisions. The tests compare fast scoring with a full calculation and check model detections separately from the combined filter.
+The [trainer](train.cjs) first fits the original features. It then holds those coefficients fixed and learns how much [context](scripts/context-training.cjs) should change the log odds. A final fit keeps both sets of coefficients fixed and learns a nonnegative weight for [indirect requests](scripts/appeal-training.cjs) addressed to software. That feature can raise a score but cannot lower it. The model sees the text independently of rule decisions. The tests compare fast scoring with a full calculation and check model detections separately from the combined filter.
 
 By default the sweep counts each authored pair once. Use `--suite` to select named suites, including generated variants. The second command replays the original 659 pairs.
 

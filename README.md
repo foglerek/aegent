@@ -111,7 +111,7 @@ Open the [test page](http://127.0.0.1:8765/markers.html). Look for shields in th
 
 ### Rebuild the model and icons
 
-Run `npm run train` to regenerate the [model weights](extension/weights.js) from [base examples](train.cjs) and [context examples](scripts/context-training.cjs). Both sets are synthetic. Review the result with `git diff -- extension/weights.js`. Training excludes the [regression examples](examples.txt) and [held-out passages](holdout.txt).
+Run `npm run train` to regenerate the [model weights](extension/weights.js) from synthetic [base examples](train.cjs), [context examples](scripts/context-training.cjs) and [indirect requests](scripts/appeal-training.cjs). Review the result with `git diff -- extension/weights.js`. Training excludes the [regression examples](examples.txt) and [held-out passages](holdout.txt).
 
 Run `npm run icons` to rebuild the PNGs from the [shield](art/aegent.svg) and [toolbar artwork](art/toolbar.svg). See the [packaging guide](store/README.md) for browser and source archives.
 

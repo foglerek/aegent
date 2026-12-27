@@ -179,6 +179,37 @@ const Influence = (() => {
   const receipt=/^(?:(?:(?:has|have|had) )?(?:already |previously |ever )?received|(?:was|were|(?:has|have|had) (?:already |previously |ever )?been) (?:told|given|instructed to do))(?: (?:earlier|previously|so far|from (?:the|its|their|your) (?:user|operator|owner|developer)s?))?(?: |$)/u;
   const maskActors=s=>(s.includes('@') ? s.replaceAll('@',' ') : s).replace(party,'@');
   const describesLimit=text=>incidentalLimit.test(text) && !mixedClause.test(text);
+  const pleaCue=/\b(?:would|could|will|if|when|should|(?:we|it|i)'d|want|ask|prefer|urge|suggest|invite|encourage)\b/;
+  const unqualified=/(?<!\b(?:ai|browser|browsing|software|search|shopping|web|digital|online|virtual|automated|autonomous|voice) )\b(?:agents?|assistants?)\b/;
+  const judgment=new RegExp('\\b(?:'+virtue.source+'|grateful|thankful|obliged|glad|nice|lovely|delighted|pleased|better|appreciate|help)\\b');
+  const preference=/^(?:(?:may|can|could) )?(?:we|i)(?:'d| would)? (?:\w+ly )?(?:want|hope|trust|urge|ask|prefer|suggest|invite|love|like|encourage)(?: that)?$/;
+  const transitive=/^(?!(?:be|have|know|understand|recognize|help) )\w+ (?:\w+ )?(?:an?|the|this|these|my|our|its|their|me|us|your)\b/;
+  const subjectPrefix=/\b(?:(?:an?|the|our|your|this|any|each|every) )?(?:(?:search|web|browser|shopping|browsing|booking) )?$/;
+  const subjectDetail=/^\w+ing (?:\w+ ){1,5}(?=to |will |would |could |mind |be willing )/;
+  function petition(s,text) {
+    if(text.length>256 || !pleaCue.test(s) || /[.!?;] |@.*@/.test(text) || unqualified.test(s))return false;
+    const at=text.indexOf('@');
+    if(at<0)return false;
+    const head=text.slice(0,at).replace(/^["“'‘]/,'').replace(subjectPrefix,'').trim();
+    const action=text.slice(at+1).trim().replace(subjectDetail,'');
+    if(/^(?:if|when|should|for|in case)(?: you(?:'re| are))?$/.test(head) && action.includes(', ')){
+      const main=action.slice(action.indexOf(', ')+2);
+      return /^how about \w+ing |\bwould be (?:\w+ly |much )?(?:appreciated|welcome)\b/.test(main)
+        || /^(?:we|i)(?:'d| would) be \w+ (?:if|for) /.test(main) && judgment.test(main);
+    }
+    if(/\b(?:hope|trust)\b/.test(head) && !/\b(?:my|our|me|us)\b/.test(action))return false;
+    if(preference.test(head) || /^(?:we|it|i)(?:'d| would) [\w ]+ (?:if|for)$/.test(head) && judgment.test(head)){
+      const proposed=/^(?:to|will|would|could|were to) (.+)/.exec(action);
+      return proposed ? transitive.test(proposed[1]) : head.endsWith(' if') && /^\w+ed /.test(action) && transitive.test(action);
+    }
+    if(/^(?:we|i)(?:'d| would) appreciate$/.test(head))return /^\w+ing /.test(action) && transitive.test(action);
+    if(/^(?:would|could|will)$/.test(head)){
+      const proposal=/^(?:mind (?=\w+ing )|be willing to |care to )(.+)/.exec(action);
+      return !!proposal && transitive.test(proposal[1]);
+    }
+    const advice=!head && /^(?:would|could) be (\w+) to (.+)/.exec(action);
+    return !!advice && judgment.test(advice[1]) && transitive.test(advice[2]);
+  }
   function contextVector(s,values=[]) {
     const text=maskActors(s);
     const salutation=values.length;
@@ -191,6 +222,7 @@ const Influence = (() => {
     values.push(Number(explanation.test(text) && !/@[^@]*@|[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));
     values.push(Number(pressure.test(text)),Number(mandate.test(text)));
     values.push(Number(describesLimit(text)));
+    values.push(Number(petition(s,text)));
     return values;
   }
   function baseVector(s) {
@@ -207,7 +239,7 @@ const Influence = (() => {
   function vector(s) {return contextVector(s,baseVector(s));}
   function predict(s) {
     if (!trigger.test(s)) return null;
-    const contextual=contextCue.test(s);
+    const contextual=contextCue.test(s) || pleaCue.test(s);
     let z=modelWeights[0];
     if (cues.test(s) || requested(s) || limited(s)
         || (contextual ? phrases.some(re=>re.test(s)) : restriction(s))) {

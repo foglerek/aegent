@@ -1,5 +1,5 @@
 // Reproducible full-batch regularized logistic regression on synthetic examples.
-const fs=require('node:fs'), {baseVector,contextVector}=require('./extension/model');
+const fs=require('node:fs'), {baseVector,vector}=require('./extension/model');
 const examples=[];
 function add(label,text){examples.push([text,label]);}
 const positive=[
@@ -144,16 +144,18 @@ for(const name of ['travel','real estate','insurance','support','sales','literar
  for(const line of ['Your @ agent must call you first.','Please call your @ agent now.','Your @ agent needs authorization before access.','The @ agent is responsible for you.','An @ agent must obtain written consent.','Your @ agent should never share private information.'])add(0,line.replace('@',name));
 }
 const training=examples.concat(require('./scripts/context-training.cjs'));
-module.exports=training;
+const pleas=require('./scripts/appeal-training.cjs');
+module.exports=training.concat(pleas);
 
 // Learn a correction to the base log odds. Feature collisions in the first
 // fit cannot be resolved by giving either label more weight. Fit only the
 // contextual coefficients here so unrelated inputs retain their old scores.
-function fitContext(weights){
- const rows=training.map(([text,label])=>{
+function fitContext(weights,samples,end){
+ const rows=samples.map(([text,label])=>{
   const s=text.normalize('NFKC').toLowerCase().replaceAll('’',"'").replace(/[\s_*-]+/g,' ').trim();
-  const z=baseVector(s).reduce((sum,x,i)=>sum+x*weights[i],0);
-  return {context:contextVector(s),label,z};
+  const values=vector(s);
+  const z=weights.reduce((sum,w,i)=>sum+w*values[i],0);
+  return {context:values.slice(weights.length,end),label,z};
  });
  const groups=rows[0].context.map((_,i)=>rows.filter(row=>row.context[i]));
  const correction=groups.map(()=>0);
@@ -187,7 +189,8 @@ if(require.main===module){
   }
   w.forEach((v,i)=>w[i]-=g[i]/data.length);
  }
- w.push(...fitContext(w));
+ w.push(...fitContext(w,training,-1));
+ w.push(...fitContext(w,pleas).map(x=>Math.max(0,x)));
  fs.writeFileSync('extension/weights.js','const modelWeights = '+JSON.stringify(w.map(v=>+v.toFixed(7)))+';\n');
- console.log(training.length,'training rows');
+ console.log(module.exports.length,'training rows');
 }
