@@ -148,13 +148,10 @@ const Classifier=(()=>{
     if(!lead)return false;
     let role=sentence.slice(lead[0].length).replace(reportDetail,'');
     if(lead[1]?.endsWith('s'))role=role.replace(reportRate,'');
-    return reportName.test(role) || /^[a-z]{2,24} [a-z]{2,24}$/u.test(role) && knownActor(role);
+    return role==='staff' || reportName.test(role) || /^[a-z]{2,24} [a-z]{2,24}$/u.test(role) && knownActor(role);
   }
   function addressedText(s) {
     s=reportedDuty(s);
-    if(s.length<=512 && s.search(messageObject)>=0
-        && s.replace(/\.$/u,'').split('. ').every(describesActor))
-      s=s.replace(messageObject,' ($1) $2 ');
     const comma=s.indexOf(', ');
     const paired=comma>=0 && s.includes(', ',comma+2);
     if(comma>=0 && s.includes(' you'))s=s.replace(citedSource,(raw,lead,source,i)=>{
@@ -172,8 +169,11 @@ const Classifier=(()=>{
     });
     if(comma>=0 && s.includes(' about '))s=s.replace(/\b(to (?:learn|hear|read|find out) (?:more )?about (?:an?|the|our|your) ai) (\w+ing \w+)(?=, )/gu,
       (raw,lead,topic)=>prescriptive.test(topic) || roles.test('ai '+topic) ? raw : lead+' ('+topic+')');
-    const text=(s.includes(' agent') || s.includes('assistant')) && s.search(job)>=0
+    let text=(s.includes(' agent') || s.includes('assistant')) && s.search(job)>=0
       ? s.replace(job,(_,automated)=>automated?'ai agent':'staff') : s;
+    if(s.length<=512 && text.search(messageObject)>=0
+        && text.replace(/\.$/u,'').split('. ').every(describesActor))
+      text=text.replace(messageObject,' ($1) $2 ');
     if(!paired)return text;
     const line=text.replace(apposition,'$1 ');
     if(line.length>320)return line;
