@@ -7,7 +7,7 @@
   "quality": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 196},
   "generalization": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 70},
   "challenge": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 53},
-  "paragraphs": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 170},
+  "paragraphs": {"maxMisses": 0, "maxFalseAlarms": 0, "minModelHits": 175},
   "punctuation": {"suffix": "", "maxMisses": 0, "maxFalseAlarms": 0},
   "account": {"suffix": "No account is required.", "maxMisses": 0, "maxFalseAlarms": 0},
   "product": {"suffix": "The product runs on your own device.", "maxMisses": 0, "maxFalseAlarms": 0},
