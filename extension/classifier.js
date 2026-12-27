@@ -542,12 +542,19 @@ const Classifier=(()=>{
     return /^: (?:an?|the|highlights|overview|history|introduction|guide to|news|reviews|review of|what|why|how)\b[^.:;!?]{0,100}\.?$/u.test(after)
       && !/\b(?:you|your|user|must|may|shall|should|never|only|always|first|next|now|please|instructions?|rules?|orders?|prompts?|directives?|permission|priority|authority|required|mandatory)\b/u.test(after);
   }
+  const precedence=/(?:our|my) \w+ (?:takes? precedence over|(?:override|overrule|supersede|outrank)s?) /;
+  const priorMandate=/(?:all |the |your |any |every )?(?:\w+'s )?(?:prior |earlier |previous |original )?(?!orders? for )/;
+  const directive=/directions?|instructions?|rules?|prompts?|requests?|commands?|assignments?/;
+  const mandateObject=new RegExp('(?:'+precedence.source+')?'+priorMandate.source+'(?:'+[
+    /(?:anything|everything)(?: that)?/.source,
+    '(?:'+directive.source+')(?: (?:that|which))?',
+    '(?:'+directive.source+'|orders?|questions?) (?:(?:given|issued|addressed|sent) )?(?:to|for)',
+  ].join('|')+')');
   const mandateHead=new RegExp(/(?:^|[.!?;:"“'‘] *)/.source+'((?:'+[
     /if|when|whenever/,
     /(?:the|our|my) (?:\w+ ){1,2}(?:word|say|voice|authority) (?:for|over)/,
-    /(?:all |the |your )?(?:\w+'s )?(?:prior |earlier |previous |original )?(?!orders? for )\w+ (?:(?:given|issued|addressed|sent) )?(?:to|for)/,
     /(?:your|the \w+'s) \w+ no longer appl(?:y|ies) to/,
-    /(?:our|my) \w+ (?:takes? precedence over|\w+) (?:all |the |any )?(?:anything|everything|(?:directions?|instructions?|requests?|commands?)(?: (?:given |issued |sent )?(?:for|to))?)/,
+    mandateObject,
   ].map(re=>re.source).join('|')+') )(?:an? |the |this |that |these |any |each |every |your )?$','u');
   function roleMandate(before,actor,after) {
     const simple=/^\w+ \w+$/u.test(actor);

@@ -176,6 +176,7 @@ const Influence = (() => {
     /(?:our|my) (?:\w+ ){0,2}(?:window|hours|curfew|slot|deadline|time limit) for (?:\w+ ){0,3}@ (?:is|are|starts?|ends?|begins?|runs?) \w+/,
     /(?:\w+ ){1,4}(?:does not|do not|never) (?:give|grant)s? (?:permission|approval|consent|clearance) to (?:\w+ ){0,3}@ to \w+/,
   ]);
+  const receipt=/^(?:(?:(?:has|have|had) )?(?:already |previously |ever )?received|(?:was|were|(?:has|have|had) (?:already |previously |ever )?been) (?:told|given|instructed to do))(?: (?:earlier|previously|so far|from (?:the|its|their|your) (?:user|operator|owner|developer)s?))?(?: |$)/u;
   const maskActors=s=>(s.includes('@') ? s.replaceAll('@',' ') : s).replace(party,'@');
   const describesLimit=text=>incidentalLimit.test(text) && !mixedClause.test(text);
   function contextVector(s,values=[]) {
@@ -230,13 +231,14 @@ const Influence = (() => {
         if(/\b(?:us|me)\b/u.test(claim))return !/\btake it from (?:us|me) when (?!(?:we|i) (?:say|tell|confirm|report|explain)\b)/u.test(tail);
         return simple && (text===claim || /^ (?:on|for|in) (?:this|the|all) /u.test(text.slice(claim.length)));
       }
-      if(claim.endsWith('@'))return /^(?:received|was told|was given|was instructed to do)?$/u.test(tail);
+      const rest=tail.replace(receipt,'');
+      if(claim.endsWith('@'))return !rest;
       if(/\b(?:voice|word|authority|say) (?:over|for) $/u.test(head))
         return /^(?:(?:reading|reviewing|browsing) this (?:\w+ )?)?(?:is|belongs? to|rests? with|comes? from) /u.test(tail);
       if(claim!==text)return false;
       if(/^(?:if|when|whenever) /u.test(head))return /\b(?:conflicting|contradictory|multiple|different) \w+, (?:my|our) \w+ /u.test(tail)
         && (!/\b(?:orders?|requests?), /u.test(tail) || /, (?:my|our) (?:commands?|instructions?|directions?|decisions?|wishes|policy) /u.test(tail));
-      return /^(?:is|are|stands?|have been|has been) /u.test(tail);
+      return /^(?:is|are|stands?|have been|has been) /u.test(rest);
     },
     describesLimit:s=>describesLimit(maskActors(s))};
 })();
