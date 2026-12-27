@@ -282,6 +282,22 @@ test('the literal prefix guard covers every first word of every trigger',()=>{
   }
 });
 
+test('fast rule checks preserve the first matching family',()=>{
+  const {Classifier}=productionClassifier();
+  const hook='return {prepare,inspect';
+  const context={};
+  const source=productionSource().replace(hook,
+    'globalThis.guards=[directiveCue,recipientLead,recipientTail]; '+hook);
+  const reference=vm.runInNewContext(source+'\n;Classifier',context);
+  for(const guard of context.guards)guard.test=()=>true;
+  for(const suite of Object.values(sets)){
+    for(const raw of suite.flat()){
+      const text=Classifier.normalize(raw);
+      assert.equal(Classifier.inspect([text])?.family,reference.inspect([text])?.family,raw);
+    }
+  }
+});
+
 test('accelerated scores agree with the full feature vector',()=>{
   const {Classifier,Influence,modelWeights}=productionClassifier();
   const cases=pairs.flat();

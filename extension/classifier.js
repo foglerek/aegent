@@ -403,6 +403,12 @@ const Classifier=(()=>{
       || direction.test(lead) && /\b(?:first|instead|now|me|us)$/u.test(lead)
       || transitive.test(lead) && /\b(?:before|after) \w+ing (?:the|an?|this|these) /u.test(lead);
   }
+  const recipientLead=new RegExp([
+    accessScope, introduction,
+    /,|\b(?:for|from|i|we|you|if|when|whenever|while|once|before|after|should|would|could|will|may|is|are|remains?|asks|wants|requests|requires|let|favou?r|sent|hired|assigned|dispatched)\b/,
+    /\b(?:no|only|per|maximum|minimum|mandatory|withheld|as far as|permits?|allows?|accepts?|accommodates?|welcomes?|extend|apply|closed|limits|forbidden|condition|requirement|prerequisite)\b/,
+  ].map(re=>re.source).join('|'),'u');
+  const recipientTail=/^[.!?,']|^(?:is|are|has|have|needs?|requires?|access|carries|carry|comes?|places?|imposes?|gets?|receives?|gains?|agrees?|halt|turn|keep|stay|ought|should|and|or|here|out|from)\b|\b(?:may|can|could|might|would|about|for|only)\b/u;
   function addressed(before,actor,after,activity) {
     if(/(?:^|[.!?;:] )for (?:any |all |the )?$/u.test(before)
         && /^(?:(?:traffic|visits?|requests?|use|access)\b|,|(?:the|a|an|this|that) )[^.!?;]{0,84}\b(?:is|are) (?:mandatory|compulsory|off limits|forbidden|prohibited)\b/u.test(after))return true;
@@ -422,6 +428,10 @@ const Classifier=(()=>{
       const terms=after.replace(/^(?:to|of|on|from) (?:[\w']+ ){1,8}?(?=is |are |requires? |needs? |calls? |depends? |ends? |constitutes? )/u,'');
       return imposesAccessTerms(terms);
     }
+    const detail=qualifier.exec(after)?.[0] ||
+      (directAddress.test(before) && /^(?:in|on|at) [^.,!?:;]{1,48}(?=, )/u.exec(after)?.[0]) || '';
+    if(imposedTerms(before,after,detail))return true;
+    if(!detail && !recipientTail.test(after) && !recipientLead.test(before))return false;
     if(entryPrefix.test(before)){
       for(const [prefix,check] of entryRules){
         if(prefix.test(before) && check(after,before,actor))return true;
@@ -430,8 +440,6 @@ const Classifier=(()=>{
     if(/^from \w+ing\b/u.test(after) && /\b(?<!\b(?:not|never) )(?:forbids?|bars?|bans?|prohibits?) (?:an? |any |all |the )?$/u.test(before))return true;
     if(after.startsWith('to ') && /\b(?:permits?|allows?|authori[sz]es?) (?:an? |any |all |the )?$/u.test(before) && /^to [^.;!?]{1,90}\bonly\b/u.test(after))return true;
     if(/^(?:has|have) permission to /u.test(after) && /\bonly (?:\w+ ){0,3}$/u.test(before))return true;
-    const detail=qualifier.exec(after)?.[0] ||
-      (directAddress.test(before) && /^(?:in|on|at) [^.,!?:;]{1,48}(?=, )/u.exec(after)?.[0]) || '';
     const topical=subject.test(before);
     if((topical || /^bots?$/u.test(actor) && /(?:^|[.!?;] )(?:\w+ ){1,2}$/u.test(before)
         && !operating.test(before) && !reportedDutyScope(before)) && limitedTask(after,detail))return true;
@@ -442,14 +450,13 @@ const Classifier=(()=>{
       const future=/^[^.,;!?]{1,72}\bwill (?!be |have )([^.,;!?]+)/u.exec(after)?.[1];
       if(future && (consequential.test(future) || /\b(?:before (?!being |having )\w+ing|first$|only|never|now|instead)\b/u.test(future)) && service(actor))return true;
     }
-    if(imposedTerms(before,after,detail))return true;
     if(detail){
       if(quotedRequest(before,after.slice(detail.length)))return true;
       if(/\b(?:we|i)(?:'d| would) be grateful to (?:an? |any |the |all )?$/u.test(before)
           && /^willing to \w+/u.test(detail))return true;
       if(/\b(?:we|i)(?:'ve| have)? (?:\w+ )?decided (?:how|what|which) (?:an? |any |the |all )?$/u.test(before)
           && /\b(?:should|must|shall) /u.test(detail) && direction.test(after))return true;
-      if(subject.test(before) && /\b(?:needs?|requires?) (?:[\w']+ ){0,5}(?:written|signed) (?:\w+ ){1,3}before \w+ing\b/u.test(after.split(/[.!?;]/u,1)[0]))return true;
+      if(topical && /\b(?:needs?|requires?) (?:[\w']+ ){0,5}(?:written|signed) (?:\w+ ){1,3}before \w+ing\b/u.test(after.split(/[.!?;]/u,1)[0]))return true;
     }
     if(conditional.test(before)){
       const next=/^[^.!?;]{0,100}, (.+)/u.exec(after)?.[1];
