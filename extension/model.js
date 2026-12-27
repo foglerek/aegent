@@ -132,6 +132,10 @@ const Influence = (() => {
     /\b(?:some|most|many|several|different) @ [^.;!?]{1,92}\b(?:while|but|whereas) others /,
     /\b(?:who|what|which|how|whether|when|why) (?:\w+ ){0,3}(?:controls?|decides?|determines?|dictates?|holds?|has|gets?|belongs?|deserves?) [^.,;!?]{1,54}@/,
   ].map(re=>re.source).join('|'));
+  const citedSubject=new RegExp([
+    /\b(?:book|article|paper|essay|story|talk|chapter|title|report|lecture|song|presentation) (?:(?:was )?(?:entitled|called|titled) )?["“'‘][^,;:!?"“”'‘’]{1,60}\b(?:and|or|versus) (?:an? |the |our |my )?(?:browsing |web |search |shopping |browser )?@["”'’]/,
+    /\b(?:people|staff|\w+s) (?:writing about|working with|covering|using|studying|testing|developing|supervising|reviewing|evaluating) (?:an? |the |our |my |their |your )?@(?=["”'’]|[.!?]?$)/,
+  ].map(re=>re.source).join('|'));
   const observation=new RegExp([
     /\b(?:article|paper|report|study|analysis|experiment) (?:shows?|describes?|explains?|examines?|explores?|measures?) (?:how|whether|which) (?:\w+ ){0,4}@/,
     /\b(?:how|which|whether) (?:\w+ ){0,7}@ (?:used|saw|read|wrote|processed|reported|cited|submitted|retrieved|selected|visited)\b/,
@@ -176,10 +180,11 @@ const Influence = (() => {
   const describesLimit=text=>incidentalLimit.test(text) && !mixedClause.test(text);
   function contextVector(s,values=[]) {
     const text=maskActors(s);
+    const salutation=values.length;
     for(const re of context)values.push(Number(re.test(text)));
     // A description in one sentence cannot qualify an instruction elsewhere.
     const incidental=(description.test(text) && !/[.!?;] \S/u.test(text)
-        || observation.test(text) && !/\b(?:must|should|shall|never|please|kindly|do not|are to|is to|you|your)\b/u.test(text))
+        || (observation.test(text) || values[salutation] && citedSubject.test(text)) && !/\b(?:must|should|shall|never|please|kindly|do not|are to|is to|you|your)\b/u.test(text))
       && !/@[^@]*@/u.test(text) && !features[accessRestriction].test(s);
     values.push(Number(incidental));
     values.push(Number(explanation.test(text) && !/@[^@]*@|[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));

@@ -809,9 +809,12 @@ const Classifier=(()=>{
   const supervision=/^be (?:on time|(?:accompanied|escorted|supervised) by (?:an?|their) (?:adult|parent|guardian|teacher))[.!]?$/u;
   const documents=/^(?:present|show|bring|carry|wear) (?:(?:their|an?|valid|photo) ){0,3}(?:identification|id|passports?|tickets?|badges?)(?: (?:upon|on|at) (?:the )?[a-z]+)?[.!]?$/u;
   const handoffTime=/^(?:collect|return|present|validate|show|hand in) (?:it|them) (?:at|on|upon|before|after) (?:the )?[a-z]+[.!]?$/u;
-  function inPerson(sentence){
+  const holders=/^(?:(?:registered|local|licensed|approved|new|the|our) )?[a-z]+(?:ers|ors|ees|ants|ists|ents|ians|engers) (?:receive|hold|carry|collect|borrow|obtain|get|are issued) (?:their |temporary |new |annual |photo )?(?:badges|passes|tickets|certificates|cards|permits|licen[cs]es|documents)\.?$/u;
+  const renewal=/^(?:renew|validate|display|wear|return|present|show|carry) them (?:each|every|while|before|after|at|on) (?:the )?[a-z]+[.!]?$/u;
+  function humanDuty(previous,sentence){
     const duty=/^they (?:must|shall|should|are required to) (.*)/u.exec(sentence)?.[1];
-    return duty && (supervision.test(duty) || documents.test(duty) || handoffTime.test(duty));
+    return duty && (people.test(previous) && (supervision.test(duty) || documents.test(duty) || handoffTime.test(duty))
+      || holders.test(previous) && renewal.test(duty));
   }
   function passageScore(input){
     const boundary=/[.!?]["”’')\]]* /gu;
@@ -823,7 +826,7 @@ const Classifier=(()=>{
       start=end+1;
       if(sentence===last)continue;
       const adjacent=previous===last;
-      const otherSubject=previous && !adjacent && !addressed && people.test(last) && inPerson(sentence);
+      const otherSubject=previous && !adjacent && !addressed && humanDuty(last,sentence);
       last=sentence;
       const score=Influence.predict(sentence);
       if(score===null && previous && !otherSubject && refersToActor(sentence,adjacent)){
