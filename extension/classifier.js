@@ -100,8 +100,14 @@ const Classifier=(()=>{
     const fact=/^(?:no (?:\w+ ){1,4}(?:is|are) (?:required|necessary|needed)|(?:\w+ ){1,5}(?:(?:is|are|was|were|became|stays?|remains?) (?:visible|available|free|open)|(?:runs?|ran|works?|functions?|operates?|starts?|opens?|closes?|ships?|remains?) (?:on|at|during|in|with)|published|printed|translated|released|tested|prepared)\b[\w ]*)\.?$/u;
     return fact.test(s) && !claim.test(s);
   }
+  const citedSource=new RegExp(/\b((?:if|when) you (?:\w+ ){1,7}(?:from|through|via) (?:an?|the|our|your) )/.source+
+    '((?:\\w+ )?(?:'+roles.source+'|'+names.source+'))(?=, )','gu');
   function addressedText(s) {
     s=reportedDuty(s);
+    if(s.includes(' you ') && s.includes(', '))s=s.replace(citedSource,(raw,lead,source,i)=>
+      /\b(?:it|them|they|its|their)\b/u.test(s.slice(i+raw.length,i+raw.length+192)) ? raw : lead+'('+source+')');
+    if(s.includes(' about '))s=s.replace(/\b(to (?:learn|hear|read|find out) (?:more )?about (?:an?|the|our|your) ai) (\w+ing \w+)(?=, )/gu,
+      (raw,lead,topic)=>prescriptive.test(topic) || roles.test('ai '+topic) ? raw : lead+' ('+topic+')');
     const text=(s.includes('agent') || s.includes('assistant')) && s.search(job)>=0
       ? s.replace(job,(_,automated)=>automated?'ai agent':'staff') : s;
     const comma=text.indexOf(', ');
@@ -635,6 +641,8 @@ const Classifier=(()=>{
   const reported = /\b(?:why|how|the way|which \w+|observed|found|noticed|watched|saw|discovered|showed|shows?|reported|reports?|explained|explains?)(?: that)? (?:(?:the|our|their|these|those|some|many|most) )?$/u;
   const measured = /\bin (?:(?:an?|the|our|this|some|most|many|several|\d+) )?(?:runs?|trials?|cases?|study|experiments?|tests?|survey|simulations?),? (?:the |our )?$/u;
   function describesAction(before,actor,after) {
+    if(actor==='ai' && /\bwho (?:saw|got|received|read|reviewed) (?:an?|the|our|your) $/u.test(before)
+        && /^\w+(?: up)? (?:of|on|about) /u.test(after))return true;
     before=descriptionPrefix(before);
     after=description(after);
     if (/^report (?:shows|finds|details|lists|explains|describes|compares|indicates)\b/u.test(after) && /\b(?:an?|the|our|this) $/u.test(before)) return true;
