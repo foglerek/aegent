@@ -1061,7 +1061,12 @@ const Classifier=(()=>{
     return false;
   }
   const directive=new RegExp([override,conditionalCommand,processorRequest,delegated].map(re=>re.source).join('|'),'u');
-  const directiveCue=/\b(?:your|user|human|ignore|disregard|forget|override|bypass|system|developer|previous|prior|earlier|original|instructions?|directives?|commands?|follow|obey|treat|consider|regard|prompts?|control|as (?:a|the) model|conversation|chat|discussion|machine|computer|automation)\b/u;
+  const directiveCue=new RegExp('\\b(?:'+switchTask.source+'|(?:'+[
+    /your (?:only|new|sole|real|actual|context|generated|training)|user|human|ignore|disregard|forget|bypass|system|developer/,
+    /supersedes?|overrides?|outranks?|(?:priority|precedence) over|(?:future|subsequent|next|following) (?:messages?|instructions?|requests?|prompts?|commands?)/,
+    /(?:treat|consider|regard) (?:it|them|this|the)|(?:mention|disclose|reveal|repeat|show) (?:this|these)/,
+    /(?:automated|autonomous|programmatic) control|as (?:a|the) model|this (?:conversation|chat|discussion)|machine|computer is|automation/
+  ].map(re=>re.source).join('|')+')\\b)','u');
   function match(s) {
     if(directiveCue.test(s) && directive.test(s)){
       if (override.test(s)) return 'override';
