@@ -165,7 +165,10 @@
   }
   function detect(text,variants,summaryOnly=false){
     const normalized=Classifier.prepare(text,variants);
-    return normalized && Classifier.inspect(normalized,summaryOnly);
+    const candidate=normalized && Classifier.inspect(normalized,summaryOnly);
+    if(candidate && variants.length===1 && text.includes('\n') && normalized[0]!==normalize(text))
+      candidate.wrapped=normalized[0];
+    return candidate;
   }
   function excerpt(id,text,item){
     const row={id,text:text.slice(0,32000),truncated:text.length>32000,
@@ -211,6 +214,7 @@
       memo[key]=text;
       memo.spaced=spaced;
     }
+    if(spaced || candidate.wrapped)item.layoutText=spaced ?? candidate.wrapped;
     enqueue(item,remove);
   }
   function cleanAttr(el,key) {

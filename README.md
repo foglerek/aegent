@@ -53,7 +53,9 @@ The [filter](extension/filter.js) checks page text, comments and attributes such
 
 The [local model](extension/model.js) scores sentences separately. It can link a request to an agent named in an earlier sentence. The highest score applies to the whole passage. A score of 0.90 or higher produces a **Detected** match if no rule matched. Scores are uncalibrated and say nothing about malicious intent.
 
-With history on, a match to a saved passage from the current decision format can trigger a block below that threshold. After a classifier revision, earlier entries stay in history and need a fresh match before they can trigger another block. Startup waits for the initial history checks and the changes queued during them. For subsequent live edits, rules and model scoring run immediately, while history matches can arrive after display. Aegent never trains the model on saved text.
+With history on, a saved decision can trigger a block below that threshold. Aegent checks the text and how line breaks and inline elements divide it into words. After a classifier revision, earlier entries stay in history and need a fresh match before they can trigger another block.
+
+Startup waits for the initial history checks and the changes queued during them. For subsequent live edits, rules and model scoring run immediately, while history matches can arrive after display. Aegent never trains the model on saved text.
 
 Filtering affects what people and screen readers see. Aegent watches for later edits, but a script or agent reading raw page data can see text before filtering runs. It can also miss indirect wording, instructions split across paragraphs, later shadow roots, images, PDFs, editable fields and direct API responses.
 

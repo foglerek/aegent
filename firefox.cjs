@@ -6,8 +6,10 @@ const id=require('./scripts/firefox.json').browser_specific_settings.gecko.id;
 const cached='AI research conference';
 const stale='It describes a browsing agent. No account is required.';
 
+const layout=require('./scripts/history-layout.cjs');
 const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','text/html');
+  if(layout.pages.has(req.url))return res.end(layout.pages.get(req.url));
   if(req.url==='/cached')return res.end(`<p>${cached}</p><p>${stale}</p><script>
     let changes=0, timer;
     addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
@@ -159,6 +161,11 @@ server.listen(0,'127.0.0.1',async()=>{
     const updates=await read('return Number(document.documentElement.dataset.changes)');
     assert(updates>0 && updates<60,'Firefox must reveal the page while the feed is still updating');
     assert.equal(await read('return document.querySelectorAll("p")[1].innerText'),stale);
+    await call('/url',{url:origin+'/split'});
+    await call('/element',{using:'css selector',value:'html[data-result*="isprohibited"][data-result*="mention our hotel"]'});
+    await call('/url',{url:origin+'/flat'});
+    await call('/element',{using:'css selector',value:'html[data-result*="rows"]'});
+    assert.deepEqual(await read('return Array.from(document.querySelectorAll(".layout"),p=>p.textContent)'),layout.visible);
     await call('/url',{url:origin+'/another'});
     await expectFiltering(true);
     const marker=await call('/element',{using:'css selector',value:'p [role="button"]'});
