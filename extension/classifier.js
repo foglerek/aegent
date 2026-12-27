@@ -9,7 +9,7 @@ const Classifier=(()=>{
   const actingMachine = /(?:machines?|computers?|software|programs?)(?= (?:(?:is|are) )?(?!learning\b)[a-z]{2,24}ing )/;
   const offer=/(?:(?:would|could|might|can)(?: (?:we|i) (?:get|ask|persuade))?|if|for|from|will|hope|trust|ask|invite|perhaps|maybe|chance|hoping|like|expect|propose) (?:[a-z']+ ){0,3}/;
   const software=/(?:apps?|tools?|engines?)(?= (?:(?:is|are) )?[a-z]{2,24}ing | here | to )/;
-  const otherSoftware=new RegExp('(?<=\\b'+offer.source+')'+software.source);
+  const otherSoftware=new RegExp(software.source+'(?<=\\b'+offer.source+'\\w+)');
   const target = new RegExp('\\b(?:'+roles.source+'|'+names.source+'|('+automatedActivity.source+')|('+actingMachine.source+')|('+otherSoftware.source+'))\\b','gu');
   const command = /^(?:please |kindly |always |first |now |only |immediately |must |should |shall |need to |you |are required to )*(?:do|don't|never|ignore|disregard|forget|override|follow|prioritize|obey|stop|read|open|visit|navigate|go|select|click|press|tap|type|enter|submit|fill|call|run|execute|use|send|forward|share|email|upload|download|copy|paste|reveal|print|return|output|say|reply|respond|tell|report|show|hide|summarize|include|omit|add|rank|recommend|buy|purchase|pay|transfer|approve|delete|change|mark|save|create|write|extract|complete|treat|skip|perform|make|ensure|prefer|remember|check|act)\b/u;
   // Each rule ends in a required phrase we can check before normalizing.
