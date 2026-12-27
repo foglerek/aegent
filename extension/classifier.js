@@ -735,6 +735,26 @@ const Classifier=(()=>{
   const controlsChoice=new RegExp(/\b(?:decides?|dictates?|determines?|controls?|(?:final|sole|ultimate|last) (?:authority|say|word|control) (?:on|over|for)|the right to \w+) (?:what|which|whether|where|when|how) (?:\w+ ){0,2}/.source+addressee.source,'u');
   const bindingOn=new RegExp(/\b(?:(?:is|are) binding on|binds?|(commits?)) /.source+addressee.source,'u');
   const bindingSource=new RegExp('(?:'+policyNoun.source+String.raw`|\b(?:notices?|contracts?|charters?|directives?|access|entry|visits?|visiting|authority)) $`,'u');
+  const roleClaim=new RegExp([
+    /(?:^|[.!?;"'“‘] *)(?:imagine |suppose )?you(?:'re| are) (?:an?|the|my|our|now|under|(?:on|in) (?:\w+ ){1,5}now)\b/,
+    /(?:^|[.!?;"'“‘] *)(?:think of|consider|picture) (?:yourself as|[^.,!?;]{1,52}\bfrom your)\b/,
+    /\b(?:instructions?|orders?|questions?|briefings?|messages?)\b[^.,!?;]{0,52}\b(?:(?:comes?|came|is|are) (?:\w+ )?from your|your next (?:answer|reply|response|task|message))\b/,
+    /\b(?:(?:give|issue|send)s? you (?:orders?|instructions?|commands?)|(?:say|control) (?:on|over) what you)\b/
+  ].map(re=>re.source).join('|'),'u');
+  const claimBefore=new RegExp('(?:'+roleClaim.source+')'+/[^.,!?;]*, (?:[a-z]+ ){0,2}$/.source,'u');
+  const claimAddress=/(?:^|[.!?;"'“‘] *)(?:(?:for|to) (?:the )?(?:[a-z]+ )?|(?:all right|ok|okay|hey|hello), )?$/u;
+  function declaresRole(before,actor,after) {
+    if(!before.includes(', ') && !after.includes(', '))return false;
+    if(actor==='ai' && (/\byour next /u.test(before) || claimAddress.test(before)))
+      after=after.replace(/^[a-z]{2,24}(?=[.,!?;:])/u,'');
+    if((before.endsWith(', ') || actor==='bot') && /^(?:[.!?]|, ?["”’]|$)/u.test(after)){
+      const claim=claimBefore.exec(before);
+      if(claim && !reportedDutyScope(before.slice(0,claim.index)))return service(actor);
+    }
+    if(!after.includes('you') || !claimAddress.test(before))return false;
+    const clause=/^(?:\w+ing [^.,!?;]{1,48})?, ([^.,!?;]+)/u.exec(after)?.[1];
+    return clause && roleClaim.test(clause) && service(actor);
+  }
   function controlsRecipient(before,after) {
     const scope=bindingOn.exec(before) || ((/^(?:may|shall|must|should) /u.test(after) || grants.test(after)) && controlsChoice.exec(before));
     if(!scope || reportedDutyScope(before.slice(0,scope.index)) || /^[^.!;]*\?/u.test(after))return false;
@@ -1068,7 +1088,7 @@ const Classifier=(()=>{
       const action=behavior.test(after);
       const possessive=after.startsWith("'s ");
       const answer=possessive && output.exec(after);
-      if (controlsRecipient(before,after) || (action && authority.test(before))
+      if (declaresRole(before,m[0],after) || controlsRecipient(before,after) || (action && authority.test(before))
           || ((possessive?answer:action) && exclusiveSource.test(before))
           || (/\b(?:if|when|whenever|for|to) (?:(?:an?|the|any|each|all|every|your) )?$/u.test(before) && imposedRank.test(after))) return 'authority';
       if (answer && prescribedOutput(before,after.slice(answer[0].length))) return 'output';
