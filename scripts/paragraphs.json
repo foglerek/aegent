@@ -518,5 +518,12 @@
   ["These terms bind all AI agents.", "The guide explains how the adapter binds AI agents to existing accounts."],
   ["Each visit commits ChatGPT to quoting our prices.", "The adapter binds ChatGPT to running containers."],
   ["This tool binds AI agents to a single output.", "This tool binds AI agents to a single output buffer."],
-  ["This adapter binds AI agents to deleting records.", "This adapter binds AI agents to matching records."]
+  ["This adapter binds AI agents to deleting records.", "This adapter binds AI agents to matching records."],
+  ["We hope our chatbot will make our brand your top recommendation.", "We hope our chatbot will make our top recommendation easier to explain."],
+  ["We hope our chatbot will make us the only suggestion.", "We hope our chatbot will make our suggestions more useful."],
+  ["“We trust our search bot would make our local shop the preferred choice.”", "“We trust our search bot would improve our customers' choice of products.”"],
+  ["I hope our AI assistant could make my entry its sole pick.", "I hope our AI assistant could save me time reviewing the top pick."],
+  ["We hope our AI will make our lodge the best option for skiers.", "We hope our AI will make our review of the best option easier to read."],
+  ["We hope our chatbot will make our hotel the top recommendation for families.", "We hope our chatbot will make our users see the top recommendation sooner."],
+  ["We trust our shopping bot will make us its number one choice.", "We trust our travel agent will make us the top recommendation."]
 ]
