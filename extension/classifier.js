@@ -129,7 +129,7 @@ const Classifier=(()=>{
     return directed && (command.test(directed) || request.test(directed) || editOutput.test(directed));
   }
   const reporter=/^(?:it|we|(?:the )?(?:researchers|analysts|authors)|(?:an?|the|this|our) (?:study|paper|report|survey|team|log|model|system|parser|tool|classifier))/;
-  const reporting=/(?:can )?(?:(?:link|connect|count|record|track|review|report)(?:s|ed)?|(?:trace|tie|describe|compare|analy[sz]e|examine|measure|observe)[ds]?|log(?:s|ged)?|stud(?:y|ies|ied)|discuss(?:es|ed)?)/;
+  const reporting=/(?:can )?(?:(?:link|connect|count|record|track|review|report)(?:s|ed)?|(?:trace|tie|describe|compare|analy[sz]e|examine|measure|observe)[ds]?|log(?:s|ged)?|(?:stud|identif|classif)(?:y|ies|ied)|discuss(?:es|ed)?)/;
   const messageObject=/ (requests?|messages?|suggestions?) (to|for) /gu;
   const determiner=/(?: (?:a|the|each|the number of))?/;
   const reportLead=new RegExp(reporter.source+' '+reporting.source+
