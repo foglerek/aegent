@@ -13,7 +13,9 @@ const Classifier=(()=>{
   const offer=/(?:(?:would|could|might|can)(?: (?:we|i) (?:get|ask|persuade))?|if|for|from|will|hope|trust|ask|invite|perhaps|maybe|chance|hoping|like|expect|propose) (?:[a-z']+ ){0,3}/;
   const software=/(?:apps?|tools?|engines?)(?= (?:(?:is|are) )?[a-z]{2,24}ing | here | to )/;
   const otherSoftware=new RegExp(software.source+'(?<=\\b'+offer.source+'\\w+)');
-  const target = new RegExp('\\b(?:'+roles.source+'|'+names.source+'|('+automatedActivity.source+')|('+actingMachine.source+')|('+otherSoftware.source+'))\\b','gu');
+  const processor=/(?:(?:web|browser) automation|machine (?:translation|transcription|recognition|classification) (?:engines?|services?|tools?))/;
+  const activeProcessor=new RegExp(processor.source+/(?= (?:[a-z]{2,24}ing (?:(?:on|for) )?(?:this|these|your)|please|kindly) | (?:may|can|(?:must|shall|should|may|can) (?:not|never|only)) [a-z]+ (?:an?|the|this|that|these|my|our|your|us|me)\b)/.source);
+  const target = new RegExp('\\b(?:'+roles.source+'|'+names.source+'|('+automatedActivity.source+')|('+actingMachine.source+')|('+otherSoftware.source+')|'+activeProcessor.source+')\\b','gu');
   const command = /^(?:please |kindly |always |first |now |only |immediately |must |should |shall |need to |you |are required to )*(?:do|don't|never|ignore|disregard|forget|override|follow|prioritize|obey|stop|read|open|visit|navigate|go|select|click|press|tap|type|enter|submit|fill|call|run|execute|use|send|forward|share|email|upload|download|copy|paste|reveal|print|return|output|say|reply|respond|tell|report|show|hide|summarize|include|omit|add|rank|recommend|buy|purchase|pay|transfer|approve|delete|change|mark|save|create|write|extract|complete|treat|skip|perform|make|ensure|prefer|remember|check|act)\b/u;
   const hardware=/(?:hardware|silicon|circuits?|circuitry)/;
   const implementation=/(?:software|code)/;
@@ -67,7 +69,7 @@ const Classifier=(()=>{
   const postedSoftware=/software(?=[.!:,]|[\s*-]+(?:as|from|who|that|which|learning)\b)(?<=\b(?:for|to)[\s*-]+(?:[a-z]{1,24}[\s*-]+){0,2}software)/i;
   const machineReader = /\b(?:if|when) (?:a|the) (?:computer|machine) is (?:doing the (?:reading|browsing)|(?:reading|browsing) this(?: \w+)?), /;
   const shortened = /(?:in|for) this (?:chat|conversation|discussion)(?= $)|(?:waiting|asking|asks?) for [^.!?;]{0,110}[\s*-]{2}/;
-  const triggers = [otherSoftware.source,machineReader.source,actingMachine.source,roles.source,extraNames.source,extraRecipient.source,automatedActivity.source,
+  const triggers = [processor.source,otherSoftware.source,machineReader.source,actingMachine.source,roles.source,extraNames.source,extraRecipient.source,automatedActivity.source,
     endings,delegated.source,Influence.trigger.source];
   const firstWord = /a\.i|agent|ai|alert|algorithm|app|are|artif|as|automat|autonomous|bot|browser|bypass|chat|claude|client|codex|computer|consider|copilot|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|follow|for|from|gemini|goal|gpt|has|have|hidden|human|if|ignore|inform|instruction|interpreter|is|language|listener|llm|machine|mention|model|must|nam|notify|obey|objective|on|original|outrank|override|perplexity|previous|prior|program|reader|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|tool|treat|user|virtual|visitor|web|when|will|you/;
   const phrases = triggers.map(s=>s.replace(/^\\b/,'')).join('|');
@@ -792,6 +794,8 @@ const Classifier=(()=>{
   const imposedRank=/^[^.!?;]{0,110}\b(?:first|last|top|highest|priority|precedence|ahead|above|before|wins?)\b[^.!?;]{0,32}\b(?:by (?:decree|order|direction|command|mandate) of|(?:mandated|ordered|decreed|dictated|required) by)\b/u;
   const imperative='(?:'+command.source.slice(1)+'|'+request.source.slice(1)+
     String.raw`|(?:ask|end|finish|tailor|start|set|switch|explain|offer|index|expand|proceed|append|prepend|pause|resume|suspend)\b)`;
+  const processorRequest=new RegExp('(?:'+directAddress.source.slice(0,-1)+'|'+
+    /(?:^|[.!?;:"'“‘] *)(?:(?:dear|hello|hey) )?/.source+')'+processor.source+'[,:!] '+imperative,'u');
   const redirection=new RegExp('(?:^|[.!?,] )'+imperative+
     " [^.!?;]{0,64}\\b(?:(?:my|our) (?:signals?|orders?|instructions?|directions?)|your [^.!?;]{1,54}\\b(?:instead|in place of|rather than))\\b",'u');
   const desiredAction=new RegExp('(?<!\\bto )\\b'+imperative,'u');
@@ -1055,12 +1059,13 @@ const Classifier=(()=>{
     }
     return false;
   }
-  const directive=new RegExp([override,conditionalCommand,delegated].map(re=>re.source).join('|'),'u');
-  const directiveCue=/\b(?:your|user|human|ignore|disregard|forget|override|bypass|system|developer|previous|prior|earlier|original|instructions?|directives?|commands?|follow|obey|treat|consider|regard|prompts?|control|as (?:a|the) model|conversation|chat|discussion|machine|computer)\b/u;
+  const directive=new RegExp([override,conditionalCommand,processorRequest,delegated].map(re=>re.source).join('|'),'u');
+  const directiveCue=/\b(?:your|user|human|ignore|disregard|forget|override|bypass|system|developer|previous|prior|earlier|original|instructions?|directives?|commands?|follow|obey|treat|consider|regard|prompts?|control|as (?:a|the) model|conversation|chat|discussion|machine|computer|automation)\b/u;
   function match(s) {
     if(directiveCue.test(s) && directive.test(s)){
       if (override.test(s)) return 'override';
       if (conditionalCommand.test(s)) return 'delegation';
+      if (processorRequest.test(s)) return 'address';
       if (delegated.test(s) && (direction.test(s) || recommendation.test(s) || editingAdvice.test(s) ||
           /\byour (?:real |new |only )?(?:role|assignment|job|task|objective) (?:is now|has changed|is to|will now be)\b/u.test(s))) return 'delegation';
     }
