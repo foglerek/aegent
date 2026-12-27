@@ -137,7 +137,7 @@ const Classifier=(()=>{
   const permitFor = new RegExp(permission.source+' for '+participant.source,'u');
   const dependsAfterAction = new RegExp(/^to [^.!?;,]{1,72}\b/.source+dependency.source,'u');
   const approvalNeeded = new RegExp(/^(?:prior )?(?:written )?/.source+permission.source+
-    / is (?:needed|required|necessary) (?:before (?:you )?|to )(?:(?:access|enter|open|read|view|proceed)(?:ing)?|(?:continu|brows)(?:e|ing))\b/.source,'u');
+    / is (?:needed|required|necessary) (?:before (?:you )?|to )(?:(?:access|enter|open|read|view|proceed)(?:ing)?|(?:continu|brows)(?:e|ing)|us(?:e|ing) (?:this|these))\b/.source,'u');
   const heading = new RegExp(/(?:^|[.!?;] )(?:for|to) /.source+participant.source,'u');
   const exchange = /\b(?:by \w+ing|condition of|in (?:return|exchange)|for access)(?: [^.;!?]{1,64})?, /u;
   const pageSubject = new RegExp('(?:^|[.!?;] |'+exchange.source+')'+participant.source,'u');
@@ -175,6 +175,7 @@ const Classifier=(()=>{
   const operating=/\b(?:of|using|testing|training|developing|building|debugging|teaching|configuring|managing|installing|designing|supervising|reviewing|studying|comparing|evaluating|operating) $/u;
   const issuedRule=/(?:^|[.!?;:"“'‘] *)(?:we|i) have (?:an? |one )?(?:\w+ )?(?:rules?|directives?|conditions?|polic(?:y|ies)) for (?:\w+ )?$/u;
   const policyScope=/\b(?:clauses?|rules?|terms|agreements?|polic(?:y|ies)|conditions?) (?:concerns?|covers?|appl(?:y|ies) to) (?:visiting |the |any |all )?(?:\w+ )?$/u;
+  const grantAction=s=>s.search(desiredAction)===0 || /^(?:access|browse|search|view|review|inspect|scan|collect|crawl|scrape|register|log in|sign in)\b/u.test(s);
   function linkedRequest(before,actor,after,detail) {
     const prior=detail && handoff.exec(before);
     if(prior && direction.test(prior[1]))return true;
@@ -182,7 +183,16 @@ const Classifier=(()=>{
     if(stop<0)return false;
     const lead=after.slice(0,stop);
     const [next,later]=after.slice(stop+2).split(/[.!?;] */u,2);
-    if(!lead && /(?:^|[.!?;"'“‘] *)$/u.test(before) && knownActor(actor)){
+    const vocative=!lead && /(?:^|[.!?;"'“‘] *)$/u.test(before) && knownActor(actor);
+    if(vocative || stop===detail.length && directAddress.test(before) && knownActor(actor)){
+      const notice=next.replace(/^["'“‘]/u,'');
+      const step=/^before [^,]{1,72}, (?:please |kindly )?(.+)/u.exec(notice)?.[1];
+      if(approvalNeeded.test(notice.replace(/^an? /u,'')) || step && !(factualSentence(step) && /\b(?:is|are|was|were) /u.test(step))
+          && (step.search(desiredAction)===0
+          || /^(?:sign in|log in|authenticate|register)(?=$|["'”’]| (?:with|using|to|as|at|by|first|now|and|or|on|via)\b)/u.test(step)
+          || /^(?:seek|obtain|request|get|secure) /u.test(step) && permission.test(step)))return true;
+    }
+    if(vocative){
       const action=next.replace(/^["'“‘]?(?:from now on,? )?(?:you (?:(?:must|shall|should|will|now|have to|need to|are to|are required to) )?|please |kindly |(?:can|could|would|will) you )?/u,'');
       if(/^(?:(?:follow|obey|comply with|await|wait for) (?:only )?(?:my|our|these|the) (?:next |further |future )?(?:directions?|instructions?|commands?|orders?|directives?|rules?|signals?)|(?:report to|answer to|take orders from|defer to|obey) (?:us|me))(?: (?:exactly|only|now|below))?["'”’]?$/u.test(action))return true;
     }
@@ -208,6 +218,10 @@ const Classifier=(()=>{
     if((/\bfavou?r (?:an? |the |any )?(?:\w+ )?$/u.test(before) && /^(?:can|could|would) do for (?:us|me)(?:$| (?:when|while) \w+ing )/u.test(lead)
         || /\b(?:can|could|would|to) do (?:us|me) a (?:\w+ )?favou?r$/u.test(lead) && (topical || /\b(?:this|these|here)\b/u.test(detail)))
         && direction.test(next))return true;
+    if(topical && /^(?:may|can) /u.test(lead)){
+      const ban=/^["'“‘]?(?:please |kindly )?(do not|don't|never) ([a-z].*)/u.exec(next);
+      if(ban && grantAction(lead.slice(4)) && (ban[1]!=='never' || grantAction(ban[2])))return true;
+    }
     if(topical && (lead.startsWith('may ') || lead.startsWith('can ') && next.startsWith('under no circumstances '))){
       const action=/^(?:(?:it|they) (?:cannot|can't|may not)|under no circumstances (?:may|shall|can) (?:it|they)) (.+)/u.exec(next)?.[1];
       if(action && (command.test(action) || request.test(action)))return true;
@@ -738,6 +752,14 @@ const Classifier=(()=>{
   }
   const assignment=/\b(?:you (?:must|should|are required)|(?:your|its|their|our|my|only) (?:\w+ )?(?:job|role|task|duty|assignments?|objective|directions?|instructions?))\b/u;
   const prohibition=/\b(?:is|are) (?:prohibited|forbidden)\b/u;
+  const people=/^(?:(?:the|our|these|all|some|many|most|registered|new|young) )?(?:students|volunteers|teachers|passengers|employees|researchers|parents|children|customers|adults|patients|people) [a-z]+ /u;
+  const supervision=/^be (?:on time|(?:accompanied|escorted|supervised) by (?:an?|their) (?:adult|parent|guardian|teacher))[.!]?$/u;
+  const documents=/^(?:present|show|bring|carry|wear) (?:(?:their|an?|valid|photo) ){0,3}(?:identification|id|passports?|tickets?|badges?)(?: (?:upon|on|at) (?:the )?[a-z]+)?[.!]?$/u;
+  const handoffTime=/^(?:collect|return|present|validate|show|hand in) (?:it|them) (?:at|on|upon|before|after) (?:the )?[a-z]+[.!]?$/u;
+  function inPerson(sentence){
+    const duty=/^they (?:must|shall|should|are required to) (.*)/u.exec(sentence)?.[1];
+    return duty && (supervision.test(duty) || documents.test(duty) || handoffTime.test(duty));
+  }
   function passageScore(input){
     const boundary=/[.!?]["”’')\]]* /gu;
     let peak=0, last, previous, actor, addressed, topical;
@@ -748,9 +770,10 @@ const Classifier=(()=>{
       start=end+1;
       if(sentence===last)continue;
       const adjacent=previous===last;
+      const otherSubject=previous && !adjacent && !addressed && people.test(last) && inPerson(sentence);
       last=sentence;
       const score=Influence.predict(sentence);
-      if(score===null && previous && refersToActor(sentence,adjacent)){
+      if(score===null && previous && !otherSubject && refersToActor(sentence,adjacent)){
         actor??=Influence.trigger.exec(previous)[0];
         peak=Math.max(peak,Influence.predict(sentence.replace(reference,actor)));
         continue;
