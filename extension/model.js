@@ -211,7 +211,10 @@ const Influence = (() => {
     return 1/(1+Math.exp(-z));
   }
   return {trigger,vector,baseVector,contextVector,predict,threshold:0.90,
-    assertsMandate:s=>mandate.test(maskActors(s)),
+    assertsMandate:(actor,statement)=>{
+      const text=maskActors(actor+' '+statement),claim=mandate.exec(text)?.[0];
+      return claim===text && /^\w+ \w+$/u.test(actor) || /\b(?:us|me)\b/u.test(claim);
+    },
     describesLimit:s=>describesLimit(maskActors(s))};
 })();
 if(typeof module!=='undefined') module.exports=Influence;
