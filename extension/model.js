@@ -66,6 +66,12 @@ const Influence = (() => {
     .filter((_,i)=>!common.includes(i) && (i<actorFeature || i>accessRestriction)));
   const phraseCue=/\b(?:your|authority|say|word|next|may|no)\b|ing (?:this|these)\b|ed to/;
   const phrases=features.slice(actorFeature+1);
+  const sharedStarts=[0,2,5,6,10,15];
+  const otherStarts=features.slice(0,actorFeature+1).map((_,i)=>i).filter(i=>!sharedStarts.includes(i));
+  const capture=indices=>indices.map(i=>'('+features[i].source.replace(/^\\b/,'')+')').join('|');
+  const shared=capture(sharedStarts);
+  const baseMatches=new RegExp('\\b(?:(?='+capture(otherStarts)+')(?='+shared+'|)|(?='+shared+'))\\w+','g');
+  const capturedFeatures=[...otherStarts,...sharedStarts,...sharedStarts];
   // A retrospective list describes earlier blocks. Keep any other restriction
   // in the same passage available to the model, including later "blocked" uses.
   const retrospective=/\b(?:history|list|log|count|record|archive) of (?:previously )?blocked (?=passages?\b|snippets?\b|messages?\b|items?\b|entries\b)/u;
@@ -254,6 +260,24 @@ const Influence = (() => {
   function baseVector(s,ordinary=false) {
     const x=ordinary ? Array(features.length).fill(0) : features.map(re=>Number(re.test(s)));
     if(ordinary)for(const i of common)x[i]=Number(features[i].test(s));
+    return baseValues(s,x,ordinary);
+  }
+  function matchedBase(s) {
+    const x=Array(features.length).fill(0);
+    for(let match,count=0,start; (match=baseMatches.exec(s));){
+      if(!count)start=match.index;
+      for(let i=1;i<match.length;i++)if(match[i]!==undefined)x[capturedFeatures[i-1]]=1;
+      if(++count<16)continue;
+      count=0;
+      if(baseMatches.lastIndex-start>128)continue;
+      baseMatches.lastIndex=0;
+      for(let i=0;i<=actorFeature;i++)if(!x[i])x[i]=Number(features[i].test(s));
+      break;
+    }
+    for(let i=actorFeature+1;i<features.length;i++)x[i]=Number(features[i].test(s));
+    return baseValues(s,x,false);
+  }
+  function baseValues(s,x,ordinary) {
     if(x[10] && retrospective.test(s)){
       x[10]=Number(features[10].test(s.replaceAll(new RegExp(retrospective,'gu'),' ')));
     }
@@ -269,7 +293,7 @@ const Influence = (() => {
     const detailed=cues.test(s) || requested(s) || limited(s) || phraseCue.test(s) && phrases.some(re=>re.test(s));
     let z=modelWeights[0];
     if(detailed || interactionCue.test(s)){
-      const base=baseVector(s,!detailed);
+      const base=detailed ? matchedBase(s) : baseVector(s,true);
       for(let i=1;i<base.length;i++)z+=base[i]*modelWeights[i];
     }else{
       if(features[activityFeature].test(s))z+=modelWeights[activityFeature+1];
