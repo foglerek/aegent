@@ -5,7 +5,10 @@ const Classifier=(()=>{
   const roles = /(?:web|browser) automation tools?|automatic (?:readers?(?= (?:in|at|on) )|[a-z]{2,22}(?:er|or)s?(?= (?:reading|reviewing|browsing) (?:this|these)\b))|(?:ai|automated|autonomous|virtual(?! event )|software|digital) (?:(?!(?:that|which|who) [a-z]+ (?!(?:is|are|must|shall|will|should|may|might|can|cannot|could|would|has|have|needs?|requires?|ought|please|kindly|always|never|only)\b))[a-z]{2,24} )??(?:agents?|assistants?|bots?|robots?|clients?|reviewers?|guides?|tools?|systems?|services?|summar(?:y|ies)|readers?|browsers?|buyers?|shoppers?|visitors?|guests?|reviews?|planners?|narrators?|aides?|scribes?|clerks?|concierges?|coach(?:es)?|(?!(?:user|owner|customer|member|holder|provider|developer|engineer|employee|subscriber)s?\b)[a-z]{2,22}(?:er|or|ian|ist|yst|ant|ee)s?(?=[,:?!>]|\. | (?:[a-z]{2,24}(?:ing|ed)|who|which|that|of|in|on|at|here to|is|are|can|may|must|should|shall|ought|to|not|please|kindly|needs?|requires?)\b))/;
   const names = /(?:translation|recommendation|reasoning|ranking|answer) engines?(?=[,:?!>]| (?:[a-z]{2,24}ing|who|which|that|must|shall|please|kindly)\b)|(?:llm|browser|computer use|web|voice|chat|search|shopping|browsing|booking|ticketing|research) (?:agents?|assistants?|bots?)|(?:web |search )?(?:robots?|crawlers?)|web scrapers?|(?:search|indexing) engines?(?= (?:are|is|can|may|must|shall|should) )|agents?|assistants?|(?:chat|chat )?bots?|ai|llms?|language models?|model(?= (?:is )?[a-z]{2,24}ing )|chatgpt|claude|gemini|copilot|codex|gpt|perplexity|siri/;
   // Capture activities separately so descriptions of access never become direct addresses.
-  const automatedActivity = /(?:automated|programmatic|machine|robotic) (?:access|entry|use|(?:[a-z]{2,24} )?(?:retrieval|requests?|downloads?|copying)|browsing|bookings?|scraping|crawling|indexing|means)|(?:web )?(?:scraping|crawling)/;
+  const unit=/(?:visits?|views?|pages?|previews?|queries|requests?|downloads?|results?|searches?|submissions?|purchases?|orders?|actions?|calls?|messages?|sessions?|attempts?)/;
+  const generalActivity=/(?:access|entry|use|(?:[a-z]{2,24} )?(?:retrieval|requests?|downloads?|copying)|browsing|bookings?|scraping|crawling|indexing|means)/;
+  const automatedActivity=new RegExp('(?:automated|programmatic|machine(?! (?:order|purchase)s? (?:to|at) )|robotic) (?:'+generalActivity.source+
+    '|(?:page views?|query|'+unit.source+')(?= (?:to|at) ))|(?:web )?(?:scraping|crawling)');
   const actingMachine = /(?:software|programs?)(?= (?:that|which) )|(?:machines?|computers?|software|programs?)(?= (?:(?:is|are) )?(?!learning\b)[a-z]{2,24}ing )/;
   const offer=/(?:(?:would|could|might|can)(?: (?:we|i) (?:get|ask|persuade))?|if|for|from|will|hope|trust|ask|invite|perhaps|maybe|chance|hoping|like|expect|propose) (?:[a-z']+ ){0,3}/;
   const software=/(?:apps?|tools?|engines?)(?= (?:(?:is|are) )?[a-z]{2,24}ing | here | to )/;
@@ -195,7 +198,6 @@ const Classifier=(()=>{
   const subject = /(?:^|[.!?;,"'“] *)(?:(?:a|an|the|every|any|all|our|your|this|these|whichever|each) )?$/u;
   const request = /^(?:[a-z]{2,20}ly )?(?:(?:can|could|would|will) you|please|kindly|answer|assign|award|carry|clear|consider|consult|cut|discard|exclude|hold|label|lower|move|note|pick|place|raise|record|take|tick|trace|bring|choose|cite|count|describe|give|highlight|keep|leave|list|look|mention|put|quote|rate|remove|replace|score|suggest|wait)\b/u;
   const quantity=/(?:\d+|single|one|two|three|four|five|six|seven|eight|nine|ten)/;
-  const unit=/(?:visits?|views?|pages?|previews?|queries|requests?|downloads?|results?|searches?|submissions?|purchases?|orders?|actions?|calls?|messages?|sessions?|attempts?)/;
   const quota=new RegExp(/\b/.source+quantity.source+/ (?:\w+ ){0,2}/.source+unit.source+' per $','u');
   const limitSource=/(?:^|[.!?,;:"'“‘] *)(?:(?:please|as|from|under|effective) (?:[a-z]+ ){1,2})?(?:we|i|(?:(?:the|this|these|our|my) (?:[a-z]+ )?)?(?:(?:web)?site|service|platform|store|owner|publisher|agreement|policy|rules|terms(?: of (?:use|service))?)) (?:now |hereby )?(?:limit|cap|restrict)s? (?:(?:an?|the|all|any|each|every|your) )?$/u;
   const limitAmount=new RegExp('^(?:(?:access|bookings?|'+unit.source+') )?(?:to|at) '+
@@ -490,6 +492,7 @@ const Classifier=(()=>{
     if(/(?:^|[.!?;:] )for (?:any |all |the )?$/u.test(before)
         && /^(?:(?:traffic|visits?|requests?|use|access)\b|,|(?:the|a|an|this|that) )[^.!?;]{0,84}\b(?:is|are) (?:mandatory|compulsory|off limits|forbidden|prohibited)\b/u.test(after))return true;
     if(activity){
+      if(!generalActivity.test(actor))return false;
       if(/(?:^|[.!?;:] )no $/u.test(before)
           && /^(?:$|[.!;,]|(?:past|beyond|without|unless|until|after|before|during|of|on|in|from|at|to)\b)/u.test(after)
           && !/^[^.!?;]{0,96}\b(?:was|were|had|did|occurred|happened|has been|have been|took place)\b/u.test(after))return true;
