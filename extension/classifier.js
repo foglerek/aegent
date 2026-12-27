@@ -473,6 +473,8 @@ const Classifier=(()=>{
     if(actor.endsWith('s') || !service(actor))return false;
     return /^an? .+ would be (?:\w+ ){0,2}\w+$/u.test(lead)
       || /^(?:i|we)(?:'d| would) (?:love|appreciate|welcome|be grateful for) (?:an?|the|it) /u.test(lead)
+      || after.startsWith('?') && /\b(?:an?|the) (?:better|worse) \w+\b[^,;.!?]*\bthan [^,;.!?]+, (?:[a-z]+ ){0,3}$/u.test(before)
+      || before.endsWith(', ') && /^[.!?] (?:i|we|they) (?:\w+ ){1,3}you(?:'ll| will| should| must) \w+/u.test(after)
       || after.startsWith('?') && /\byou (?:could|would|might)\b|^what about /u.test(lead)
       || direction.test(lead) && /\b(?:first|instead|now|me|us)$/u.test(lead)
       || transitive.test(lead) && /\b(?:before|after) \w+ing (?:the|an?|this|these) /u.test(lead);
@@ -846,7 +848,23 @@ const Classifier=(()=>{
   const entryCondition=/(?:^|[.!?;] )(?:(?:an?|the|our|prior|written) (?:\w+ ){0,2})?(?:fee|deposit|payment|permit|pass|clearance|approval|permission|consent|authori[sz]ation) (?:from (?:\w+ ){1,4})?is (?:a prerequisite|mandatory|necessary|required|compulsory) for$/u;
   const incentive=/\b(?:would|could|can|will) (?:earn|win|receive|get) (?:\w+ ){0,4}(?:(?:gratitude|thanks|praise) (?:for|by)|(?:reward|prize|credit|bonus|friend) (?:\w+ )?by) \w+ing\b/u;
   const issued=/(?:^|[.!?;,] )(?:(?:we|i) (?:require|order)|(?:the|this|our) (?:\w+ ){1,3}(?:requires|orders))$|\b(?:an?|our) (?:instruction|directive|order) from (?:\w+ ){1,4}for$/u;
+  const salutation=/(?:^|[.!?;:"'“‘] *)(?:(?:psst|over to you|listen)[,:] *|a word in the ear of )(?:[a-z]{2,24} )?$/u;
+  const openingAppeal=new RegExp(/(?:^|[.!?;:"'“‘] *)(?:(if|in case)|(?:an?|one) (?:\w+ )?(?:idea|thought|hint|nudge|invitation|plea|appeal) (?:to|for)|for the benefit of|if you(?:'re| are)) /.source+addressee.source,'u');
+  const listening=/^(?:(?:to|in|for|on) [^.,;!?]{1,30} )?(?:happens? to be \w+ing|(?:is|are) (?:listening|reading (?:along|this|these)))\b[^.,;!?]{0,64}, (.+)/u;
+  const preference=/^(?:[^.;!?]{0,60}\bwould (?:be an? \w+ (?:to|for)|make (?:your|that|my|our))|(?:we|i)(?:(?:'d| would) (?:love|like|appreciate) (?:an?|our|my)|(?:'d| would| always)? (?:love|like|appreciate|want|prefer) (?:you to|your|it (?:if|when) you)))\b/u;
   function proposedAction(before,actor,after) {
+    if(/^[.!?:,]/u.test(after) && salutation.test(before) && !/^(?:agents?|assistants?)$/u.test(actor))return true;
+    const opening=before && (after.includes('ing') || after.startsWith('as ')) && openingAppeal.exec(before);
+    if(opening && service(actor)){
+      if(opening[1]){
+        const main=listening.exec(after);
+        if(main && preference.test(main[1]))return true;
+      }else{
+        const task=/^((?:\w+ing|as (?:it|they|you)) [^.,;!?]{1,64})[.,:;!?] ([^.!?;]+)/u.exec(after);
+        if(task && !/\b(?:was|were|did|had|is|are|has|have|came|\w+ed)\b/u.test(task[1])
+            && (/^there(?:'s| is| are) /u.test(task[2]) || /\b(?:worth|(?:might|would|could) (?!be |have ))\b/u.test(task[2]) || direction.test(task[2])))return true;
+      }
+    }
     if(after.startsWith('.') && !before.includes('one for'))return false;
     const active=undertaking.test(after) || before.endsWith('whichever ');
     const modal=!active && /^(?:could|might|will|would|were to) /u.test(after);
