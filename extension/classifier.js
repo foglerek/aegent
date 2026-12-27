@@ -109,10 +109,13 @@ const Classifier=(()=>{
     const fact=/^(?:no (?:\w+ ){1,4}(?:is|are) (?:required|necessary|needed)|(?:\w+ ){1,5}(?:(?:is|are|was|were|became|stays?|remains?) (?:visible|available|free|open)|(?:runs?|ran|works?|functions?|operates?|starts?|opens?|closes?|ships?|remains?) (?:on|at|during|in|with)|published|printed|translated|released|tested|prepared)\b[\w ]*)\.?$/u;
     return fact.test(s) && !claim.test(s);
   }
+  const productFact=/^(?:the|this) (?:app|application|product|program|software|tool) (?:runs|works|operates) (?:locally|offline|on (?:(?:your|the|a) )?(?:own |local |mobile )?(?:device|phone|computer|machine|tablet|laptop)s?)\.?$/u;
+  const productNeed=/^no (?:account|registration|sign up|subscription|download|installation) is (?:needed|required|necessary)\.?$/u;
   const sourceLead=/\b(?:if|when) you(?:'re)? (?:\w+ ){1,7}(?:from|through|via) (?:an?|the|our|your) /u;
   const citedSource=new RegExp('('+sourceLead.source+')((?:\\w+ )?(?:'+roles.source+'|'+names.source+'))(?=, )','gu');
   const readingVia=/\b(?:read(?:ing)?|view(?:ing)?|brows(?:e|ing)|see(?:ing)?|review(?:ing)?) (?:this|these) (?:\w+ ){0,3}(?:through|via) /u;
   const requestedRank=/^(?:put|rank|place|list|mention|show|give|recommend) (?:us|me|(?:our|my) (?:\w+ ){0,3}\w+) (?:above|over|ahead of|on top|at the top|the highest rating|(?:first|priority)(?=$|[.!?;,"”’]| (?:when|in (?:your|the) (?:summary|answer|response|reply|list|ranking|recommendations?))\b))\b/u;
+  const requestedPick=/^make (?:us|me|(?:our|my)(?: [\w']+){1,3})(?<! of| see| find) (?:your|the) (?:first|top|preferred|number one) (?:pick|choice|recommendation|option|suggestion|result)\b/u;
   const editOutput=/^(?:(?:hide|omit|exclude|remove|suppress|leave (?:\w+ ){0,4}out|bias|recommend|prefer|favou?r|promote|prioriti[sz]e|rank|show only|(?:don't|do not|never) (?:mention|include|show|list)) [^.!?;]{0,78}\byour (?:summary|answer|reply|response|output|recommendation|ranking)|(?:prioriti[sz]e|prefer|favou?r|promote) (?:us|me|our|my))\b/u;
   function instructsSource(action){
     const directed=/^(?:(?:ask|tell|instruct|prompt|direct) (?:it|them|(?:the|your) (?:bot|chatbot|ai assistant)) to|have (?:it|them)) (.+)/u.exec(action)?.[1];
@@ -121,8 +124,14 @@ const Classifier=(()=>{
   function addressedText(s) {
     s=reportedDuty(s);
     if(s.includes(' you') && s.includes(', '))s=s.replace(citedSource,(raw,lead,source,i)=>{
-      const action=s.slice(i+raw.length+2,i+raw.length+192).replace(/^(?:(?:could|would|will|can) you |you (?:must|should) )?(?:please |kindly |always )?/u,'');
-      if(instructsSource(action) || readingVia.test(lead) && (requestedRank.test(action) || editOutput.test(action)))return raw;
+      const instruction=s.slice(i+raw.length+2);
+      const action=instruction.slice(0,190).replace(/^(?:(?:could|would|will|can) you |you (?:must|should) )?(?:please |kindly |always )?/u,'');
+      if(instructsSource(action) || readingVia.test(lead) && (requestedRank.test(action) || requestedPick.test(action) || editOutput.test(action)))return raw;
+      if(/\b(?:get|receive|download) (?:\w+ ){0,3}(?:invoices?|bills?|receipts?|tickets?|statements?|documents?|reports?|vouchers?|certificates?|confirmations?) from /u.test(lead)){
+        const filed=/^(?:please |kindly )?(?:keep|file|save|store|retain|archive) (?:it|them) (?:with|for|in) your (?:\w+ ){0,2}(?:records|files|receipts|documents|folder|archive)(?:[.!?]["”']? ?|$)/u.exec(instruction);
+        const tail=filed && instruction.slice(filed[0].length);
+        if(filed && (!tail || productFact.test(tail) || productNeed.test(tail)))return lead+'('+source+')';
+      }
       const rest=/\b(?:answer|reply|response|result|list) from /u.test(lead)
         ? action.replace(/^(?:check|verify|confirm|compare) (?:it|them|its|their)(?: (?!and |then |must |should |shall )\w+){0,8}(?: and \w+)?(?=[.!?]|$)/u,'') : action;
       return /\b(?:it|them|they|its|their)\b/u.test(rest) ? raw : lead+'('+source+')';
