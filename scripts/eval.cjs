@@ -42,6 +42,9 @@ async function session(engine,source,build,url){
     }
     sample.warmup=await collect('large',sample.samples);
     sample.denseWarmup=await collect('dense',sample.dense);
+    sample.paint=[];
+    sample.paintWarmup=await collect('paint',sample.paint);
+    assert([sample.paintWarmup,...sample.paint].every(v=>v.paintMs>0),name+' did not report first contentful paint');
     sample.edges=await visit('edges');
     sample.edits=await visit('edits');
     if(build==='candidate' || fs.existsSync(path.join(source,'classifier.js'))){
@@ -78,7 +81,7 @@ function summarize(name,sessions){
   const previousFailures=report.failures.length;
   for(const s of current){
     if(s.stream.errors || s.deferred.errors || s.edges.errors.length || s.edits.errors)fail('stream, deferred scripts, isolated edits or edge fixture failed');
-    if([s.warmup,...s.samples,s.denseWarmup,...s.dense].some(v=>v.errors || v.early))fail('incorrect or premature frame');
+    if([s.warmup,...s.samples,s.denseWarmup,...s.dense,s.paintWarmup,...s.paint].some(v=>v.errors || v.early))fail('incorrect or premature frame');
   }
   result.behaviorPassed=report.failures.length===previousFailures;
   summary.push('','| Median per batch | Base | Candidate | Change |','|---|---:|---:|---:|');
@@ -95,6 +98,7 @@ function summarize(name,sessions){
     compare(label,s=>s.samples.map(v=>v[key]),budgets[key]);
     compare('AI mentions / '+label,s=>s.dense.map(v=>v[key]),budgets[key]);
   }
+  compare('First contentful paint (ms)',s=>s.paint.map(v=>v.paintMs),budgets.readyMs);
   compare('Six isolated edits (ms)',s=>s.edits.times,budgets.editsMs);
   compare('2,049 adjacent text nodes (ms)',s=>s.edits.fragments,budgets.editsMs);
   for(const key of Object.keys(current[0].classifier)){

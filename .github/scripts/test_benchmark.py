@@ -29,6 +29,16 @@ class CommentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             benchmark.render(report)
 
+    def test_varied_writing_shows_up_in_totals_and_on_its_own(self):
+        counts = {'tp': 3, 'fp': 1, 'fn': 2, 'tn': 4}
+        old = dict(base=counts, candidate=counts, passed=True)
+        new = dict(base=counts, candidate=dict(counts, tp=4, fn=1), passed=True)
+        results = {'audit': dict(text=old, attribute=old), 'varied': dict(text=new, attribute=new)}
+        data = dict(behaviorPassed=True, medians={}, accuracy=results)
+        text = benchmark.render(dict(failures=[], results={'Chrome 160.0': data}))
+        self.assertIn('Text TP | ✅ Pass | 6.00 | 7.00 | +1.00 (16.7% better)', text)
+        self.assertIn('Varied writing / Labels FN | ✅ Pass | 2.00 | 1.00 | -1.00 (50.0% better)', text)
+
     @patch.object(benchmark, 'read_report', side_effect=ValueError())
     @patch.object(benchmark, 'api')
     def test_rerun_and_stale_results(self, api, read):

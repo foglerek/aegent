@@ -89,6 +89,18 @@ function measure(count,dense){
       return requestAnimationFrame(frame);
     }
     const readyMs=performance.now();
+    if(location.pathname==='/paint'){
+      function painted(){
+        const paint=performance.getEntriesByName('first-contentful-paint','paint')[0];
+        if(!paint && performance.now()-readyMs<5000)return requestAnimationFrame(painted);
+        const verified=check(main,count);
+        const sentinel=Number(!!last.querySelector('[role="button"]'));
+        window.result={paintMs:paint?.startTime,readyMs,early,rows:count,
+          blocked:verified.blocked+sentinel,errors:verified.errors+1-sentinel+Number(early>0)};
+      }
+      requestAnimationFrame(painted);
+      return;
+    }
     const initial=check(main,count);
     const end=Number(!!last.querySelector('[role="button"]'));
     requestAnimationFrame(()=>{
@@ -497,6 +509,7 @@ const server=http.createServer((req,res)=>{
   if(pages.has(req.url))return res.end(pages.get(req.url));
   if(req.url==='/benchmark' && benchmark)return res.end(benchmark);
   if(req.url==='/release')release?.();
+  if(req.url==='/paint')return res.end(large);
   res.end(req.url==='/large'?large:'');
 });
 function stats(samples,key){

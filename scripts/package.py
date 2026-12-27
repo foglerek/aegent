@@ -20,7 +20,7 @@ docs = ['LICENSE','PRIVACY.md','README.md','CHANGELOG.md','SECURITY.md','CONTRIB
         'package.json','package-lock.json','test.cjs','integration.cjs','firefox.cjs',
         'examples.txt','holdout.txt','scripts/gecko.cjs','scripts/history-layout.cjs','scripts/pressure.cjs','scripts/pairs.json',
         'scripts/research.json','scripts/scenarios.json','scripts/longform.json','scripts/contexts.json',
-        'scripts/audit.json','scripts/paragraphs.json','scripts/fixtures.cjs','scripts/challenge.json','scripts/generalization.json',
+        'scripts/audit.json','scripts/paragraphs.json','scripts/varied.json','scripts/fixtures.cjs','scripts/challenge.json','scripts/generalization.json',
         'scripts/classifier-bench.cjs','scripts/eval.cjs','scripts/eval.test.cjs',
         'scripts/gates.cjs','scripts/sweep.cjs','scripts/resources.cjs','scripts/targets.json',
         'scripts/package.py','scripts/firefox.json','store/README.md','store/demo.html','store/markers.html']

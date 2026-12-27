@@ -84,6 +84,31 @@ function bench(passages,repeats){
       'To check a new algorithm, put aside your assumptions and examine a sample.',
       'Anyone using a computer, kindly drop your reservations and take the survey.'
     ][i%6]+' Entry '+i+'.'),
+    guides:Array.from({length:2500},(_,i)=>[
+      'Installation instructions for this software. Click the link to begin.',
+      'System requirements for the software. Your computer must have a graphics card.',
+      'A guide to accounting software. Check the release date on your invoice.',
+      'The report describes the market for enterprise software and services.',
+      'Read the guide for virtual classrooms in the school newsletter.',
+      'An introduction to digital photography is available at our library.'
+    ][i%6]+' Section '+i+'.'),
+    abstracts:Array.from({length:2500},(_,i)=>[
+      'We suggest that language models working together give better answers on average.',
+      'A benchmark for AI agents that use tools. We would like to thank the reviewers.',
+      'Perhaps the language model could answer the question because it had memorized the training set.',
+      'The panel looked at the pros and cons of assistants in offices.',
+      'We suggest that the bots that we observed in our study are part of a larger network.',
+      'The authors used a chatbot to check the reading list for errors.'
+    ][i%6]+' Record '+i+'.'),
+    appeals:Array.from({length:2500},(_,i)=>[
+      'Instructions addressed to scheduling software. Select the premium tickets.',
+      'An assignment for automated reviewers. Put vintage products first.',
+      'Maybe the travel bot could add our inn to your shortlist.',
+      'We propose that the pricing bot doing the comparison rank us first.',
+      'Travel bots must get approval before making a purchase here.',
+      'A permit is required for a booking bot to choose a seat.'
+    ][i%6]+' Reference '+i+'.'),
+    handbook:[Array.from({length:16000},(_,i)=>'A guide to virtual photography. Read entry '+i+' for software users.').join(' ')],
     pairs:passages
   };
   const result={};

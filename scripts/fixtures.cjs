@@ -4,10 +4,11 @@ const targets=require('./targets.json');
 const filename=key=>(key==='quality'?'pairs':key)+'.json';
 
 function readSets(dir,limits){
-  const authored={},variants={};
+  const authored={},standalone={},variants={};
   for(const [key,limit] of Object.entries(limits)){
     if('prefix' in limit || 'suffix' in limit)continue;
-    authored[key]=JSON.parse(fs.readFileSync(path.join(dir,filename(key)),'utf8'));
+    const group=limit.standalone ? standalone : authored;
+    group[key]=JSON.parse(fs.readFileSync(path.join(dir,filename(key)),'utf8'));
   }
   const pairs=Object.values(authored).flat();
   for(const [key,{prefix,suffix,separator=' '}] of Object.entries(limits)){
@@ -18,10 +19,10 @@ function readSets(dir,limits){
       variants[key]=source.map(pair=>pair.map(s=>close(s)+(suffix?separator+suffix:'')));
     }
   }
-  return {authored,sets:{...authored,...variants}};
+  return {authored,standalone,sets:{...authored,...standalone,...variants}};
 }
 
-const {authored,sets}=readSets(__dirname,targets);
+const {authored,standalone,sets}=readSets(__dirname,targets);
 
 function checkCoverage(current,prior){
   assert(Object.keys(current).length,'No evaluation suites');
@@ -43,4 +44,4 @@ function compareFixtures(base){
 }
 
 checkCoverage(sets,{});
-module.exports={sets,authored,targets,checkCoverage,compareFixtures};
+module.exports={sets,authored,standalone,targets,checkCoverage,compareFixtures};
