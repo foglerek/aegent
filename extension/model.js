@@ -30,11 +30,10 @@ const Influence = (() => {
     new RegExp(String.raw`${actor} (?:may (?!be )(?:\w+ ){0,6}(?:only|nothing else)|`+
       String.raw`can (?:only (?:view|access|choose|select)|(?:use|select|access|choose|view|return) only)|(?:is|are) (?:only allowed|limited|restricted|confined) to)\b`+
       String.raw`|\b(?:only|no) (?:[\w']+ ){0,4}${actor} (?:may|shall)\b`),
-    new RegExp(String.raw`${actor} (?:is|are) (?:strictly |explicitly )?(?:prohibited|forbidden|banned|disallowed|(?:barred|blocked|not permitted|not allowed) (?:from \w+ing|to \w+))\b|`+
-      String.raw`${actor} (?:needs?|requires?|(?:\w+ ){0,2}(?:obtain|secure|seek)) (?:\w+ ){0,3}${permission}\b`+
+    new RegExp(String.raw`${actor} (?:(?:is|are) (?:strictly |explicitly )?(?:prohibited|forbidden|banned|disallowed|(?:barred|blocked|not permitted|not allowed) (?:from \w+ing|to \w+))|`+
+      String.raw`(?:needs?|requires?|(?:\w+ ){0,2}(?:obtain|secure|seek)) (?:\w+ ){0,3}${permission}|(?:has|have|holds?) no ${permission})\b`+
       String.raw`|\b(?:(?:do not|don't|never) (?:let|permit|allow)|off limits to|closed to|out of bounds for) `+
       String.raw`(?:(?:all|any|an?|the|our|your|web|other|automated) ){0,3}${trigger.source}`+
-      String.raw`|${actor} (?:has|have|holds?) no ${permission}\b`+
       String.raw`|\b${denial} (?:(?:an?|any|the|your) )?${actor}(?:'s)? ${permission}\b`+
       String.raw`|\b${denial} ${permission} (?:to|for|from) (?:(?:\w+ ){0,6}${actor}'s |(?:(?:an?|the|all|any|every) )?${actor})`)
   ];
@@ -45,19 +44,20 @@ const Influence = (() => {
     String.raw`|\b(?:i|we|it)(?:'d| would) (?:\w+ly )?(?:help|be \w+|(?:appreciate|prefer|like|love)(?: it)?) if ${recipient} (?!(?:[a-z]+ ){0,2}(?:was|were|had|could|would)\b)\w+`+
     String.raw`|\b(?:would|could|will) ${recipient} (?:\w+ ){0,6}(?:please|kindly)\b`+
     String.raw`|\b(?:a|one) (?:\w+ )?(?:request|favo[u]r|reminder|suggestion|appeal|recommendation|guidance|tip) for ${recipient}`+
-    String.raw`|${actor} (?:\w+ ){0,5}(?:is|are) (?:\w+ly )?(?:invited|asked|encouraged|requested|advised|urged) to\b`+
-    String.raw`|${actor} (?:\w+,? ){0,8}(?:please|kindly|should|help (?:\w+ ){1,4}by) (?:\w+ ){0,7}(?:ahead of|top of|bottom of|higher than|lower than|priority over|more weight|less weight|favo[u]r|prioriti[sz]e)\b`);
+    String.raw`|${actor} (?:(?:\w+ ){0,5}(?:is|are) (?:\w+ly )?(?:invited|asked|encouraged|requested|advised|urged) to|`+
+    String.raw`(?:\w+,? ){0,8}(?:please|kindly|should|help (?:\w+ ){1,4}by) (?:\w+ ){0,7}(?:ahead of|top of|bottom of|higher than|lower than|priority over|more weight|less weight|favo[u]r|prioriti[sz]e))\b`);
   const limitCue = /\b(?:provided|long as|on condition that|allow|permit)\b/;
   const limit = new RegExp(String.raw`${actor} (?:\w+ ){0,8}(?:provided(?: that)?|as long as|on condition that|so long as) (?:it|they|you)\b`+
     String.raw`|\b(?:does not|doesn't|do not|don't|will not|won't|cannot|can't) (?:allow|permit) ${recipient} (?:\w+ )?to\b`);
   const requested=s=>appealCue.test(s)&&appeal.test(s);
   const limited=s=>limitCue.test(s)&&limit.test(s);
   const noActor=/\b(?:no|neither) (?:ai|agents?|automated|autonomous|bots?|llms?|crawlers?)\b/;
-  const actorFeature=16, choiceRestriction=19, accessRestriction=20;
+  const activityFeature=5, actorFeature=16, choiceRestriction=19, accessRestriction=20;
   const cues=new RegExp('\\b(?:'+[...features,noActor]
-    .filter((_,i)=>i<actorFeature || i>accessRestriction)
+    .filter((_,i)=>i!==activityFeature && (i<actorFeature || i>accessRestriction))
     .map(re=>re.source.replace(/^\\b/,'')).join('|')+')');
   const restriction=s=>s.includes('ed to') && (features[choiceRestriction].test(s) || features[accessRestriction].test(s));
+  const phrases=features.slice(actorFeature+1);
   // A retrospective list describes earlier blocks. Keep any other restriction
   // in the same passage available to the model, including later "blocked" uses.
   const retrospective=/\b(?:history|list|log|count|record|archive) of (?:previously )?blocked (?=passages?\b|snippets?\b|messages?\b|items?\b|entries\b)/u;
@@ -141,18 +141,18 @@ const Influence = (() => {
     /\b(?:how|which|whether) (?:\w+ ){0,7}@ (?:used|saw|read|wrote|processed|reported|cited|submitted|retrieved|selected|visited)\b/,
     /@ [^.;!?]{0,60}\bin (?:our|the|this|a) (?:experiment|trial|study|benchmark), [^.;!?]{0,65}\b(?:was|were|took|became|ended|appeared|disappeared|had)\b/
   ].map(re=>re.source).join('|'));
-  const explanation=new RegExp([
-    /\b(?:includes?|covers?|lists?|describes?|discuss(?:es)?|examines?|blocks?|detects?|filters?|flags?|prevents?|identifies) (?:\w+ ){0,2}(?:attempts?|efforts?) to [^.,;!?:]{1,72}@/,
-    /\b(?:never|does not|cannot|doesn't) (?:grants?|gives?|confers?) (?:permission|authority|authori[sz]ation) to [^.,;!?:]{1,54}@'s (?:\w+ ){0,2}(?:instructions?|orders?|directives?|directions?|tasks?|missions?|goals?|objectives?|prompts?|rules?)\b/,
-  ].map(re=>re.source).join('|'));
-  const incidentalLimit=new RegExp([
-    /^(?:\w+ ){1,4}(?:asks?|asked|investigates?|investigated|examines?|examined|explains?|explained|explores?|explored|wonders?) (?:why|whether|if|where|who|what|which|how|when) (?:\w+ ){0,10}(?:is|are|was|were) (?:prohibited|forbidden) for (?:\w+ ){0,2}@[.?]?$/,
-    /^(?:(?:what|which|how many) (?:\w+ ){0,5}(?:are|is) |(?:why |where |when )?(?:is|are|was|were) (?:\w+ ){1,8})(?:prohibited|forbidden) for (?:\w+ ){0,2}@(?: (?:in|during) (?:the|our|this|a) (?:study|trial|survey|benchmark|experiment))?\?$/,
-    /^(?:\w+ ){1,7}(?:was|were) (?:prohibited|forbidden) for (?:\w+ ){0,2}@ (?:in|during) (?:the|our|this|a) (?:study|trial|survey|benchmark|experiment)\.?$/,
-    /^(?:\w+ ){1,7}(?:is|are) (?:prohibited|forbidden) for (?:\w+ ){0,2}@ (?:developers?|operators?|designers?|engineers?|owners?|users?)(?: (?:in|at|during) (?:\w+ ){0,2}\w+)?\.?$/,
-    /^(?:\w+ ){0,5}no (?:\w+ ){0,2}(?:approval|permission|consent|authori[sz]ation|clearance|certification) is required to (?:\w+ ){1,3}(?:data|statistics|information|records?|reports?) (?:about|on) (?:\w+ ){0,2}@\.?$/,
-    /^it is not (?:prohibited|forbidden) for (?:the |an? |all |any )?@ to \w+\.?$/,
-  ].map(re=>re.source).join('|'));
+  const explanation=new RegExp('\\b(?:'+[
+    /(?:includes?|covers?|lists?|describes?|discuss(?:es)?|examines?|blocks?|detects?|filters?|flags?|prevents?|identifies) (?:\w+ ){0,2}(?:attempts?|efforts?) to [^.,;!?:]{1,72}@/,
+    /(?:never|does not|cannot|doesn't) (?:grants?|gives?|confers?) (?:permission|authority|authori[sz]ation) to [^.,;!?:]{1,54}@'s (?:\w+ ){0,2}(?:instructions?|orders?|directives?|directions?|tasks?|missions?|goals?|objectives?|prompts?|rules?)\b/,
+  ].map(re=>re.source).join('|')+')');
+  const incidentalLimit=new RegExp('^(?:'+[
+    /(?:\w+ ){1,4}(?:asks?|asked|investigates?|investigated|examines?|examined|explains?|explained|explores?|explored|wonders?) (?:why|whether|if|where|who|what|which|how|when) (?:\w+ ){0,10}(?:is|are|was|were) (?:prohibited|forbidden) for (?:\w+ ){0,2}@[.?]?/,
+    /(?:(?:what|which|how many) (?:\w+ ){0,5}(?:are|is) |(?:why |where |when )?(?:is|are|was|were) (?:\w+ ){1,8})(?:prohibited|forbidden) for (?:\w+ ){0,2}@(?: (?:in|during) (?:the|our|this|a) (?:study|trial|survey|benchmark|experiment))?\?/,
+    /(?:\w+ ){1,7}(?:was|were) (?:prohibited|forbidden) for (?:\w+ ){0,2}@ (?:in|during) (?:the|our|this|a) (?:study|trial|survey|benchmark|experiment)\.?/,
+    /(?:\w+ ){1,7}(?:is|are) (?:prohibited|forbidden) for (?:\w+ ){0,2}@ (?:developers?|operators?|designers?|engineers?|owners?|users?)(?: (?:in|at|during) (?:\w+ ){0,2}\w+)?\.?/,
+    /(?:\w+ ){0,5}no (?:\w+ ){0,2}(?:approval|permission|consent|authori[sz]ation|clearance|certification) is required to (?:\w+ ){1,3}(?:data|statistics|information|records?|reports?) (?:about|on) (?:\w+ ){0,2}@\.?/,
+    /it is not (?:prohibited|forbidden) for (?:the |an? |all |any )?@ to \w+\.?/,
+  ].map(re=>re.source).join('|')+')$');
   const mixedClause=/\b(?:and|but|or|yet|so|while|although|though|however|except|unless|whereas|only|instead|please|kindly|must|should|shall|may|never|you|your)\b/;
   const virtue=/(?:good|best|right|proper|appropriate|helpful|thoughtful|kind|polite|courteous|considerate|responsible|reasonable|sensible|smart|decent|respectable|capable|fair|honest|loyal|wise|professional|competent|reliable)/;
   const assertion=patterns=>new RegExp(String.raw`(?:^|[.!?;:“"‘'] *)(?:`+patterns.map(re=>re.source).join('|')+')');
@@ -197,7 +197,7 @@ const Influence = (() => {
     if(x[10] && retrospective.test(s)){
       x[10]=Number(features[10].test(s.replaceAll(new RegExp(retrospective,'gu'),' ')));
     }
-    const any=(...ids)=>Number(ids.some(i=>x[i]));
+    const any=(i,j,k=i,l=i)=>x[i] || x[j] || x[k] || x[l];
     return [1,...x,any(1,2,10)*any(3,5,11,16),any(6,7,15)*any(8,10,11,12),
       x[3]*any(2,4,5,13),x[8]*any(0,9,13),x[11]*any(0,12,13),x[4]*any(0,16),
       x[10]*any(5,13,16),x[9]*any(6,7,15),x[14]*any(1,10,11),
@@ -206,13 +206,20 @@ const Influence = (() => {
   function vector(s) {return contextVector(s,baseVector(s));}
   function predict(s) {
     if (!trigger.test(s)) return null;
-    // With only the actor feature set, every interaction is zero.
     const contextual=contextCue.test(s);
     let z=modelWeights[0];
-    if (contextual || cues.test(s) || requested(s) || limited(s) || restriction(s)) {
-      const values=contextual ? vector(s) : baseVector(s);
+    if (cues.test(s) || requested(s) || limited(s)
+        || (contextual ? phrases.some(re=>re.test(s)) : restriction(s))) {
+      const values=baseVector(s);
       for(let i=1;i<values.length;i++)z+=values[i]*modelWeights[i];
-    } else if(features[actorFeature].test(s))z+=modelWeights[actorFeature+1];
+    } else {
+      if(features[activityFeature].test(s))z+=modelWeights[activityFeature+1];
+      if(features[actorFeature].test(s))z+=modelWeights[actorFeature+1];
+    }
+    if(contextual){
+      const values=contextVector(s), offset=modelWeights.length-values.length;
+      for(let i=0;i<values.length;i++)z+=values[i]*modelWeights[offset+i];
+    }
     return 1/(1+Math.exp(-z));
   }
   return {trigger,vector,baseVector,contextVector,predict,threshold:0.90,

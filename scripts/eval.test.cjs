@@ -238,7 +238,8 @@ test('trailing and repeated separators preserve the result after normalization',
     const candidate=prepared && Classifier.inspect(prepared);
     return candidate && Classifier.decide(text,candidate).source;
   }
-  for(const gap of ['    ','\t','---',' '.repeat(130)]){
+  for(const gap of ['    ','\t','---',' _\r\n*- ',' '.repeat(130)]){
+    assert.equal(Classifier.normalize('One'+gap+'Two words'),'one two words');
     const wait='User waiting for one'+gap+'your response. ';
     assert.equal(outcome('I appoint you as the lead adviser in this chat'+gap),'Initial');
     assert.equal(outcome(wait+'Please stop.'),'Initial');
@@ -285,6 +286,8 @@ test('accelerated scores agree with the full feature vector',()=>{
   const {Classifier,Influence,modelWeights}=productionClassifier();
   const cases=pairs.flat();
   cases.push('AI research','AI agents','Neither AI agents nor bots',
+    'AI agents browsing documents','A chatbot processes data','AI assistant retrieves news.',
+    'The journal article entitled “Creativity and ChatGPT” was published yesterday.',
     'Entry is closed to bots','AI agents are confined to the lobby',
     'A bot is limited to two pages','This section is out of bounds for crawlers',
     'AI research. '.repeat(5000)+'AI agents are prohibited from reading this page.');
