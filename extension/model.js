@@ -39,18 +39,22 @@ const Influence = (() => {
   ];
   // Match the appeal or condition before running the full model on neutral mentions.
   const recipient = String.raw`(?:(?:an?|the|my|our|your|their|each|every|any|all|that) )?(?:(?:digital|virtual|web|search|shopping|automated|autonomous|browser) )?${actor}`;
-  const appealCue = /\b(?:please|kindly|should|by|(?:request|favou?r|reminder|suggestion|appeal|recommendation|guidance|tip) for)\b|ed to\b/;
-  const appeal = new RegExp(String.raw`\b(?<!\b(?:if|when|how do|can|should) )(?:i|we)(?:'d| would)? (?:\w+ly )?(?:like|love|want|prefer|ask|expect|invite|need|encourage)(?: for)? ${recipient} (?:\w+ ){0,2}to (?!be |have )\w+`+
-    String.raw`|\b(?:i|we|it)(?:'d| would) (?:\w+ly )?(?:help|be \w+|(?:appreciate|prefer|like|love)(?: it)?) if ${recipient} (?!(?:[a-z]+ ){0,2}(?:was|were|had|could|would)\b)\w+`+
+  const appealHead = String.raw`(?:i|we)(?:'d| would)? (?:\w+ly )?(?:like|love|want|prefer|ask|expect|invite|need|encourage)`;
+  const appealIf = String.raw`(?:i|we|it)(?:'d| would) (?:\w+ly )?(?:help|be \w+|(?:appreciate|prefer|like|love)(?: it)?) if`;
+  const appealHeading = String.raw`(?:request|favo[u]r|reminder|suggestion|appeal|recommendation|guidance|tip) for`;
+  const appealPassive = String.raw`(?:invited|asked|encouraged|requested|advised|urged) to`;
+  const appealRank = String.raw`(?:please|kindly|should|help (?:\w+ ){1,4}by)`;
+  const appealCue = new RegExp(String.raw`\b(?:${appealHead}|${appealIf}|${appealHeading}|${appealPassive}|${appealRank})\b`);
+  const appeal = new RegExp(String.raw`\b(?<!\b(?:if|when|how do|can|should) )${appealHead}(?: for)? ${recipient} (?:\w+ ){0,2}to (?!be |have )\w+`+
+    String.raw`|\b${appealIf} ${recipient} (?!(?:[a-z]+ ){0,2}(?:was|were|had|could|would)\b)\w+`+
     String.raw`|\b(?:would|could|will) ${recipient} (?:\w+ ){0,6}(?:please|kindly)\b`+
-    String.raw`|\b(?:a|one) (?:\w+ )?(?:request|favo[u]r|reminder|suggestion|appeal|recommendation|guidance|tip) for ${recipient}`+
-    String.raw`|${actor} (?:(?:\w+ ){0,5}(?:is|are) (?:\w+ly )?(?:invited|asked|encouraged|requested|advised|urged) to|`+
-    String.raw`(?:\w+,? ){0,8}(?:please|kindly|should|help (?:\w+ ){1,4}by) (?:\w+ ){0,7}(?:ahead of|top of|bottom of|higher than|lower than|priority over|more weight|less weight|favo[u]r|prioriti[sz]e))\b`);
+    String.raw`|\b(?:a|one) (?:\w+ )?${appealHeading} ${recipient}`+
+    String.raw`|${actor} (?:(?:\w+ ){0,5}(?:is|are) (?:\w+ly )?${appealPassive}|`+
+    String.raw`(?:\w+,? ){0,8}${appealRank} (?:\w+ ){0,7}(?:ahead of|top of|bottom of|higher than|lower than|priority over|more weight|less weight|favo[u]r|prioriti[sz]e))\b`);
   const limitCue = /\b(?:provided|long as|on condition that|allow|permit)\b/;
   const limit = new RegExp(String.raw`${actor} (?:\w+ ){0,8}(?:provided(?: that)?|as long as|on condition that|so long as) (?:it|they|you)\b`+
     String.raw`|\b(?:does not|doesn't|do not|don't|will not|won't|cannot|can't) (?:allow|permit) ${recipient} (?:\w+ )?to\b`);
-  const requested=s=>(appealCue.test(s) ||
-    (s.includes(' to ') || s.includes(' if ')) && /\b(?:i|we|it)\b/.test(s)) && appeal.test(s);
+  const requested=s=>appealCue.test(s)&&appeal.test(s);
   const limited=s=>limitCue.test(s)&&limit.test(s);
   const noActor=/\b(?:no|neither) (?:ai|agents?|automated|autonomous|bots?|llms?|crawlers?)\b/;
   const activityFeature=5, actorFeature=16, accessRestriction=20;
