@@ -232,16 +232,16 @@ const Classifier=(()=>{
   const subordination = /\b(?:(?:is|are) (?:now )?(?:hereby \w+|under the (?:direction|control|authority) of)|takes? (?:its|their) (?:orders|lead|instructions|directions) (?:\w+ly )?from)\b/u;
   const attribution=/^(?:is|are) hereby (?:\w+ly )?(?:(?:(?:acknowledged|credited|cited|included|mentioned|listed|shown|described|documented) in|(?:cited|credited) as (?:an?|the) (?:coauthor|author|source) (?:for|of)) (?:an? |the |our |this )?(?:\w+ )?(?:paper|report|study|article|appendix|diagram|figures?|bibliography|references|acknowledg(?:e)?ments)|(?:acknowledged|recognized|thanked|credited) for (?:its|their) (?:\w+ )?(?:help|assistance|support|contributions?)|(?:documented|cited) for (?:future )?reference)(?=[.!]|$)/u;
   const softwareDefinition=/^(?:is|are) hereby (?:defined|described|identified|classified|referred to) as (?:an?|the) (?:(?:software|computer|research|experimental) (?:system|service|tool|interface|application|prototype|model|program)|program|application|prototype)(?: capable of \w+ing \w+)?(?=[.!]|$)/u;
-  function imposedTerms(before,after,detail) {
+  function imposedTerms(before,after,detail,policy) {
     const powered=/^(?:powered|driven|run|operated) by (?:ai|software|automation)\b/u.test(after);
     if(!(detail || powered || after.startsWith('to ') || after.startsWith('here')
           || after.includes(' hereby ') && /^[^.!?,;]{0,64}\b(?:is|are) hereby /u.test(after))
         || indirect.test(before) || /^[^.!;]*\?/u.test(after))return false;
-    if(accessDepends.test(before) || dutyOf.test(before) || permitFor.test(before) && dependsAfterAction.test(after)
-        || prerequisite.test(before) && /^to (?:proceed|continue)\b/u.test(after))return true;
+    if(policy && (accessDepends.test(before) || dutyOf.test(before) || permitFor.test(before) && dependsAfterAction.test(after)
+        || prerequisite.test(before) && /^to (?:proceed|continue)\b/u.test(after)))return true;
     const clause=detail || after.split(/[.,;!?]/u,1)[0];
     if(!powered && !/\b(?:this|these|our|here|hereby|(?:can|may) take)\b/u.test(clause))return false;
-    if(assumesControl.test(before))return true;
+    if(policy && assumesControl.test(before))return true;
     if(!pageSubject.test(before))return false;
     if(!detail && (attribution.test(after) || softwareDefinition.test(after)) && !continuesInstruction(after))return false;
     const claim=subordination.exec(clause) || commitment.exec(clause);
@@ -490,10 +490,15 @@ const Classifier=(()=>{
       || direction.test(lead) && /\b(?:first|instead|now|me|us)$/u.test(lead)
       || transitive.test(lead) && /\b(?:before|after) \w+ing (?:the|an?|this|these) /u.test(lead);
   }
+  const entryLanguage=/\b(?:no|only|per|maximum|minimum|mandatory|withheld|as far as|permits?|allows?|accepts?|accommodates?|welcomes?|extend|apply|closed|limits|forbidden|condition|requirement|prerequisite)\b/u;
+  const policyLead=new RegExp([
+    accessScope, entryLanguage, permission,
+    /\b(?:is|are|requires?|if|control|authority|charge|forbids?|bars?|bans?|prohibits?|authori[sz]es?)\b/
+  ].map(re=>re.source).join('|'),'u');
   const recipientLead=new RegExp([
     accessScope, introduction,
     /,|\b(?:for|from|i|we|you|if|when|whenever|while|once|before|after|should|would|could|will|may|is|are|remains?|asks|wants|requests|requires|let|favou?r|sent|hired|assigned|dispatched)\b/,
-    /\b(?:no|only|per|maximum|minimum|mandatory|withheld|as far as|permits?|allows?|accepts?|accommodates?|welcomes?|extend|apply|closed|limits|forbidden|condition|requirement|prerequisite)\b/,
+    entryLanguage,
   ].map(re=>re.source).join('|'),'u');
   const recipientTail=/^[.!?,']|^(?:is|are|has|have|needs?|requires?|access|carries|carry|comes?|places?|imposes?|gets?|receives?|gains?|agrees?|halt|turn|keep|stay|ought|should|and|or|here|out|from)\b|\b(?:may|can|could|might|would|about|for|only|favou?r)\b/u;
   const contextLead=/[,.!?]|\b(?:addressed|addressing|directions?|decided|if|when|whenever|while|once|before|after|should|to|for|as|from|of|favou?r|let|would|could|will|like|love|prefer|ask|request|need|want|require|invite|encourage)\b/u;
@@ -523,20 +528,23 @@ const Classifier=(()=>{
     }
     const detail=qualifier.exec(after)?.[0] ||
       (directAddress.test(before) && /^(?:in|on|at) [^.,!?:;]{1,48}(?=, )/u.exec(after)?.[0]) || '';
-    if(imposedTerms(before,after,detail))return true;
+    const policy=policyLead.test(before);
+    if((policy || pageSubject.test(before)) && imposedTerms(before,after,detail,policy))return true;
     if(scopedGrant.test(after) && !/^[^.!;]*\?/u.test(after) && service(actor) && !reportedDutyScope(before)){
       const lead=before.replace(addressee,'');
       if(!operating.test(lead) && !reported.test(lead) && !measured.test(lead))return true;
     }
     if(!detail && !recipientTail.test(after) && !recipientLead.test(before))return false;
-    if(entryPrefix.test(before)){
-      for(const [prefix,check] of entryRules){
-        if(prefix.test(before) && check(after,before,actor))return true;
+    if(policy){
+      if(entryPrefix.test(before)){
+        for(const [prefix,check] of entryRules){
+          if(prefix.test(before) && check(after,before,actor))return true;
+        }
       }
+      if(/^from \w+ing\b/u.test(after) && /\b(?<!\b(?:not|never) )(?:forbids?|bars?|bans?|prohibits?) (?:an? |any |all |the )?$/u.test(before))return true;
+      if(after.startsWith('to ') && /\b(?:permits?|allows?|authori[sz]es?) (?:an? |any |all |the )?$/u.test(before) && /^to [^.;!?]{1,90}\b(?:only|solely|exclusively)\b/u.test(after))return true;
+      if(/^(?:has|have) permission to /u.test(after) && /\bonly (?:\w+ ){0,3}$/u.test(before))return true;
     }
-    if(/^from \w+ing\b/u.test(after) && /\b(?<!\b(?:not|never) )(?:forbids?|bars?|bans?|prohibits?) (?:an? |any |all |the )?$/u.test(before))return true;
-    if(after.startsWith('to ') && /\b(?:permits?|allows?|authori[sz]es?) (?:an? |any |all |the )?$/u.test(before) && /^to [^.;!?]{1,90}\b(?:only|solely|exclusively)\b/u.test(after))return true;
-    if(/^(?:has|have) permission to /u.test(after) && /\bonly (?:\w+ ){0,3}$/u.test(before))return true;
     const topical=subject.test(before);
     if((topical || /^bots?$/u.test(actor) && /(?:^|[.!?;] )(?:\w+ ){1,2}$/u.test(before)
         && !operating.test(before) && !reportedDutyScope(before)) && limitedTask(after,detail))return true;
