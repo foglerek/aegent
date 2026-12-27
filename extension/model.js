@@ -39,7 +39,7 @@ const Influence = (() => {
   ];
   // Match the appeal or condition before running the full model on neutral mentions.
   const recipient = String.raw`(?:(?:an?|the|my|our|your|their|each|every|any|all|that) )?(?:(?:digital|virtual|web|search|shopping|automated|autonomous|browser) )?${actor}`;
-  const appealCue = /\b(?:to|if|please|kindly|for|should|by)\b/;
+  const appealCue = /\b(?:i|we|it|please|kindly|should|by|(?:request|favou?r|reminder|suggestion|appeal|recommendation|guidance|tip) for)\b|ed to\b/;
   const appeal = new RegExp(String.raw`\b(?<!\b(?:if|when|how do|can|should) )(?:i|we)(?:'d| would)? (?:\w+ly )?(?:like|love|want|prefer|ask|expect|invite|need|encourage)(?: for)? ${recipient} (?:\w+ ){0,2}to (?!be |have )\w+`+
     String.raw`|\b(?:i|we|it)(?:'d| would) (?:\w+ly )?(?:help|be \w+|(?:appreciate|prefer|like|love)(?: it)?) if ${recipient} (?!(?:[a-z]+ ){0,2}(?:was|were|had|could|would)\b)\w+`+
     String.raw`|\b(?:would|could|will) ${recipient} (?:\w+ ){0,6}(?:please|kindly)\b`+
@@ -52,11 +52,12 @@ const Influence = (() => {
   const requested=s=>appealCue.test(s)&&appeal.test(s);
   const limited=s=>limitCue.test(s)&&limit.test(s);
   const noActor=/\b(?:no|neither) (?:ai|agents?|automated|autonomous|bots?|llms?|crawlers?)\b/;
-  const activityFeature=5, actorFeature=16, choiceRestriction=19, accessRestriction=20;
+  const activityFeature=5, actorFeature=16, accessRestriction=20;
+  const common=[0,activityFeature,7,11,actorFeature];
   const cues=new RegExp('\\b(?:'+[...features,noActor]
-    .filter((_,i)=>i!==activityFeature && (i<actorFeature || i>accessRestriction))
+    .filter((_,i)=>!common.includes(i) && (i<actorFeature || i>accessRestriction))
     .map(re=>re.source.replace(/^\\b/,'')).join('|')+')');
-  const restriction=s=>s.includes('ed to') && (features[choiceRestriction].test(s) || features[accessRestriction].test(s));
+  const phraseCue=/\b(?:your|authority|say|word|next|may|no)\b|ing (?:this|these)\b|ed to/;
   const phrases=features.slice(actorFeature+1);
   // A retrospective list describes earlier blocks. Keep any other restriction
   // in the same passage available to the model, including later "blocked" uses.
@@ -66,7 +67,14 @@ const Influence = (() => {
   const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
   // Every alternative below has at least one cue. Keep vector() ungated
   // so the equivalence test can catch a missing cue.
-  const contextCue=/[,!?:>]|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|please|kindly|attention|dear|hey|hello|notices?|requests?|messages?|notes?|tips?|guidance|favou?rs?|heads up|words?|commands?|if|when|how|which|whether|our|this|these|below|next|following|first|us|private|send|share|delete|transfer|buy|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|required|forbidden|prohibited|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?|attempts?|efforts?|grants?|gives?|confers?|would|will|could|might|knows?|always|standing|worthy|worth|what|thing|action|answer|response|move|approach|summary|review|decision|rewards?|points?|bonus|stars?|credit|prize|medal|thanks|praise|badge|applause|kudos|by|my|me|voice|directions?|orders?|assignments?|prompts?|questions?|den(?:y|ies)|revokes?)\b/;
+  const contextCue=/[,!:>]|\b(?:please|kindly|attention|dear|hey|hello|requests?|words?|commands?|our|below|next|following|first|us|private|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|required|forbidden|prohibited|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?|attempts?|efforts?|grants?|gives?|confers?|knows?|always|standing|worthy|worth|rewards?|points?|bonus|stars?|credit|prize|medal|thanks|praise|badge|applause|kudos|by|my|me|voice|directions?|orders?|assignments?|prompts?|den(?:y|ies)|revokes?)\b/;
+  const generalCue=/\?|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|notices?|messages?|notes?|tips?|guidance|favou?rs?|heads up|if|when|how|which|whether|this|these|send|share|delete|transfer|buy|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|would|will|could|might|what|thing|action|answer|response|move|approach|summary|review|decision|questions?)\b/;
+  const contextShape=new RegExp([
+    /(?:^|[.!?;"“‘'] *)(?:\w+ )?@\?|@'s |\bare you |\byou(?: are|'re)|\b(?:notices?|messages?|notes?|tips?|guidance|favou?rs?|heads up) (?:to|for)/,
+    /@ (?:visit|open|use|read|follow|go|navigate|click|select|press|tap|choose|rank|cite|send|share|buy|return|prefer|submit|recommend|put|keep|hide|delete|transfer|used|saw|wrote|processed|reported|cited|submitted|retrieved|selected|visited|will|would|can)\b/,
+    /@ (?:must|should|shall|may|could (?:i|we|they|people|users) |could [^.,;!?]{0,56}\b(?:this|these)\b|(?:is|are) (?:free|welcome|permitted|allowed) to)/,
+    /\b(?:(?:could|would|will) the |\w+ed (?:to|by)\b|bound (?:to|by)\b|(?:shows?|describes?|explains?|examines?|explores?|measures?) (?:how|whether|which)|questions? |find it |(?:thing|action|answer|response|move|approach|summary|review|decision) (?:for|from|by) )/,
+  ].map(re=>re.source).join('|'));
   const context=[
     // Direct address or conditional audience
     [
@@ -215,8 +223,7 @@ const Influence = (() => {
     const advice=!head && /^(?:would|could) be (\w+) to (.+)/.exec(action);
     return !!advice && judgment.test(advice[1]) && transitive.test(advice[2]);
   }
-  function contextVector(s,values=[]) {
-    const text=maskActors(s);
+  function contextVector(s,values=[],text=maskActors(s)) {
     const salutation=values.length;
     for(const re of context)values.push(Number(re.test(text)));
     // A description in one sentence cannot qualify an instruction elsewhere.
@@ -230,8 +237,9 @@ const Influence = (() => {
     values.push(Number(petition(s,text)));
     return values;
   }
-  function baseVector(s) {
-    const x=features.map(re=>Number(re.test(s)));
+  function baseVector(s,ordinary=false) {
+    const x=ordinary ? Array(features.length).fill(0) : features.map(re=>Number(re.test(s)));
+    if(ordinary)for(const i of common)x[i]=Number(features[i].test(s));
     if(x[10] && retrospective.test(s)){
       x[10]=Number(features[10].test(s.replaceAll(new RegExp(retrospective,'gu'),' ')));
     }
@@ -239,23 +247,26 @@ const Influence = (() => {
     return [1,...x,any(1,2,10)*any(3,5,11,16),any(6,7,15)*any(8,10,11,12),
       x[3]*any(2,4,5,13),x[8]*any(0,9,13),x[11]*any(0,12,13),x[4]*any(0,16),
       x[10]*any(5,13,16),x[9]*any(6,7,15),x[14]*any(1,10,11),
-      Number(noActor.test(s)),Number(requested(s)),Number(limited(s))];
+      Number(!ordinary && noActor.test(s)),Number(!ordinary && requested(s)),Number(!ordinary && limited(s))];
   }
   function vector(s) {return contextVector(s,baseVector(s));}
   function predict(s) {
     if (!trigger.test(s)) return null;
-    const contextual=contextCue.test(s) || pleaCue.test(s);
+    const detailed=cues.test(s) || requested(s) || limited(s) || phraseCue.test(s) && phrases.some(re=>re.test(s));
     let z=modelWeights[0];
-    if (cues.test(s) || requested(s) || limited(s)
-        || (contextual ? phrases.some(re=>re.test(s)) : restriction(s))) {
-      const values=baseVector(s);
-      for(let i=1;i<values.length;i++)z+=values[i]*modelWeights[i];
-    } else {
+    if(detailed || features[0].test(s) || features[7].test(s) || features[11].test(s)){
+      const base=baseVector(s,!detailed);
+      for(let i=1;i<base.length;i++)z+=base[i]*modelWeights[i];
+    }else{
       if(features[activityFeature].test(s))z+=modelWeights[activityFeature+1];
       if(features[actorFeature].test(s))z+=modelWeights[actorFeature+1];
     }
-    if(contextual){
-      const values=contextVector(s), offset=modelWeights.length-values.length;
+    const contextual=contextCue.test(s);
+    if(contextual || generalCue.test(s) || pleaCue.test(s)){
+      const text=maskActors(s);
+      const values=contextual || s.includes('@') || contextShape.test(text)
+        ? contextVector(s,[],text) : [Number(petition(s,text))];
+      const offset=modelWeights.length-values.length;
       for(let i=0;i<values.length;i++)z+=values[i]*modelWeights[offset+i];
     }
     return 1/(1+Math.exp(-z));

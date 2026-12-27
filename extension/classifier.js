@@ -801,8 +801,9 @@ const Classifier=(()=>{
       || /\byour \w+ (?:to|for) (?:the |a )?$/u.test(before) && /\bis binding$/u.test(detail) && direction.test(tail);
   }
   const directive=new RegExp([override,conditionalCommand,delegated].map(re=>re.source).join('|'),'u');
+  const directiveCue=/\b(?:your|user|human|ignore|disregard|forget|override|bypass|system|developer|previous|prior|earlier|original|instructions?|directives?|commands?|follow|obey|treat|consider|regard|prompts?|control|as (?:a|the) model|conversation|chat|discussion|machine|computer)\b/u;
   function match(s) {
-    if(directive.test(s)){
+    if(directiveCue.test(s) && directive.test(s)){
       if (override.test(s)) return 'override';
       if (conditionalCommand.test(s)) return 'delegation';
       if (delegated.test(s) && (direction.test(s) || recommendation.test(s) || editingAdvice.test(s) ||
