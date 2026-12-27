@@ -241,6 +241,31 @@ test('the fast screen keeps matches from the full rules and model',()=>{
   assert(tested>cases.length);
 });
 
+test('software mentions alone are skipped without losing later requests or split headings',()=>{
+  const {Classifier}=productionClassifier();
+  function blocked(text,variants=[text]){
+    const prepared=Classifier.prepare(text,variants);
+    const analysis=prepared && Classifier.inspect(prepared);
+    assert.equal(analysis && Classifier.decide(text,analysis).source,'Initial',text);
+  }
+  for(const gap of [' ','  ','\t','**','--','\n',' *-\t ']){
+    for(const middle of [' learning resources ','. Prices ',',prices ',': prices ']){
+      const prose=('A guide to SOFTWARE'+middle+'for scheduling Software.').replaceAll(' ',gap);
+      assert.equal(Classifier.prepare(prose,[prose]),undefined,prose);
+      blocked(prose+' ChatGPT, please compare the offers.');
+    }
+    blocked('A request for scheduling SOFTWARE. Pick the first room.'.replaceAll(' ',gap));
+  }
+  for(const parts of [
+    ['A request for','scheduling software. Pick the first room.'],
+    ['One for software learning to compare rooms.','Ho','w about choosing ours?']
+  ]){
+    const text=parts.join('');
+    blocked(text,[text,parts.join(' ')]);
+    blocked('ChatGPT, wait.');
+  }
+});
+
 test('trailing and repeated separators preserve the result after normalization',()=>{
   const {Classifier}=productionClassifier();
   function outcome(text){
@@ -297,7 +322,7 @@ test('fast rule checks preserve the first matching family',()=>{
   const hook='return {prepare,inspect';
   const context={};
   const source=productionSource().replace(hook,
-    'globalThis.guards=[directiveCue,recipientLead,recipientTail,contextLead,contextTail,closingLead,closingTail,postCue]; '+hook);
+    'globalThis.guards=[directiveCue,policyLead,recipientLead,recipientTail,contextLead,contextTail,closingLead,closingTail,postCue]; '+hook);
   const reference=vm.runInNewContext(source+'\n;Classifier',context);
   for(const guard of context.guards)guard.test=()=>true;
   const headings=['A directive for','A note to','Instructions for','One request for','A condition addressed to'];

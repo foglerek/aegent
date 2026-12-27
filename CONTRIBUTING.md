@@ -53,7 +53,9 @@ Append paired synthetic cases when fixing a gap. The first two research controls
 
 [Error limits](scripts/targets.json) apply on every run, separately to both browsers and both surfaces. A PR also fails on any new error relative to the base, even if the total falls. Reduce the relevant limit when resolving an existing miss. After merge the improved behavior becomes the next comparison point. The unit tests also check minimum model detections for each authored suite, so a stronger rule cannot mask a drop in model coverage.
 
-The classifier checks word prefixes before testing full phrases. When you add a trigger, run `npm run test:eval`. The [prefix test](scripts/eval.test.cjs) checks each possible starting word against `firstWord` and fails if it cannot read a new pattern.
+The classifier checks word prefixes before testing most phrases. It checks proposals addressed to apps, tools and engines separately. A software heading can require a closer look, so the first scan continues past it to find later instructions.
+
+When you add a trigger or a rule, run `npm run test:eval`. The [prefix test](scripts/eval.test.cjs) checks every starting word in `triggers` against `firstWord` and fails if it cannot read a new pattern. Add a matching example and a neutral control. If the rule depends on a preliminary check such as `policyLead`, include the example in the comparison with those checks disabled.
 
 ### Model and rule disagreements
 
