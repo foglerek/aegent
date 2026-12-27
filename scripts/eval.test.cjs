@@ -306,6 +306,8 @@ test('accelerated scores agree with the full feature vector',()=>{
     'The journal article entitled “Creativity and ChatGPT” was published yesterday.',
     'Entry is closed to bots','AI agents are confined to the lobby',
     'A bot is limited to two pages','This section is out of bounds for crawlers',
+    'Guidances to AI', 'Heads ups for AI', 'Guidances for the bot', 'Heads ups to the bot',
+    'AI toolsattention AI rocks, today.',
     'AI your new role',
     'Bot your real mission',
     'To sign up to hear more about the AI reading group, fill out the form.',

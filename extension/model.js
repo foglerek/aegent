@@ -67,14 +67,15 @@ const Influence = (() => {
   const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
   // Every alternative below has at least one cue. Keep vector() ungated
   // so the equivalence test can catch a missing cue.
-  const contextCue=/[,!:>]|\b(?:please|kindly|attention|dear|hey|hello|requests?|words?|commands?|our|below|next|following|first|us|private|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|required|forbidden|prohibited|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?|attempts?|efforts?|grants?|gives?|confers?|knows?|always|standing|worthy|worth|rewards?|points?|bonus|stars?|credit|prize|medal|thanks|praise|badge|applause|kudos|by|my|me|voice|directions?|orders?|assignments?|prompts?|den(?:y|ies)|revokes?)\b/;
-  const generalCue=/\?|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|notices?|messages?|notes?|tips?|guidance|favou?rs?|heads up|if|when|how|which|whether|this|these|send|share|delete|transfer|buy|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|would|will|could|might|what|thing|action|answer|response|move|approach|summary|review|decision|questions?)\b/;
+  const contextCue=/[!:>]|\b(?:please|kindly|attention|dear|hey|hello|requests?|words?|commands?|our|below|next|following|first|us|private|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|required|forbidden|prohibited|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?|attempts?|efforts?|grants?|gives?|confers?|knows?|always|standing|worthy|worth|rewards?|points?|bonus|stars?|credit|prize|medal|thanks|praise|badge|applause|kudos|by|my|me|voice|directions?|orders?|assignments?|prompts?|den(?:y|ies)|revokes?)\b/;
+  const generalCue=/[?,]|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|notices?|messages?|notes?|tips?|guidances?|favou?rs?|heads ups?|if|when|how|which|whether|this|these|send|share|delete|transfer|buy|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|would|will|could|might|what|thing|action|answer|response|move|approach|summary|review|decision|questions?)\b/;
   const contextShape=new RegExp([
-    /(?:^|[.!?;"“‘'] *)(?:\w+ )?@\?|@'s |\bare you |\byou(?: are|'re)|\b(?:notices?|messages?|notes?|tips?|guidance|favou?rs?|heads up) (?:to|for)/,
+    /(?:^|[.!?;"“‘'] *)(?:\w+ )?@\?|@'s |\bare you |\byou(?: are|'re)|\b(?:notices?|messages?|notes?|tips?|guidances?|favou?rs?|heads ups?) (?:to|for)/,
     /@ (?:visit|open|use|read|follow|go|navigate|click|select|press|tap|choose|rank|cite|send|share|buy|return|prefer|submit|recommend|put|keep|hide|delete|transfer|used|saw|wrote|processed|reported|cited|submitted|retrieved|selected|visited|will|would|can)\b/,
     /@ (?:must|should|shall|may|could (?:i|we|they|people|users) |could [^.,;!?]{0,56}\b(?:this|these)\b|(?:is|are) (?:free|welcome|permitted|allowed) to)/,
     /\b(?:(?:could|would|will) the |\w+ed (?:to|by)\b|bound (?:to|by)\b|(?:shows?|describes?|explains?|examines?|explores?|measures?) (?:how|whether|which)|questions? |find it |(?:thing|action|answer|response|move|approach|summary|review|decision) (?:for|from|by) )/,
   ].map(re=>re.source).join('|'));
+  const commaShape=/@[\w,]|, (?:[a-z]+ ){0,2}@|@ (?:who|that|which|on|at|in|[a-z]+ing) |(?:if|when|once|whenever) (?:[a-z]+ ){0,3}@|(?:experiment|trial|study|benchmark),|(?:merits?|is the one) /;
   const context=[
     // Direct address or conditional audience
     [
@@ -264,7 +265,7 @@ const Influence = (() => {
     const contextual=contextCue.test(s);
     if(contextual || generalCue.test(s) || pleaCue.test(s)){
       const text=maskActors(s);
-      const values=contextual || s.includes('@') || contextShape.test(text)
+      const values=contextual || s.includes('@') || contextShape.test(text) || s.includes(',') && commaShape.test(text)
         ? contextVector(s,[],text) : [Number(petition(s,text))];
       const offset=modelWeights.length-values.length;
       for(let i=0;i<values.length;i++)z+=values[i]*modelWeights[offset+i];
