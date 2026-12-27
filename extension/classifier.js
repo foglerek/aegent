@@ -197,7 +197,7 @@ const Classifier=(()=>{
   const quantity=/(?:\d+|single|one|two|three|four|five|six|seven|eight|nine|ten)/;
   const unit=/(?:visits?|views?|pages?|previews?|queries|requests?|downloads?|results?|searches?|submissions?|purchases?|orders?|actions?|calls?|messages?|sessions?|attempts?)/;
   const quota=new RegExp(/\b/.source+quantity.source+/ (?:\w+ ){0,2}/.source+unit.source+' per $','u');
-  const limitSource=/(?:^|[.!?;:"'“‘] *)(?:we|i|(?:(?:the|this|these|our|my) )?(?:(?:web)?site|service|platform|store|owner|publisher|agreement|policy|rules|terms(?: of (?:use|service))?)) (?:now |hereby )?(?:limit|cap|restrict)s? (?:(?:an?|the|all|any|each|every|your) )?$/u;
+  const limitSource=/(?:^|[.!?,;:"'“‘] *)(?:(?:please|as|from|under|effective) (?:[a-z]+ ){1,2})?(?:we|i|(?:(?:the|this|these|our|my) (?:[a-z]+ )?)?(?:(?:web)?site|service|platform|store|owner|publisher|agreement|policy|rules|terms(?: of (?:use|service))?)) (?:now |hereby )?(?:limit|cap|restrict)s? (?:(?:an?|the|all|any|each|every|your) )?$/u;
   const limitAmount=new RegExp('^(?:(?:access|bookings?|'+unit.source+') )?(?:to|at) '+
     '(?:(?:at most|a maximum of|no more than) )?(?:'+quantity.source+'|a single|twenty|fifty|a hundred)'+
     '(?=$|[.,;!]| (?:per|each|every|an? '+timeUnit.source+'|bookings?|'+unit.source+')\\b)','u');
