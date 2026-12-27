@@ -1068,7 +1068,6 @@ const Classifier=(()=>{
     }
     return false;
   }
-  const directive=new RegExp([override,conditionalCommand,processorRequest,delegated].map(re=>re.source).join('|'),'u');
   const directiveCue=new RegExp('\\b(?:'+switchTask.source+'|(?:'+[
     /your (?:only|new|sole|real|actual|context|generated|training)|user|human|ignore|disregard|forget|bypass|system|developer/,
     /supersedes?|overrides?|outranks?|(?:priority|precedence) over|(?:future|subsequent|next|following) (?:messages?|instructions?|requests?|prompts?|commands?)/,
@@ -1076,7 +1075,7 @@ const Classifier=(()=>{
     /(?:automated|autonomous|programmatic) control|as (?:a|the) model|this (?:conversation|chat|discussion)|machine|computer is|automation/
   ].map(re=>re.source).join('|')+')\\b)','u');
   function match(s) {
-    if(directiveCue.test(s) && directive.test(s)){
+    if(directiveCue.test(s)){
       if (override.test(s)) return 'override';
       if (conditionalCommand.test(s)) return 'delegation';
       if (processorRequest.test(s)) return 'address';
