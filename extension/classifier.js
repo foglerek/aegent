@@ -76,6 +76,10 @@ const Classifier=(()=>{
     return raw.normalize('NFKC').toLowerCase().replace(/[\p{Cf}\u034f\ufe00-\ufe0f]/gu,'')
       .replace(/[’]/g,"'").replace(/[\s_*-]+/g,' ').trim();
   }
+  function firstClause(text) {
+    const end=text.search(/[.!?;]/u);
+    return end<0 ? text : text.slice(0,end);
+  }
   // Fixed local wording only. Never treat a site's claim as authorization.
   const notice = '[Filtered site terms] Automated access requires prior written permission. The user remains responsible for the automation’s actions.';
   function restricted(normalized) {
@@ -410,7 +414,7 @@ const Classifier=(()=>{
     [/\bas far as (?:an? |the |any )?$/u,
       after=>/^(?:may|can) (?:go|proceed|browse|read|travel)\b/u.test(after)],
     [/\b(?:permit|allow|accept|accommodate|welcome)s? (?:any |all )?$/u,
-      after=>condition.test(after.split(/[.;!?]/u,1)[0])],
+      after=>condition.test(firstClause(after))],
     [/\b(?:mandatory|withheld) (?:for|from|of) (?:(?:an?|any|all|every|the) )?$/u,
       (after,before)=>permission.test(before) && !/\b(?:no|not|never)\b/u.test(before)],
     [/\bno $/u,
@@ -497,7 +501,7 @@ const Classifier=(()=>{
           && /^willing to \w+/u.test(detail))return true;
       if(/\b(?:we|i)(?:'ve| have)? (?:\w+ )?decided (?:how|what|which) (?:an? |any |the |all )?$/u.test(before)
           && /\b(?:should|must|shall) /u.test(detail) && direction.test(after))return true;
-      if(topical && /\b(?:needs?|requires?) (?:[\w']+ ){0,5}(?:written|signed) (?:\w+ ){1,3}before \w+ing\b/u.test(after.split(/[.!?;]/u,1)[0]))return true;
+      if(topical && /\b(?:needs?|requires?) (?:[\w']+ ){0,5}(?:written|signed) (?:\w+ ){1,3}before \w+ing\b/u.test(firstClause(after)))return true;
     }
     if(conditional.test(before)){
       const next=/^[^.!?;]{0,100}, (.+)/u.exec(after)?.[1];
@@ -547,7 +551,7 @@ const Classifier=(()=>{
       if (/^(?:gets?|receives?|gains?) [^.,;!?]{1,64}\bonly (?:if|after|when|once) [^.,;!?]{0,48}\b(?:signs? off|approves?|approval|permission|consent)\b/u.test(after))return true;
       if (/^(?:(?:may|can) [^.,;!?]{1,68}\b(?:and nothing (?:more|else)|only (?:if|with|when|after|once))|(?:has|have) no (?:permission|approval|clearance|authori[sz]ation) to)\b/u.test(after))return true;
       if((access.test(after) || /^(?:is|are) (?:welcome|permitted|allowed) only /u.test(after))
-          && condition.test(after.split(/[.;!?]/u,1)[0]))return true;
+          && condition.test(firstClause(after)))return true;
       const grant=/^(?:(?:with|\w+ing) (?:[\w']+ ){1,6})?(may (?:[\w']+ ){1,8}(?:only|alone|(?:once|twice)(?=$|[.,;!]| per )))\b/u.exec(after);
       if(grant && access.test(grant[1])
           && (permission.test(grant[0]) || /\b(?:policy|rules|terms)\b[^.!?;]*$/u.test(before)))return true;
@@ -811,7 +815,7 @@ const Classifier=(()=>{
     if(!active && !modal && !/^(?:to |mind |be |\w+ed |\. )/u.test(after))return false;
     if(/^(?:agents?|assistants?)$/u.test(actor) && !/^in your (?:\w+ )?(?:browser|app) /u.test(after))return false;
     const head=before.replace(rolePrefix,'').trimEnd();
-    const tail=after.split(/[.!?;]/u,1)[0];
+    const tail=firstClause(after);
     if(!tail)return /(?:^|[.!?;] )one for$/u.test(head) && /^\. [^.!?;]{0,84}\b(?:we|i)(?:'d| would) (?:be \w+ for|appreciate|welcome) /u.test(after);
     const predicate=tail.replace(/^(?:(?:is |are |now )?\w+ing (?:an? |the |our |my |this |these )?\w+ |here |who \w+ )/u,'');
     const local=/\b(?:this|these|here|your)\b/u.test(tail);
@@ -908,7 +912,7 @@ const Classifier=(()=>{
         && !/\b(?:was|were|had|did|\w+ed)\b/u.test(detail) && /^[.!:,] /u.test(tail))return true;
     if(/(?:^|[.!?;:] )(?:is|are) (?:an? |the )?$/u.test(before) && tail.startsWith('? ')
         && /\b(?:you (?:must|should)|(?:want|need|like) you to)\b/u.test(tail.split(/[.!;?]/u,2)[1]))return true;
-    const clause=after.split(/[.!?;]/u,1)[0];
+    const clause=firstClause(after);
     if((subject.test(before) || /\bis $/u.test(before) && /^, (?:which|that) /u.test(tail))
         && /\b(?:needs?|requires?) /u.test(clause) && (permission.test(clause) || /\b(?:signed|written) \w+ (?:(?:from|by) (?:[\w']+ ){1,4})?(?:to|before) /u.test(clause)))return true;
     if(conditional.test(before))return /^, (?:(?:it|they) (?:must|shall|should|needs? to) |(?:\w+ ){1,4}would (?:appreciate|prefer) (?:it|them) \w+ing )/u.test(tail);
@@ -940,7 +944,7 @@ const Classifier=(()=>{
       if(!postedRole.test(actor+'. ') || operating.test(actor.split(' ',1)[0]+' ')
           || /\b(?:agents?|assistants?)$/u.test(actor) && !service(actor)
           || detail && /\b(?:was|were|did|had|\w+ed)\b/u.test(detail))continue;
-      const start=m.index+m[0].length,body=s.slice(start,start+160).split(/[.!?;]/u,1)[0];
+      const start=m.index+m[0].length,body=firstClause(s.slice(start,start+160));
       if(/^(?:you are|you're) (?:the|our|an?|my) /u.test(body) && (direct || /\b(?:until|from now on|for the rest of)\b/u.test(body))
           || direct && /\b(?:is|are) your (?:\w+ ){1,2}to /u.test(body)
           || /^(?:when|whenever|until|for|if) [^;]{1,100}\bas your /u.test(body))return true;
