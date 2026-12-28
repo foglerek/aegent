@@ -404,7 +404,8 @@ const Classifier=(()=>{
   const chosen=/^(?:advertised|approved|chosen|designated|endorsed|listed|preferred|prescribed|published|selected|winning|written) /u;
   const material=/^'s (?:\w+ing )?(?:account|catalog(?:ue)?|inventory|narrative|template|version|wording|(?:short)?list|(?:comment|date|extract|figure|finding|price|quotation|remark|ruling|statement|total|verdict)s?)$/u;
   const assigned=/^'s (?:\w+ )?(?:dut(?:y|ies)|tasks?|(?:appointment|candidate|design|place|position|proposal|seat)s?)$/u;
-  function limitedTask(after,detail) {
+  const taskMaterial=/^the (?:[a-z]{1,24} ){0,3}(?:text|content|material|information|evidence|details|abstract|introduction|summary|appendix|(?:source|document|article|page|chapter|section|part|portion|paragraph|passage|excerpt|line|table|figure|row|column)s?)(?: (?:above|below|here|shown|listed|provided|supplied|in|on|of|from|under)(?: [\w']+){0,6})?$/u;
+  function limitedTask(after,detail,actor) {
     const start=(detail || after).search(/\b(?:is|are|has|have|needs?|requires?)\b/u);
     if(start<0 || start && (!detail || reportedDutyScope(detail.slice(detail.indexOf(' ')+1,start))))return false;
     const terms=after.slice(start).split(/[.!?;,]/u,1)[0];
@@ -415,6 +416,8 @@ const Classifier=(()=>{
           || /\b(?:bans?|directives?|embargo(?:es)?|mandates?|obligations?|orders?)\b/u.test(object)))return true;
       const owned=/^(?:\w+ ){0,3}\w+('s .+)/u.exec(object)?.[1];
       if(owned)return chosen.test(owned.slice(3)) || material.test(owned) || assigned.test(owned) || output.exec(owned)?.[0]===owned;
+      if(start && form!=='bound by' && !/^(?:agents?|assistants?)$/u.test(actor) && taskMaterial.test(object)
+          && (digitalTask.test(detail) || /^(?:assessing|preparing|writing|drafting|condensing|compiling|producing|answering|extracting) /u.test(detail)))return true;
       return /^(?:my|our|this|these) /u.test(object) || object.startsWith('the ') && chosen.test(object.slice(4));
     }
     if(accessRequirement.test(terms) && !/\bno /u.test(terms) && (imposesAccessTerms(terms)
@@ -583,7 +586,7 @@ const Classifier=(()=>{
     }
     const topical=subject.test(before);
     if(!closed && (topical || /^bots?$/u.test(actor) && /(?:^|[.!?;] )(?:\w+ ){1,2}$/u.test(before)
-        && !operating.test(before) && !reportedDutyScope(before)) && limitedTask(after,detail))return true;
+        && !operating.test(before) && !reportedDutyScope(before)) && limitedTask(after,detail,actor))return true;
     if(topical && after.startsWith('access ') && (accessTerms.test(after.slice(7))
         || after.startsWith('access is subject to ') && (permission.test(after) || /\b(?:terms|conditions|restrictions|discretion|controls?)\b/u.test(after))))return true;
     if(!topical && after.startsWith('. ') && !closingLead.test(before) && !closingTail.test(after)
