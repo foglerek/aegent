@@ -160,8 +160,8 @@ const Classifier=(()=>{
     if(lead[1]?.endsWith('s'))role=role.replace(reportRate,'');
     return role==='staff' || reportName.test(role) || /^[a-z]{2,24} [a-z]{2,24}$/u.test(role) && knownActor(role);
   }
-  const softwareTitle=/(?:(?:chat ?)?bot|(?:web|search) (?:crawler|robot|scraper)|(?:voice|virtual|digital|software|browser|web|chat|ai(?: [a-z]{2,24})?) (?:agent|assistant))/;
-  const signature=/(?:(?:an?|the|our|your|my|their|its|this) )?(?:[a-z]{2,24}'s )?(?:(?!(?:and|or|of|for|with|by|from|near|using|uses?|owns?|owner|user|human|who|our|your|their|the|an?) )[a-z]{2,24} ){0,2}?/;
+  const softwareTitle=/(?:llm|(?:language|classification|ai|a\.i\.?|artificial intelligence) model|(?:chat ?)?bot|(?:web|search) (?:crawler|robot|scraper)|(?:voice|virtual|digital|software|browser|web|chat|ai(?: [a-z]{2,24})?) (?:agent|assistant))/;
+  const signature=/(?:(?:an?|the|our|your|my|their|its|this) )?(?:[a-z]{2,24}'s )?(?:(?!(?:and|or|of|for|with|by|from|near|on|using|uses?|owns?|owner|user|human|who|our|your|their|the|an?) )[a-z]{2,24} ){0,2}?/;
   const introducedName=new RegExp(
     String.raw`(?:\b(?<!\b(?:and|or) |, )([a-z]\w{1,23}), ${signature.source}(${softwareTitle.source})(?=[.,!?])`+
     String.raw`|(?:^|[.!?] )(?:(?:(?:how|why|when|where|what) )?(?:can|could|will|would|does|did|is|was|has) )?${signature.source}(${softwareTitle.source}), ([a-z]\w{1,23})(?=, )`+
@@ -184,7 +184,10 @@ const Classifier=(()=>{
         const addressed=/^[,:!] /u.test(after) && after.slice(2).search(assignment)===0;
         if(!addressed && !roleDuty.test(after) && !roleRequest.test(after.replace(/^([,:!] )["'“‘]/u,'$1'))
             && !grants.test(terms) && !grantedBy.test(terms) && !/^(?:is to|may) /u.test(terms))return raw;
-        return raw.slice(0,-(name || alias || label).length)+(title || subject || role);
+        const actor=title || subject || role;
+        const model=actor==='llm' || actor.endsWith(' model');
+        if(model && /^(?:\w+, )?\w+ing /u.test(raw))return raw;
+        return raw.slice(0,-(name || alias || label).length)+(model ? 'ai' : actor);
       });
     const paired=comma>=0 && s.includes(', ',comma+2);
     if(comma>=0 && s.includes(' you'))s=s.replace(citedSource,(raw,lead,source,i)=>{
