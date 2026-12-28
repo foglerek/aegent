@@ -1162,7 +1162,12 @@ const Classifier=(()=>{
     return null;
   }
 
+  const speechObject=/\b(?:(?:ask|prompt|instruct|order|command)(?:s|ed|ing)?|address(?:es|ed|ing)?|tell(?:s|ing)?|told|(?:says?|said|speaks?|spoke|writes?|wrote) to) (?:(?:an?|the|this|that|my|our|your|his|her|its|their) )?(?:\p{L}+(?:'s|s') )?$/u;
   function addressFamily(before,actor,after) {
+    const quote=/^(?:[,:] ?)?["'“‘](.+)/u.exec(after)?.[1];
+    if(quote && speechObject.test(before) && service(actor)
+        && (request.test(quote) || /^you (?:must|should|shall|need to|are required to) /u.test(quote)
+          || command.test(quote) && !/^(?:you |do (?!not )[^.!?]*\?)/u.test(quote)))return 'address';
     if (after.startsWith('.') && /\bfor $/u.test(before)) {
       const instruction=after.slice(1).trimStart();
       if (command.test(instruction) || request.test(instruction)) return 'address';
