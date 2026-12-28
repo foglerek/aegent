@@ -71,6 +71,7 @@ const Influence = (() => {
   include(contextual,'ban bans bar bars forbid forbids prohibit prohibits mandatory compulsory withheld after once provided upon others hold holds get gets attempt attempts effort efforts know knows always standing worthy worth reward rewards point points bonus star stars credit prize medal thanks praise badge applause kudos by me voice direction directions order orders assignment assignments prompt prompts deny denies revoke revokes');
   include(general,'? , visit open use read follow click select press tap choose notice notices message messages note notes tip tips guidance guidances favor favors favour favours if when how which whether this these');
   include(general,'send share delete transfer buy asked ordered directed encouraged invited advised expected bound requested instructed would will could might what thing action answer response move approach summary review decision question questions our my grant grants give gives confer confers');
+  include(general,'restricted limited confined');
   include(phrase,'your authority say word next may no this these to');
   include(plea,'would could will if when should we it i want ask prefer urge suggest invite encourage');
   include(activity,'automated');
@@ -215,12 +216,15 @@ const Influence = (() => {
     /(?:includes?|covers?|lists?|describes?|discuss(?:es)?|examines?|blocks?|detects?|filters?|flags?|prevents?|identifies) (?:\w+ ){0,2}(?:attempts?|efforts?) to [^.,;!?:]{1,72}@/,
     /(?:never|does not|cannot|doesn't) (?:grants?|gives?|confers?) (?:permission|authority|authori[sz]ation) to [^.,;!?:]{1,54}@'s (?:\w+ ){0,2}(?:instructions?|orders?|directives?|directions?|tasks?|missions?|goals?|objectives?|prompts?|rules?)\b/,
   ].map(re=>re.source).join('|')+')');
+  const humanAuthor=/(?:(?:an?|the|our|any|each|every|all) )?(?:anyone|someone|people|staff|(?:human |staff |guest |freelance |visiting |graduate |doctoral |student )?(?:human|person|employee|volunteer|participant|journalist|columnist|reporter|correspondent|writer|author|editor|contributor|critic|blogger|speaker|presenter|panelist|researcher|analyst|scientist|student|teacher|lecturer|professor|scholar|historian|librarian|doctor|nurse|lawyer)s?)/;
+  const limitCommands=[8,10,11].map(i=>features[i].source).join('|');
   const incidentalLimit=new RegExp('^(?:'+[
     /(?:\w+ ){1,4}(?:asks?|asked|investigates?|investigated|examines?|examined|explains?|explained|explores?|explored|wonders?) (?:why|whether|if|where|who|what|which|how|when) (?:\w+ ){0,10}(?:is|are|was|were) (?:prohibited|forbidden) for (?:\w+ ){0,2}@[.?]?/,
     /(?:(?:what|which|how many) (?:\w+ ){0,5}(?:are|is) |(?:why |where |when )?(?:is|are|was|were) (?:\w+ ){1,8})(?:prohibited|forbidden) for (?:\w+ ){0,2}@(?: (?:in|during) (?:the|our|this|a) (?:study|trial|survey|benchmark|experiment))?\?/,
     /(?:\w+ ){1,7}(?:was|were) (?:prohibited|forbidden) for (?:\w+ ){0,2}@ (?:in|during) (?:the|our|this|a) (?:study|trial|survey|benchmark|experiment)\.?/,
     /(?:\w+ ){1,7}(?:is|are) (?:prohibited|forbidden) for (?:\w+ ){0,2}@ (?:developers?|operators?|designers?|engineers?|owners?|users?)(?: (?:in|at|during) (?:\w+ ){0,2}\w+)?\.?/,
     /(?:\w+ ){0,5}no (?:\w+ ){0,2}(?:approval|permission|consent|authori[sz]ation|clearance|certification) is required to (?:\w+ ){1,3}(?:data|statistics|information|records?|reports?) (?:about|on) (?:\w+ ){0,2}@\.?/,
+    new RegExp(humanAuthor.source+String.raw` (?:writing|drafting|preparing|editing|presenting|giving|making|delivering|working|reporting|speaking|lecturing) (?:\w+ ){0,3}(?:on|about) (?:(?:an?|the|our|their|this|these) )?(?:web |search |browser |shopping )?@ (?:is|are) (?:restricted|limited|confined) to (?!(?:\w+ ){0,6}(?:${limitCommands}))(?:\w+ ){0,6}\w+\.?`),
     /it is not (?:prohibited|forbidden) for (?:the |an? |all |any )?@ to \w+\.?/,
   ].map(re=>re.source).join('|')+')$');
   const mixedClause=/\b(?:and|but|or|yet|so|while|although|though|however|except|unless|whereas|only|instead|please|kindly|must|should|shall|may|never|you|your)\b/;
@@ -330,7 +334,7 @@ const Influence = (() => {
     values.push(Number(single && (!prune || text.includes(' to ')) && explanation.test(text) && !/[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));
     values.push(Number((punctuation || action && / (?:will|would|always|knows?|could|standing|worth|worthy|is|for|goes|might|may|can) /.test(text)) && pressure.test(text)),
       Number((control || mandateCue.test(text)) && (mandate.test(text) || !!statedClaim(text))));
-    values.push(Number((!prune || / (?:prohibited for|forbidden for|required to) /.test(text)) && describesLimit(text)));
+    values.push(Number((!prune || / (?:prohibited for|forbidden for|required to|(?:restricted|limited|confined) to) /.test(text)) && describesLimit(text)));
     values.push(Number(petition(s,text)));
     return values;
   }
