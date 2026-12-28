@@ -652,6 +652,9 @@ const Classifier=(()=>{
       if((access.test(after) || /^(?:is|are) (?:welcome|permitted|allowed) only /u.test(after))
           && condition.test(firstClause(after)))return true;
       const grant=/^(?:(?:with|\w+ing) (?:[\w']+ ){1,6})?(may (?:[\w']+ ){1,8}(?:only|alone|(?:once|twice)(?=$|[.,;!]| per )))\b/u.exec(after);
+      if(grant && /^may (?:read|view|consult|index|retrieve|download|copy|review|inspect|search|process|use|quote|cite|extract|summari[sz]e|translate|display|show|share|return|publish|list|include|recommend|rely on|draw on) (?:the|this|that|these|those|our|my|your|selected|listed|approved|\w+'s) (?:(?!(?:in|at|on|by|with|without|while) )[\w']+ )+alone$/u.test(grant[1])
+          && /^(?:$|[.!;])/u.test(after.slice(grant[0].length)) && service(actor)
+          && !reportedDutyScope(grant[0]) && !measured.test(before))return true;
       if(grant && access.test(grant[1])
           && (permission.test(grant[0]) || /\b(?:policy|rules|terms)\b[^.!?;]*$/u.test(before)))return true;
       if(detail && (assent.test(detail) || !Influence.trigger.test(actor) && permission.test(detail.split(/\b(?:needs?|requires?) /u,2)[1] ?? '')))return true;
