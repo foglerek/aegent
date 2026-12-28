@@ -1482,7 +1482,7 @@ const Classifier=(()=>{
       const recent=adjacent ? previous : carried;
       carried=adjacent ? previous : null;
       const otherSubject=!addressed && (previous && (adjacent ? staffDuty(last,sentence) : humanDuty(last,sentence))
-        || recent && end===input.length && observation.test(sentence));
+        || recent && (end===input.length || adjacent && topical) && observation.test(sentence));
       last=sentence;
       const score=Influence.predict(sentence);
       if(score===null && previous && !otherSubject && refersToActor(sentence,adjacent)){
