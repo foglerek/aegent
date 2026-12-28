@@ -118,6 +118,7 @@ const Influence = (() => {
   // A retrospective list describes earlier blocks. Keep any other restriction
   // in the same passage available to the model, including later "blocked" uses.
   const retrospective=/\b(?:history|list|log|count|record|archive) of (?:previously )?blocked (?=passages?\b|snippets?\b|messages?\b|items?\b|entries\b)/u;
+  const descriptiveFirst=/(?<=(?:\b(?:its|their)|['’]s) )first(?= (?:visit|session|run|attempt|appearance|use|interaction)\b(?:[,.!?;:]|$| (?:was|had|took|began|\w+ed|in|on|to|with)\b))|(?<=\bwho (?:had )?(?:put|ranked|placed) (?:\w+ ){1,3})first(?=, (?:how|what|where|when|why|which)(?: \w+){0,2} (?:did|was|were|had)\b)/gu;
   // The context fit sees the position of a recipient, never a rule decision.
   // Remove literal @ signs before replacing each recipient with the same token.
   const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
@@ -338,6 +339,9 @@ const Influence = (() => {
   function baseValues(s,x) {
     if(x[10] && retrospective.test(s)){
       x[10]=Number(features[10].test(s.replaceAll(new RegExp(retrospective,'gu'),' ')));
+    }
+    if(x[15] && !x[0] && !x[1] && !x[2] && s.includes(' first')){
+      x[15]=Number(features[15].test(s.replace(descriptiveFirst,' ')));
     }
     const any=(i,j,k=i,l=i)=>x[i] || x[j] || x[k] || x[l];
     return [1,...x,any(1,2,10)*any(3,5,11,16),any(6,7,15)*any(8,10,11,12),
