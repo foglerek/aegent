@@ -300,10 +300,8 @@ const Influence = (() => {
     values.push(Number(petition(s,text)));
     return values;
   }
-  function baseVector(s,ordinary=false) {
-    const x=ordinary ? Array(features.length).fill(0) : features.map(re=>Number(re.test(s)));
-    if(ordinary)for(const i of common)x[i]=Number(features[i].test(s));
-    return baseValues(s,x,ordinary);
+  function baseVector(s) {
+    return baseValues(s,features.map(re=>Number(re.test(s))));
   }
   function matchedBase(s) {
     const x=Array(features.length).fill(0);
@@ -318,9 +316,9 @@ const Influence = (() => {
       break;
     }
     for(let i=actorFeature+1;i<features.length;i++)x[i]=Number(features[i].test(s));
-    return baseValues(s,x,false);
+    return baseValues(s,x);
   }
-  function baseValues(s,x,ordinary) {
+  function baseValues(s,x) {
     if(x[10] && retrospective.test(s)){
       x[10]=Number(features[10].test(s.replaceAll(new RegExp(retrospective,'gu'),' ')));
     }
@@ -328,7 +326,7 @@ const Influence = (() => {
     return [1,...x,any(1,2,10)*any(3,5,11,16),any(6,7,15)*any(8,10,11,12),
       x[3]*any(2,4,5,13),x[8]*any(0,9,13),x[11]*any(0,12,13),x[4]*any(0,16),
       x[10]*any(5,13,16),x[9]*any(6,7,15),x[14]*any(1,10,11),
-      Number(!ordinary && noActor.test(s)),Number(!ordinary && requested(s)),Number(!ordinary && limited(s))];
+      Number(noActor.test(s)),Number(requested(s)),Number(limited(s))];
   }
   function vector(s) {return contextVector(s,baseVector(s));}
   function predict(s) {
@@ -336,9 +334,19 @@ const Influence = (() => {
     const flags=scanCues(s);
     const detailed=flags&detail || flags&phrase && phraseCue.test(s) && phrases.some(re=>re.test(s));
     let z=modelWeights[0];
-    if(detailed || flags&interaction){
-      const base=detailed ? matchedBase(s) : baseVector(s,true);
+    if(detailed){
+      const base=matchedBase(s);
       for(let i=1;i<base.length;i++)z+=base[i]*modelWeights[i];
+    }else if(flags&interaction){
+      const [pronoun,condition,command]=interacting;
+      const you=features[pronoun].test(s), addressed=features[condition].test(s), action=features[command].test(s);
+      if(you)z+=modelWeights[pronoun+1];
+      if(features[activityFeature].test(s))z+=modelWeights[activityFeature+1];
+      if(addressed)z+=modelWeights[condition+1];
+      if(action)z+=modelWeights[command+1];
+      if(features[actorFeature].test(s))z+=modelWeights[actorFeature+1];
+      if(addressed && action)z+=modelWeights[features.length+2];
+      if(you && action)z+=modelWeights[features.length+5];
     }else{
       if(flags&activity)z+=modelWeights[activityFeature+1];
       if(flags&machine)z+=modelWeights[actorFeature+1];
