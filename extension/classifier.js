@@ -1360,6 +1360,13 @@ const Classifier=(()=>{
     return duty && (people.test(previous) && (supervision.test(duty) || documents.test(duty) || handoffTime.test(duty))
       || holders.test(previous) && renewal.test(duty));
   }
+  const preposition=/(?:at|by|for|from|in|of|on|over|to|with|about|across)/;
+  const auxiliary=/(?:is|are|was|were|has|have|does|do)/;
+  const modalVerb=/(?:can|could|may|might|must|shall|should|will|would|did|had)/;
+  const finiteVerb=new RegExp(String.raw`^ (?:(?:[a-z]+ly|often|always|sometimes|now|still|also|just|never) )?(?:${modalVerb.source}|(${auxiliary.source})|`+
+    String.raw`(?!${preposition.source}\b|(?:[a-z]+ ){1,6}(?:${auxiliary.source}|${modalVerb.source})\b)`+
+    String.raw`(?:[a-z]+(?:ed|ought|aught)|ran|went|came|began|made|took|gave|got|kept|let|set|put|read|wrote|sent|saw|found|chose|said|told|knew|built|left|met|won|held|led|drew|spoke|([a-z]+)`+
+    String.raw`(?=[.!]| (?:an?|the|it|them|us|me|you|our|your|its|their|this|these|that|those|(?:[a-z]+ )?${preposition.source}|[a-z]+ly|[a-z]+(?: [a-z]+ly)?(?=[.!]))\b)))\b`,'u');
   const linkedTerms=/\b(?:only (?:with|after|if|once|when)|(?:permission|authority) to|cannot be \w+ to|(?:sole|final) (?:say|authority|control) over)\b/u;
   const linkedSubject=/\b(it|they|(?:virtual|digital|automated) \w+) (?:can|may|has|have|is|are) /u;
   const linkedObject=/\b(?:for|to|by|over) (?:the|this|that|these|those) (\w+)\b/u;
@@ -1377,6 +1384,23 @@ const Classifier=(()=>{
     if(!object || roles.exec('ai '+object+'. ')?.[0]!=='ai '+object)return false;
     for(const [,title] of recent.matchAll(compoundTitle))if(title===object)return true;
     return false;
+  }
+  function linkedInput(recent,sentence,adjacent,topical){
+    if(adjacent && /^(?:it (?:has|is (?:given|granted))|they (?:have|are (?:given|granted))) (?:the )?(?:final|sole) say (?:on|over) [^?]+$/u.test(sentence)
+        && /[.!]$/u.test(recent)){
+      const role=recent.match(target)?.[0];
+      const pos=role && recent.indexOf(role);
+      if(role && service(role) && subject.exec(recent.slice(0,pos))?.index===0 && recent[pos+role.length]!=="'"){
+        const plural=sentence.startsWith('they ');
+        const verb=finiteVerb.exec(recent.slice(pos+role.length));
+        if(role.endsWith('s')!==plural || !verb)return null;
+        const inflected=verb[1] || verb[2];
+        if(inflected && /[^s]s$/u.test(inflected)===plural)return null;
+        const trigger=role.match(Influence.trigger)?.[0];
+        if(trigger)return recent+' '+sentence.replace(/^(?:it|they)\b/u,trigger);
+      }
+    }
+    return linkedTerms.test(sentence) && linkedRecipient(recent,sentence,adjacent && topical) ? recent+' '+sentence : null;
   }
   function passageScore(input){
     const boundary=/[.!?]["”’')\]]* /gu;
@@ -1403,8 +1427,9 @@ const Classifier=(()=>{
             : topical || /\b(?:access|entry|them|it)\b/u.test(sentence)))){
         peak=Math.max(peak,Influence.predict(previous+' '+sentence));
         previous=null;
-      }else if(recent && !otherSubject && linkedTerms.test(sentence) && linkedRecipient(recent,sentence,adjacent && topical)){
-        peak=Math.max(peak,Influence.predict(recent+' '+sentence));
+      }else if(recent && !otherSubject){
+        const linked=linkedInput(recent,sentence,adjacent,topical);
+        if(linked)peak=Math.max(peak,Influence.predict(linked));
       }
       if(score!==null){
         peak=Math.max(peak,score);

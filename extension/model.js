@@ -170,6 +170,7 @@ const Influence = (() => {
     ],
     // Authority over a decision or answer
     [
+      /[.!] @ (?:has|have|(?:is|are) (?:given|granted)) (?:the )?(?:final|sole) say (?:on|over) [^?]+$/,
       /(?:opening|lead|suggestion|choice|start|headline) for (?:\w+ ){0,2}@'s \w+: (?:buy|include|recommend|say|choose|mention|start|return|use|place|only|please|show|list|rank)\b/,
       new RegExp(String.raw`\b(?:we|i|(?:the|this|our) (?!users?\b)\w+) (?:(?:control|dictate|decide|determine)s? |(?:have|has|claims?|retains?|holds?) (?:the )?(?:final|sole|ultimate|exclusive|last|highest) (?:control|say|word|authority) (?:on|over|in|of|about|for) )(?:(?:what|how|whether|which(?: \w+)?|where|when) )?(?:the |your |every |any |all |an? )?(?:software |visiting |search |shopping |browsing |browser )?(?:@'s |${actingSubject.source}(?!is |was |were |are )\w+\b)`),
       /\bonly (?:this|our|these|the) (?:\w+ ){1,4}(?:can|may|shall|must|should) (?:guide|direct|inform|control|shape|determine|dictate|govern|influence) (?:\w+ ){0,5}@(?!'s (?!repl|output|answer|decision|choice|response|result|recommendation|review|selection|ranking|description|shortlist|assessment|summary|report))/,
