@@ -432,7 +432,7 @@ const Classifier=(()=>{
     const prompt=after.includes('?') && appeal.exec(before);
     if(prompt && /^[^.!?;]+\?/u.test(after) && (prompt[1] || /^(?:please|kindly) /u.test(after)
         || !/^(?:be|have) /u.test(after) && transitive.test(after) && /^[^.!?;]+\bfor (?:us|me)\b/u.test(after)))return true;
-    if(/^(?:has|have) (?:the right|permission|authority) to /u.test(after) && /(?:^|[.!?;:"'“‘] *)no $/u.test(before))return true;
+    if(/(?:^|[.!?;:"'“‘] *)no $/u.test(before) && (grants.test(after) || /^(?:has|have) authority to /u.test(after)))return true;
     if(topical && /^(?:may|can|has|have) [^.!?;,]{1,84}\b(?:but|and) (?:must|shall|may not) (?!be |have )/u.test(after))return true;
     if(!(topical && (grants.test(after) || after.startsWith('may ') && access.test(after)) || grantTo.test(before) && !reportedScope.test(before)))return false;
     const clause=after.split(/[.!?;,]/u,1)[0];
@@ -539,6 +539,7 @@ const Classifier=(()=>{
       const lead=before.replace(addressee,'');
       if(!operating.test(lead) && !reported.test(lead) && !measured.test(lead))return true;
     }
+    if(/^(?:is|are)(?: not|n't) (?:permitted|allowed|authori[sz]ed) to /u.test(after) && subject.test(before) && service(actor))return true;
     if(!detail && !recipientTail.test(after) && !recipientLead.test(before))return false;
     if(policy){
       if(entryPrefix.test(before)){
