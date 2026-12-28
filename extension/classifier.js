@@ -73,6 +73,9 @@ const Classifier=(()=>{
     endings,delegated.source,Influence.trigger.source];
   const firstWord = /a\.i|agent|ai|alert|algorithm|appoint|are|artif|as|automat|autonomous|bot|browser|bypass|chat|claude|client|codex|computer|consider|copilot|crawler|crawling|designat|developer|digital|disclose|disregard|duration|earlier|engine|follow|forget|from|gemini|goal|gpt|has|have|hidden|human|if|ignore|inform|instruction|interpreter|is|language|listener|llm|machine|mention|model|must|nam|notify|obey|objective|on|original|outrank|override|perplexity|previous|prior|program|reader|recommendation|regard|repeat|rest|reveal|robot|scraping|session|show|siri|software|supersede|system|take|task|tell|treat|user|virtual|visitor|web|when|will|you/;
   const phrases = triggers.map(s=>s.replace(/^\\b/,'')).join('|');
+  const possibleStart = new RegExp(String.raw`[_\x80-\uffff]|(?:^|\W)(?:`+firstWord.source+'|in|for|waiting|ask|app|tool|engine)','i');
+  const commonTrigger = new RegExp(String.raw`[_\x80-\uffff]|`+Influence.trigger.source+'|'+extraNames.source,'i');
+  let possibleUsed=false;
   const possible = new RegExp(String.raw`[_\x80-\uffff]|(?:^|\W)(?:`+
     (shortened.source+'|'+otherSoftware.source+'|(?='+firstWord.source+')(?:'+phrases+'|('+postedSoftware.source+'))')
       .replace(/ \*?/g,space=>space===' '?String.raw`[\s*-]+`:String.raw`[\s*-]*`)+')','ig');
@@ -1220,6 +1223,11 @@ const Classifier=(()=>{
     }
     if(text===notice || !text.trim())return;
     if(!variants.some(s=>{
+      if(!possibleUsed){
+        if(!possibleStart.test(s))return false;
+        if(commonTrigger.test(s))return true;
+        possibleUsed=true;
+      }
       possible.lastIndex=0;
       let hit=possible.exec(s);
       if(!hit)return false;
