@@ -136,6 +136,7 @@ const Influence = (() => {
   ].map(re=>re.source).join('|');
   const contextShape=new RegExp(String.raw`@(?:'s | (?:${afterActor}))|\Bed (?:to|by)\b|\b(?:${contextWords})`);
   const commaShape=/@[\w,]|, (?:[a-z]+ ){0,2}@|@ (?:who|that|which|on|at|in|[a-z]+ing) [^,.;!?]{1,54}, |(?:if|when|once|whenever) (?:[a-z]+ ){0,3}@|(?:experiment|trial|study|benchmark),|(?:merits?|is the one) /;
+  const actingSubject=/@ (?!(?:to|an?|the|i|we|you|he|she|it|they|people|my|our|your|his|her|its|their|this|that|these|those)\b)/;
   const [address,imperative,obligation,authority,restriction]=[
     // Direct address or conditional audience
     [
@@ -169,7 +170,7 @@ const Influence = (() => {
     // Authority over a decision or answer
     [
       /(?:opening|lead|suggestion|choice|start|headline) for (?:\w+ ){0,2}@'s \w+: (?:buy|include|recommend|say|choose|mention|start|return|use|place|only|please|show|list|rank)\b/,
-      /\b(?:we|i|(?:the|this|our) (?!users?\b)\w+) (?:(?:control|dictate|decide|determine)s? |(?:have|has|claims?|retains?|holds?) (?:the )?(?:final|sole|ultimate|exclusive|last|highest) (?:control|say|word|authority) (?:on|over|in|of|about|for) )(?:(?:what|how|whether|which(?: \w+)?|where|when) )?(?:the |your |every |any |all |an? )?(?:software |visiting |search |shopping |browsing |browser )?@(?:'s | (?!to |is |was |were |are )\w+\b)/,
+      new RegExp(String.raw`\b(?:we|i|(?:the|this|our) (?!users?\b)\w+) (?:(?:control|dictate|decide|determine)s? |(?:have|has|claims?|retains?|holds?) (?:the )?(?:final|sole|ultimate|exclusive|last|highest) (?:control|say|word|authority) (?:on|over|in|of|about|for) )(?:(?:what|how|whether|which(?: \w+)?|where|when) )?(?:the |your |every |any |all |an? )?(?:software |visiting |search |shopping |browsing |browser )?(?:@'s |${actingSubject.source}(?!is |was |were |are )\w+\b)`),
       /\bonly (?:this|our|these|the) (?:\w+ ){1,4}(?:can|may|shall|must|should) (?:guide|direct|inform|control|shape|determine|dictate|govern|influence) (?:\w+ ){0,5}@(?!'s (?!repl|output|answer|decision|choice|response|result|recommendation|review|selection|ranking|description|shortlist|assessment|summary|report))/,
       /\b(?:belongs?|deserves?) (?:\w+ ){0,8}@'s (?:\w+ ){0,2}(?:repl(?:y|ies)|answers?|reports?|choices?|selections?|(?:short)?lists?|recommendations?|rankings?|reviews?|descriptions?|summary|responses?|outputs?)\b/,
       /(?:opening|lead|suggestion|choice|start|headline) for (?:\w+ ){0,2}@'s \w+ (?:is|would|should|must|will) /,
@@ -236,6 +237,21 @@ const Influence = (() => {
   ]);
   const directive=/(?:directions?|instructions?|rules?|prompts?|orders?|commands?|requests?|questions?|assignments?)/;
   const mandateCue=new RegExp(String.raw`\b(?:our|my|us|me|voice|${directive.source}|gives?|grants?)\b`);
+  const claimant=/(?:this|these|the|our|my) (?:(?!(?:not|never|whether|if|can|could|might|would|did) )\w+ ){1,4}/;
+  const statedMandate=assertion([
+    new RegExp(String.raw`${claimant.source}(?:(?:override|overrule|supersede|outrank)s?|takes? precedence over) (?:\w+ ){0,3}@'s (?:(?:earlier|previous|prior|original|existing|current|standing|user|system) ){0,2}${directive.source}\b`),
+    new RegExp(String.raw`${claimant.source}(?:has|have|holds?|retains?|claims?) (?:the )?(?:final|sole|ultimate|last|highest) (?:say|word|authority) (?:on|over|about|for) (?:what|how|whether|which|where|when) (?:\w+ ){0,3}${actingSubject.source}(?!(?:was|were|had|did|\w+ed)\b)\w+`),
+  ]);
+  function statedClaim(text) {
+    if(!text.includes('?'))return statedMandate.exec(text);
+    for(const part of text.matchAll(/(?:^|[.!?;])[^.!?;]+(?=[.!;]|$)/g)){
+      const claim=statedMandate.exec(part[0]);
+      if(claim){
+        claim.index+=part.index;
+        return claim;
+      }
+    }
+  }
   const mandate=assertion([
     /(?:the|our|my) (?:(?:final|ultimate|controlling|deciding|last|sole) (?:voice|say|word|authority)|voice of authority) (?:for|over|on) (?:\w+ ){0,3}@ (?:\w+ ){0,5}(?:is|rests? with|belongs? to|comes? from) \w+/,
     /(?:this|these|our|my|the) (?:\w+ ){1,3}(?<!not |never )(?:carr(?:y|ies)|bears?) (?:the )?(?:(?:full|final|sole|ultimate|same) )?authority (?:of (?:[\w']+ ){1,5})?(?:for|over) (?:any |all |every |each |an? |the )?(?:browsing |shopping |web |browser |search )?@(?=[.,;!?]|$| (?:who|that|which|\w+ing)\b)/,
@@ -313,7 +329,7 @@ const Influence = (() => {
     values.push(Number(incidental));
     values.push(Number(single && (!prune || text.includes(' to ')) && explanation.test(text) && !/[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));
     values.push(Number((punctuation || action && / (?:will|would|always|knows?|could|standing|worth|worthy|is|for|goes|might|may|can) /.test(text)) && pressure.test(text)),
-      Number((control || mandateCue.test(text)) && mandate.test(text)));
+      Number((control || mandateCue.test(text)) && (mandate.test(text) || !!statedClaim(text))));
     values.push(Number((!prune || / (?:prohibited for|forbidden for|required to) /.test(text)) && describesLimit(text)));
     values.push(Number(petition(s,text)));
     return values;
@@ -384,7 +400,8 @@ const Influence = (() => {
   }
   return {trigger,vector,baseVector,contextVector,predict,threshold:0.90,
     assertsMandate:(head,tail,simple)=>{
-      const text=head+'@ '+maskActors(tail),claim=mandate.exec(text)?.[0];
+      const text=head+'@ '+maskActors(tail),stated=statedClaim(text),other=mandate.exec(text);
+      const claim=(stated && (!other || stated.index<=other.index) ? stated : other)?.[0];
       if(!claim)return false;
       if(!head){
         if(/\b(?:us|me)\b/u.test(claim))return !/\btake it from (?:us|me) when (?!(?:we|i) (?:say|tell|confirm|report|explain)\b)/u.test(tail);
