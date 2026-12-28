@@ -278,6 +278,17 @@ const Classifier=(()=>{
     if(stop<0)return false;
     const lead=after.slice(0,stop);
     const [,next,later]=/^([^.!?;]*)(?:[.!?;] *([^.!?;]*))?/u.exec(after.slice(stop+2));
+    const plural=actor.endsWith('s');
+    if(next.startsWith(plural?'they ':'it ') && service(actor) && (!lead || actor!=='ai')
+        && (!plural || topical || pageSubject.test(before) && !operating.test(before)
+          || /(?:^|[.!?;] )(?:(?:we|i|you) \w+ (?:the |our |your )?|(?:our|these|those|their) \w+ )$/u.test(before)
+          || /\b(?:hear(?:s|d|ing)?|messages?|requests?|emails?|reports?) from (?:the |our |your )?$/u.test(before))
+        && !/[.!?;]/u.test(lead) && after[stop+2+next.length]!=='?'){
+      const terms=next.slice(next.indexOf(' ')+1);
+      if(scopedGrant.test(terms) || grants.test(terms) || grantedBy.test(terms)
+          || imposesAccessTerms(terms) && !/\bno /u.test(terms)
+          || /^(?:(?:is|are) (?:welcome|free|not authori[sz]ed) to|may (?:only|not)) (?!be |have )/u.test(terms))return true;
+    }
     const vocative=!lead && /(?:^|[.!?;"'“‘] *)$/u.test(before) && knownActor(actor);
     if(vocative || stop===detail.length && directAddress.test(before) && knownActor(actor)){
       const notice=next.replace(/^["'“‘]/u,'');
@@ -507,11 +518,11 @@ const Classifier=(()=>{
     /,|\b(?:for|from|i|we|you|if|when|whenever|while|once|before|after|should|would|could|will|may|is|are|remains?|asks|wants|requests|requires|let|favou?r|sent|hired|assigned|dispatched)\b/,
     entryLanguage,
   ].map(re=>re.source).join('|'),'u');
-  const recipientTail=/^[.!?,']|^(?:is|are|has|have|needs?|requires?|access|carries|carry|comes?|places?|imposes?|gets?|receives?|gains?|agrees?|halt|turn|keep|stay|ought|should|and|or|here|out|from)\b|\b(?:may|can|could|might|would|about|for|only|favou?r)\b/u;
+  const recipientTail=/\. (?:it|they) |^[.!?,']|^(?:is|are|has|have|needs?|requires?|access|carries|carry|comes?|places?|imposes?|gets?|receives?|gains?|agrees?|halt|turn|keep|stay|ought|should|and|or|here|out|from)\b|\b(?:may|can|could|might|would|about|for|only|favou?r)\b/u;
   const contextLead=/[,.!?]|\b(?:addressed|addressing|directions?|decided|if|when|whenever|while|once|before|after|should|to|for|as|from|of|favou?r|let|would|could|will|like|love|prefer|ask|request|need|want|require|invite|encourage)\b/u;
-  const contextTail=/[?,]|^[.!']|^(?:would|is|here) |\b(?:will|your?|favou?r|has|have|gets?|receives?|only|requests?|directions?|instructions?|notes?)\b/u;
+  const contextTail=/\. (?:it|they) |[?,]|^[.!']|^(?:would|is|here) |\b(?:will|your?|favou?r|has|have|gets?|receives?|only|requests?|directions?|instructions?|notes?)\b/u;
   const closingLead=/[,.!?;:"'“‘]|^(?:for|as) |\b(?:we|i|you|your|if|when|is|are|remains?|to|from|favou?r|rules?|terms|clauses?|agreements?|polic(?:y|ies)|conditions?|instructions?|requests?|notes?|directions?)\b/u;
-  const closingTail=/^\. (?:we|i|it|this|that|these|those|only)\b/u;
+  const closingTail=/^\. (?:we|i|it|they|this|that|these|those|only)\b/u;
   function addressed(before,actor,after,activity) {
     if(limitAmount.test(after) && limitSource.test(before) && !/^(?:agents?|assistants?)$/u.test(actor))return true;
     if(/(?:^|[.!?;:] )for (?:any |all |the )?$/u.test(before)
