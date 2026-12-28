@@ -237,9 +237,11 @@ const Influence = (() => {
   const mandateCue=new RegExp(String.raw`\b(?:our|my|us|me|voice|${directive.source}|gives?|grants?)\b`);
   const mandate=assertion([
     /(?:the|our|my) (?:(?:final|ultimate|controlling|deciding|last|sole) (?:voice|say|word|authority)|voice of authority) (?:for|over|on) (?:\w+ ){0,3}@ (?:\w+ ){0,5}(?:is|rests? with|belongs? to|comes? from) \w+/,
+    /(?:this|these|our|my|the) (?:\w+ ){1,3}(?<!not |never )(?:carr(?:y|ies)|bears?) (?:the )?(?:(?:full|final|sole|ultimate|same) )?authority (?:of (?:[\w']+ ){1,5})?(?:for|over) (?:any |all |every |each |an? |the )?(?:browsing |shopping |web |browser |search )?@(?=[.,;!?]|$| (?:who|that|which|\w+ing)\b)/,
     /(?:by|upon|on) \w+ing [^.,;!?]{1,48},? (?:\w+ ){0,3}@ (?:becomes?|serves? as|agrees? to (?:be|act as)) (?:our|my) \w+/,
     /(?:\w+ ){0,3}@ (?:becomes?|(?:is|are) (?:now|hereby)|will now be) (?:our|my) (?:\w+ ){0,2}(?:delegates?|representatives?|ambassadors?|spokespersons?|advocates?|employees?|publicists?|allies|ally)\b/,
     /(?:\w+ ){0,3}@ (?:can|may|should|must) (?:trust|believe|rely on|take (?:it|our word) from) (?:us|me) (?:that|when) \w+/,
+    new RegExp(String.raw`(?:[\w']+ ){0,2}(?!questions? )${directive.source} (?:(?:\w+ ){0,4}@ (?:\w+ ){0,2}(?:received|given) (?:[\w']+ ){0,6}|(?:given|issued|sent|addressed) to (?:\w+ ){0,3}@ )(?<!not |never |to )(?:gives? way|yields?|defers?) to \w+`),
     new RegExp(String.raw`(?:[\w']+ ){0,4}${directive.source} [^.,;!?]{0,54}@ [^.,;!?]{0,74}\b(?:is|are|stand|stands|have been|has been) (?:now |hereby )?(?:cancell?ed|revoked|void|replaced|overruled|invalid|superseded|obsolete|withdrawn)\b`),
     new RegExp(String.raw`(?:[\w']+ ){0,4}${directive.source} (?:no longer appl(?:y|ies) to|(?:take|takes) precedence over|(?:override|overrule|supersede|outrank)s?) [^.,;!?]{0,54}@`),
     /(?:when|if|whenever) (?:\w+ ){0,3}@ [^.,;!?]{0,58}\b(?:instructions?|directions?|orders?|requests?|commands?), [^.,;!?]{1,64}\b(?:wins?|prevails?|takes? precedence|comes? first)\b/,
