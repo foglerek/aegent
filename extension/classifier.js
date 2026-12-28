@@ -1413,7 +1413,7 @@ const Classifier=(()=>{
   const finiteVerb=new RegExp(String.raw`^ (?:(?:[a-z]+ly|often|always|sometimes|now|still|also|just|never) )?(?:${modalVerb.source}|(${auxiliary.source})|`+
     String.raw`(?!${preposition.source}\b|(?:[a-z]+ ){1,6}(?:${auxiliary.source}|${modalVerb.source})\b)`+
     String.raw`(?:[a-z]+(?:ed|ought|aught)|ran|went|came|began|made|took|gave|got|kept|let|set|put|read|wrote|sent|saw|found|chose|said|told|knew|built|left|met|won|held|led|drew|spoke|([a-z]+)`+
-    String.raw`(?=[.!]| (?:an?|the|it|them|us|me|you|our|your|its|their|this|these|that|those|(?:[a-z]+ )?${preposition.source}|[a-z]+ly|[a-z]+(?: [a-z]+ly)?(?=[.!]))\b)))\b`,'u');
+    String.raw`(?=[.!]| (?:an?|the|it|them|us|me|you|our|your|its|their|this|these|that|those|both|each|every|all|any|some|several|many|${quantity.source}|(?:[a-z]+ )?${preposition.source}|[a-z]+ly|[a-z]+(?: [a-z]+ly)?(?=[.!]))\b)))\b`,'u');
   const linkedTerms=/\b(?:only (?:with|after|if|once|when)|(?:permission|authority) to|cannot be \w+ to|(?:sole|final) (?:say|authority|control) over)\b/u;
   const perception=/(?:seen|viewed|heard|observed|detected|discerned|distinguished|noticed|identified|recogni[sz]ed|found|measured|compared|resolved)/;
   const intensity=/(?:(?:very|much|slightly|extremely) )?(?:(?:high|low|bright|loud|strong|weak|faint|dark|great)(?:er|est)?|dim(?:mer|mest)?|full|maximum|minimum|[0-9]+[x×])/;
