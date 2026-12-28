@@ -1222,6 +1222,7 @@ const Classifier=(()=>{
       })];
     }
     if(text===notice || !text.trim())return;
+    if(text.length>cacheLimit)possibleUsed=true;
     if(!variants.some(s=>{
       if(!possibleUsed){
         if(!possibleStart.test(s))return false;
