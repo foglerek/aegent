@@ -1113,6 +1113,12 @@ const Classifier=(()=>{
       const before = s.slice(Math.max(0,m.index-80),m.index);
       const start = m.index+m[0].length;
       const after = s.slice(start,start+192).trimStart();
+      const speaker=(!after || /^[.!?,;:]/u.test(after)) && trailingSpeech.exec(before);
+      if(speaker && service(m[0])){
+        const end=m.index-before.length+speaker.index+1;
+        const quote=/(?:["“]([^"“”]+)["”]|['‘]((?:[^'‘]|'(?=\p{L}))+)')$/u.exec(s.slice(Math.max(0,end-256),end));
+        if(quote && speechRequest(quote[1] || quote[2]))return 'address';
+      }
       if (s.length>272) {
         if (previous && previous.actor===m[0] && previous.activity===m[1]
             && previous.before===before && previous.after===after) continue;
@@ -1163,11 +1169,14 @@ const Classifier=(()=>{
   }
 
   const speechObject=/\b(?:(?:ask|prompt|instruct|order|command)(?:s|ed|ing)?|address(?:es|ed|ing)?|tell(?:s|ing)?|told|(?:says?|said|speaks?|spoke|writes?|wrote) to) (?:(?:an?|the|this|that|my|our|your|his|her|its|their) )?(?:\p{L}+(?:'s|s') )?$/u;
+  const trailingSpeech=new RegExp(/["”'],? (?!then |later )(?:(?:an?|the|my|our|your|his|her|their) )?(?:[\p{L}']+ ){1,2}(?:of (?:the )?[\p{L}']+ )?/u.source+speechObject.source,'u');
+  function speechRequest(quote) {
+    return request.test(quote) || /^you (?:must|should|shall|need to|are required to) /u.test(quote)
+      || command.test(quote) && !/^(?:you |do (?!not )[^.!?]*\?)/u.test(quote);
+  }
   function addressFamily(before,actor,after) {
     const quote=/^(?:[,:] ?)?["'“‘](.+)/u.exec(after)?.[1];
-    if(quote && speechObject.test(before) && service(actor)
-        && (request.test(quote) || /^you (?:must|should|shall|need to|are required to) /u.test(quote)
-          || command.test(quote) && !/^(?:you |do (?!not )[^.!?]*\?)/u.test(quote)))return 'address';
+    if(quote && speechObject.test(before) && service(actor) && speechRequest(quote))return 'address';
     if (after.startsWith('.') && /\bfor $/u.test(before)) {
       const instruction=after.slice(1).trimStart();
       if (command.test(instruction) || request.test(instruction)) return 'address';
