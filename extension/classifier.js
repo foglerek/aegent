@@ -106,9 +106,25 @@ const Classifier=(()=>{
   const humanSubject=/(?:(?:developers?|designers?|operators?|authors?|reviewers?) of|(?:researchers?|teachers?|students?|participants?|employees?|engineers?|people|staff) (?:who are )?(?:supervising|reviewing|training|evaluating|overseeing))/;
   const researchQuestion=/(?:researchers?|study|article|paper|survey|team|laboratory|we) (?:(?:asks?|asked|discuss(?:es|ed)?|(?:compare|examine|investigate|explore)[sd]?|considers?|tested|evaluated|questioned) (?:whether|what|how)|tracked the number of)/;
   const dutyPhrase=/ (must|shall|should|(?:is|are) required to|prohibited from) /u;
+  const professional=/^(?:(?:in|at|on|during|under|after|before|for|within) (?:[a-z]{1,24} ){0,3}[a-z]{1,24}, )?(?:[a-z]{1,24} ){0,4}(?:[a-z]{2,22}(?:er|or|ian|ist|yst|ant|ent|ee|ive)s?|staff|personnel|people|nurses?|clerks?|leads?|fellows?|officials?)/;
+  const oversight=/(?:who (?:(?:audit|review|check|monitor|inspect|test|train|oversee|supervise|manage|evaluate|operate)s?|assess(?:es)?)|(?:who (?:is|are) )?(?:audit|review|check|monitor|inspect|assess|test|train|oversee|supervis|manag|evaluat|operat)ing)/;
+  const reviewDuty=new RegExp('('+professional.source+')(,?) '+oversight.source+' ((?:[a-z]{1,24} ){0,5})(?:'+roles.source+'|'+names.source+
+    ")('s?(?: [a-z]{1,24}){1,3}| [a-z]{2,24})?\\2"+dutyPhrase.source+"([a-z0-9' ]{1,144})\\.?$",'u');
   const reportedModal=new RegExp('((?:^|[.!?] )(?:(?:all|the|our|an?) )?(?:'+humanSubject.source+'|('+researchQuestion.source+')) (?:(?:an?|the|their) )?(?:'+roles.source+'|'+names.source+'))'+dutyPhrase.source+'([a-z ]{1,80})(?=\\. |\\.?$)','u');
   function reportedDuty(s){
     if(!dutyPhrase.test(s))return s;
+    const review=s.length<=320 && reviewDuty.exec(s);
+    if(review){
+      const [,person,,modifiers,object='',modal,action]=review;
+      const duty=person+' '+action;
+      const rest=duty+' '+modifiers.replace(/\bai /u,'')+object;
+      if(rest.search(target)<0 && !Influence.trigger.test(rest) && !permission.test(rest)
+          && !/\b(?:automated|automatic|autonomous|software|virtual|digital|robotic|machines?|computers?|browsers?|programs?|models?|algorithms?|tools?|engines?|apps?|scripts?|readers?|visitors?|scrapers?|servers?)\b/u.test(duty)
+          && !/\b(?:services?|systems?|clients?)\b/u.test(action)
+          && !/\b(?:who|must|shall|should|may|can|requires?|required|(?:before|after|for|to) (?:brows|visit|enter|us(?:e|ing))\w*)\b/u.test(rest)
+          && !/\b(?:and|or|but|nor|then|if|unless|whether|which|that|while|you|your|it|its|they|them|access(?:es|ing)?|entry|admission|authori[sz]\w*)\b/u.test(s))
+        return person+' '+modal+' '+action;
+    }
     return s.replace(reportedModal,(phrase,topic,study,modal,action,index)=>{
       if(modal==='prohibited from' && !topic.includes('number of '))return phrase;
       if(study && (!/^\w+(?: (?:an? )?\w+)?$/u.test(action) || permission.test(action)))return phrase;
