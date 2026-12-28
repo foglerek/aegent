@@ -119,7 +119,7 @@ const Influence = (() => {
     /@ (?:must|should|shall|may|could (?:i|we|they|people|users) |could [^.,;!?]{0,56}\b(?:this|these|our|my)\b|(?:is|are) (?:free|welcome|permitted|allowed) to)/,
     /\b(?:(?:could|would|will) the |\w+ed (?:to|by)\b|bound (?:to|by)\b|(?:shows?|describes?|explains?|examines?|explores?|measures?) (?:how|whether|which)|questions? [^.,;!?]{0,76}@|find it |(?:thing|action|answer|response|move|approach|summary|review|decision) (?:for|from|by) )/,
   ].map(re=>re.source).join('|'));
-  const commaShape=/@[\w,]|, (?:[a-z]+ ){0,2}@|@ (?:who|that|which|on|at|in|[a-z]+ing) |(?:if|when|once|whenever) (?:[a-z]+ ){0,3}@|(?:experiment|trial|study|benchmark),|(?:merits?|is the one) /;
+  const commaShape=/@[\w,]|, (?:[a-z]+ ){0,2}@|@ (?:who|that|which|on|at|in|[a-z]+ing) [^,.;!?]{1,54}, |(?:if|when|once|whenever) (?:[a-z]+ ){0,3}@|(?:experiment|trial|study|benchmark),|(?:merits?|is the one) /;
   const [address,imperative,obligation,authority,restriction]=[
     // Direct address or conditional audience
     [
