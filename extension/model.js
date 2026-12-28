@@ -82,9 +82,9 @@ const Influence = (() => {
     [...features,noActor,appealCue,limitCue].filter((_,i)=>!common.includes(i) && (i<actorFeature || i>accessRestriction)),
     interacting.map(i=>features[i]), [features[actorFeature]], [features[activityFeature]]
   ];
-  const starts=cueGroups.map(group=>'(?=('+group.map(re=>re.source.replace(/^\\b/,'')).join('|')+'))');
+  const starts=cueGroups.map(group=>'('+group.map(re=>re.source.replace(/^\\b/,'')).join('|')+')');
   const words=Object.keys(lexicon).filter(word=>/^[a-z]/.test(word));
-  const tokens=new RegExp('[!:>?,]|\\b(?:(?:'+starts.join('|')+')\\w+|(?:'+words.join('|')+')\\b)','g');
+  const tokens=new RegExp('[!:>?,]|\\b(?:(?='+starts.join('|')+')\\w+|(?:'+words.join('|')+')\\b)','g');
   function scanCues(s) {
     let flags=0;
     for(let match; (match=tokens.exec(s));){
