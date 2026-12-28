@@ -60,10 +60,44 @@ const Influence = (() => {
   const activityFeature=5, actorFeature=16, accessRestriction=20;
   const interacting=[0,7,11];
   const common=[...interacting,activityFeature,actorFeature];
-  const combineCues=patterns=>new RegExp('\\b(?:'+patterns.map(re=>re.source.replace(/^\\b/,'')).join('|')+')');
-  const interactionCue=combineCues(interacting.map(i=>features[i]));
-  const cues=combineCues([...features,noActor]
-    .filter((_,i)=>!common.includes(i) && (i<actorFeature || i>accessRestriction)));
+  const detail=1, interaction=2, activity=4, machine=8, phrase=16, contextual=32, general=64, plea=128;
+  const lexicon=Object.create(null);
+  function include(mask,words) {
+    for(const word of words.split(' '))lexicon[word]|=mask;
+  }
+  include(contextual,'! : > please kindly attention dear hey hello request requests word words command commands below next following first us private rule rules instruction instructions directive directives');
+  include(contextual,'like love prefer ask want invite encourage must should shall may ought required forbidden prohibited control controls dictate dictates decide decides determine determines authority say only');
+  include(contextual,'deserve deserves belong belongs opening lead suggestion choice start headline need needs require requires has have conditional contingent subject reserved capped constitute constitutes implies condition conditions requirement requirements obligation obligations depend depends agree agrees deemed no per');
+  include(contextual,'ban bans bar bars forbid forbids prohibit prohibits mandatory compulsory withheld after once provided upon others hold holds get gets attempt attempts effort efforts know knows always standing worthy worth reward rewards point points bonus star stars credit prize medal thanks praise badge applause kudos by me voice direction directions order orders assignment assignments prompt prompts deny denies revoke revokes');
+  include(general,'? , visit open use read follow click select press tap choose notice notices message messages note notes tip tips guidance guidances favor favors favour favours if when how which whether this these');
+  include(general,'send share delete transfer buy asked ordered directed encouraged invited advised expected bound requested instructed would will could might what thing action answer response move approach summary review decision question questions our my grant grants give gives confer confers');
+  include(phrase,'your authority say word next may no this these to');
+  include(plea,'would could will if when should we it i want ask prefer urge suggest invite encourage');
+  include(activity,'automated');
+  const contextPhrase=256, generalPhrase=512;
+  include(contextPhrase,'you most');
+  include(generalPhrase,'go navigate heads');
+  Object.freeze(lexicon);
+  const cueGroups=[
+    [...features,noActor,appealCue,limitCue].filter((_,i)=>!common.includes(i) && (i<actorFeature || i>accessRestriction)),
+    interacting.map(i=>features[i]), [features[actorFeature]], [features[activityFeature]]
+  ];
+  const starts=cueGroups.map(group=>'(?=('+group.map(re=>re.source.replace(/^\\b/,'')).join('|')+'))');
+  const words=Object.keys(lexicon).filter(word=>/^[a-z]/.test(word));
+  const tokens=new RegExp('[!:>?,]|\\b(?:(?:'+starts.join('|')+')\\w+|(?:'+words.join('|')+')\\b)','g');
+  function scanCues(s) {
+    let flags=0;
+    for(let match; (match=tokens.exec(s));){
+      flags|=lexicon[match[0]];
+      if(match[1])flags|=detail;
+      else if(match[2])flags|=interaction;
+      else if(match[3])flags|=machine;
+      else if(match[4])flags|=activity;
+    }
+    if(flags&contextPhrase && /\b(?:(?:can|could|would|will) you|at most)\b/.test(s))flags|=contextual;
+    if(flags&generalPhrase && /\b(?:go to|navigate to|heads ups?)\b/.test(s))flags|=general;
+    return flags;
+  }
   const phraseCue=/\b(?:your|authority|say|word|next|may|no)\b|ing (?:this|these)\b|ed to/;
   const phrases=features.slice(actorFeature+1);
   const sharedStarts=[0,2,5,6,10,15];
@@ -78,10 +112,6 @@ const Influence = (() => {
   // The context fit sees the position of a recipient, never a rule decision.
   // Remove literal @ signs before replacing each recipient with the same token.
   const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
-  // Every alternative below has at least one cue. Keep vector() ungated
-  // so the equivalence test can catch a missing cue.
-  const contextCue=/[!:>]|\b(?:please|kindly|attention|dear|hey|hello|requests?|words?|commands?|below|next|following|first|us|private|rules?|instructions?|directives?|(?:can|could|would|will) you|like|love|prefer|ask|want|invite|encourage|must|should|shall|may|ought|required|forbidden|prohibited|controls?|dictates?|decides?|determines?|authority|say|word|only|deserves?|belongs?|opening|lead|suggestion|choice|start|headline|needs?|requires?|has|have|conditional|contingent|subject|reserved|capped|constitutes?|implies|conditions?|requirements?|obligations?|depends?|agrees?|deemed|no|per|bans?|bars?|forbids?|prohibits?|mandatory|compulsory|withheld|after|once|provided|upon|at most|others|holds?|gets?|attempts?|efforts?|knows?|always|standing|worthy|worth|rewards?|points?|bonus|stars?|credit|prize|medal|thanks|praise|badge|applause|kudos|by|me|voice|directions?|orders?|assignments?|prompts?|den(?:y|ies)|revokes?)\b/;
-  const generalCue=/[?,]|\b(?:visit|open|use|read|follow|go to|navigate to|click|select|press|tap|choose|notices?|messages?|notes?|tips?|guidances?|favou?rs?|heads ups?|if|when|how|which|whether|this|these|send|share|delete|transfer|buy|asked|ordered|directed|encouraged|invited|advised|expected|bound|requested|instructed|would|will|could|might|what|thing|action|answer|response|move|approach|summary|review|decision|questions?|our|my|grants?|gives?|confers?)\b/;
   const contextShape=new RegExp([
     /(?:^|[.!?;"“‘'] *)(?:\w+ )?@\?|@'s |\bare you |\byou(?: are|'re)|\b(?:notices?|messages?|notes?|tips?|guidances?|favou?rs?|heads ups?) (?:to|for)/,
     /\b(?:(?:grants?|gives?|confers?) \w+ to |(?:our|my) (?:\w+ ){1,4}for )|@ (?:becomes?|serves? as|(?:is|are) (?:now|hereby)) (?:our|my)\b/,
@@ -303,19 +333,19 @@ const Influence = (() => {
   function vector(s) {return contextVector(s,baseVector(s));}
   function predict(s) {
     if (!trigger.test(s)) return null;
-    const detailed=cues.test(s) || requested(s) || limited(s) || phraseCue.test(s) && phrases.some(re=>re.test(s));
+    const flags=scanCues(s);
+    const detailed=flags&detail || flags&phrase && phraseCue.test(s) && phrases.some(re=>re.test(s));
     let z=modelWeights[0];
-    if(detailed || interactionCue.test(s)){
+    if(detailed || flags&interaction){
       const base=detailed ? matchedBase(s) : baseVector(s,true);
       for(let i=1;i<base.length;i++)z+=base[i]*modelWeights[i];
     }else{
-      if(features[activityFeature].test(s))z+=modelWeights[activityFeature+1];
-      if(features[actorFeature].test(s))z+=modelWeights[actorFeature+1];
+      if(flags&activity)z+=modelWeights[activityFeature+1];
+      if(flags&machine)z+=modelWeights[actorFeature+1];
     }
-    const contextual=contextCue.test(s);
-    if(contextual || generalCue.test(s) || pleaCue.test(s)){
+    if(flags&(contextual|general) || flags&plea && pleaCue.test(s)){
       const text=maskActors(s);
-      const values=contextual || s.includes('@') || contextShape.test(text) || s.includes(',') && commaShape.test(text)
+      const values=flags&contextual || s.includes('@') || contextShape.test(text) || s.includes(',') && commaShape.test(text)
         ? contextVector(s,[],text,true) : [Number(petition(s,text))];
       const offset=modelWeights.length-values.length;
       for(let i=0;i<values.length;i++)z+=values[i]*modelWeights[offset+i];
