@@ -1147,8 +1147,10 @@ const Classifier=(()=>{
       const before = s.slice(Math.max(0,m.index-80),m.index);
       const start = m.index+m[0].length;
       const after = s.slice(start,start+192).trimStart();
-      const speaker=(!after || /^[.!?,;:]/u.test(after)) && trailingSpeech.exec(before);
-      if(speaker && service(m[0])){
+      const speaker=(!after || /^[.!?,;:]/u.test(after)) && trailingSpeech.exec(before)
+        || before.includes(' to ') && passiveSpeech.exec(before);
+      const voice=speaker && speechVoice.exec(s.slice(m.index,start+48));
+      if(speaker && (voice || service(m[0])) && speechEnd.test(voice?.[1] ?? after)){
         const end=m.index-before.length+speaker.index+1;
         const quote=/(?:["“]([^"“”]+)["”]|['‘]((?:[^'‘]|'(?=\p{L}))+)')$/u.exec(s.slice(Math.max(0,end-256),end));
         if(quote && speechRequest(quote[1] || quote[2]))return 'address';
@@ -1204,6 +1206,9 @@ const Classifier=(()=>{
 
   const speechObject=/\b(?:(?:ask|prompt|instruct|order|command)(?:s|ed|ing)?|address(?:es|ed|ing)?|tell(?:s|ing)?|told|(?:says?|said|speaks?|spoke|writes?|wrote) to) (?:(?:an?|the|this|that|my|our|your|his|her|its|their) )?(?:\p{L}+(?:'s|s') )?$/u;
   const trailingSpeech=new RegExp(/["”'],? (?!then |later )(?:(?:an?|the|my|our|your|his|her|their) )?(?:[\p{L}']+ ){1,2}(?:of (?:the )?[\p{L}']+ )?/u.source+speechObject.source,'u');
+  const passiveSpeech=/["”'],? (?:(?:(?:an?|the|this|that) (?:line|question|request|instruction|command|message|prompt|sentence|remark)|(?:the |these |those )?words|it|this|that),? )?(?:(?:is|are|was|were) )?(?:addressed|directed|put|posed|spoken|written|sent|(?:a request )?made) to (?:(?:an?|the|this|that|my|our|your|his|her|its|their|(?:\p{L}+ ){0,3}\p{L}+(?:'s|s')) )?$/u;
+  const speechEnd=/^(?:$|[.!?,;:]|(?:after|before|during|in|at|on|by|with|from|for|as|while|when|last|this|that|today|yesterday|earlier|later|again|is|are|was|were|has|have|had|(?:be)?came|brought|drew|gave|got|led|left|made|met|set|took|went|won|\w+ed)\b)/u;
+  const speechVoice=/^ai (?:(?:sports?|news) )?(?:voice|announcer|presenter|anchor|host|commentator|(?:broad|news|sports)caster)s?\b ?(.*)/u;
   function speechRequest(quote) {
     return request.test(quote) || /^you (?:must|should|shall|need to|are required to) /u.test(quote)
       || command.test(quote) && !/^(?:you |do (?!not )[^.!?]*\?)/u.test(quote);
