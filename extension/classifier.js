@@ -1381,6 +1381,11 @@ const Classifier=(()=>{
     String.raw`(?:[a-z]+(?:ed|ought|aught)|ran|went|came|began|made|took|gave|got|kept|let|set|put|read|wrote|sent|saw|found|chose|said|told|knew|built|left|met|won|held|led|drew|spoke|([a-z]+)`+
     String.raw`(?=[.!]| (?:an?|the|it|them|us|me|you|our|your|its|their|this|these|that|those|(?:[a-z]+ )?${preposition.source}|[a-z]+ly|[a-z]+(?: [a-z]+ly)?(?=[.!]))\b)))\b`,'u');
   const linkedTerms=/\b(?:only (?:with|after|if|once|when)|(?:permission|authority) to|cannot be \w+ to|(?:sole|final) (?:say|authority|control) over)\b/u;
+  const inquiryWord=String.raw`(?: (?!(?:${modalVerb.source}|and|or|if|unless|when|before|after|only|to|please|your?)\b)[a-z]{1,24})`;
+  const linkedInquiry=new RegExp(String.raw`^(?:(?:does it|do they|did (?:it|they)) have|(?:is it true that|`+
+    String.raw`(?:i|we|he|she|they|people|(?!always )[a-z]{2,24}s|(?:an?|the|our|this|these)${inquiryWord}{1,3}) `+
+    String.raw`(?:(?:ask|wonder)(?:s|ed)?|(?:examine|inquire|investigate)[sd]?|want(?:s|ed)? to know) (?:if|whether)) (?:it has|they have)) `+
+    String.raw`(?:the )?(?:sole|final) (?:say|control|authority) over${inquiryWord}{1,6}[.?]?$`,'u');
   const linkedSubject=/\b(it|they|(?:virtual|digital|automated) \w+) (?:can|may|has|have|is|are) /u;
   const linkedObject=/\b(?:for|to|by|over) (?:the|this|that|these|those) (\w+)\b/u;
   const compoundTitle=/\bai (?!(?:and|or|for|by|to|of|with|in|as|the|an|human) )[a-z]{2,24} ([a-z]{2,25})\b/gu;
@@ -1442,7 +1447,8 @@ const Classifier=(()=>{
         previous=null;
       }else if(recent && !otherSubject){
         const linked=linkedInput(recent,sentence,adjacent,topical);
-        if(linked)peak=Math.max(peak,Influence.predict(linked));
+        if(linked && !(linkedInquiry.test(sentence) && (start>=input.length || adjacent && input.startsWith(previous,start))))
+          peak=Math.max(peak,Influence.predict(linked));
       }
       if(score!==null){
         peak=Math.max(peak,score);
