@@ -161,7 +161,9 @@ const Classifier=(()=>{
     return role==='staff' || reportName.test(role) || /^[a-z]{2,24} [a-z]{2,24}$/u.test(role) && knownActor(role);
   }
   const softwareTitle=/(?:llm|(?:language|classification|ai|a\.i\.?|artificial intelligence) model|(?:chat ?)?bot|(?:web|search) (?:crawler|robot|scraper)|(?:voice|virtual|digital|software|browser|web|chat|ai(?: [a-z]{2,24})?) (?:agent|assistant))/;
-  const signature=/(?:(?:an?|the|our|your|my|their|its|this) )?(?:[a-z]{2,24}'s )?(?:(?!(?:and|or|of|for|with|by|from|near|on|using|operating|testing|uses?|owns?|owner|user|human|who|our|your|their|the|an?) )[a-z]{2,24} ){0,2}?/;
+  const titleModifier=/(?!(?:and|or|of|for|with|by|from|near|on|using|operating|testing|uses?|owns?|owner|user|human|who|our|your|their|the|an?) )[a-z]{2,24} /;
+  const signature=new RegExp(String.raw`(?:(?:an?|the|our|your|my|their|its|this) )?`+
+    String.raw`(?:(?:${titleModifier.source}(?<![a-z]{2}(?:ing|ed) ))?[a-z]{2,24}'s )?(?:${titleModifier.source}){0,2}?`);
   const component=/(?:app(?:lication)?|tool|software|browser|(?:computer|software|desktop|mobile|web) program)'s (?:(?!(?:operating|managing) )(?:[a-z]{2,21}ing|search|ai) )?/;
   const apposedTitle=new RegExp(signature.source+'('+softwareTitle.source+'|'+component.source+'(?:agent|assistant))');
   const introducedName=new RegExp(
