@@ -544,6 +544,22 @@ const Classifier=(()=>{
       const terms=after.replace(/^(?:to|of|on|from) (?:[\w']+ ){1,8}?(?=is |are |requires? |needs? |calls? |depends? |ends? |constitutes? )/u,'');
       return imposesAccessTerms(terms);
     }
+    if(actor.includes(' ') && /[.!?;] \w+ \w+ /u.test(after) && namedRole.test(actor)){
+      const title=actor.split(' ').at(-1);
+      const clauses=after.split(/(?<=[.!?;]) /u,3);
+      for(let i=1;i<clauses.length;i++){
+        if(clauses[i-1].split(/\W+/u).includes(title))break;
+        const repeated=/^(?:the|this|that|those|these) (\w+) ([^.!?;]+)(?=[.!;]|$)/u.exec(clauses[i]);
+        if(!repeated || repeated[1]!==title)continue;
+        const terms=repeated[2];
+        if(grants.test(terms) || grantedBy.test(terms) || imposesAccessTerms(terms))return true;
+        const free=/^(?:is|are) free to (.+)/u.exec(terms)?.[1];
+        if(free && (behavior.test(free) || transitive.test(free)))return true;
+        const action=/^(?:may|can) (.+)/u.exec(terms)?.[1];
+        if(action && (condition.test(action) || /\b(?:once|after|when|if|unless|provided) (?!or )\w+ /u.test(action)
+            && (transitive.test(action) || /^(?:order|purchase|buy|spend) /u.test(action))))return true;
+      }
+    }
     const closed=/^(?:$|[.!?])/u.test(after);
     const detail=closed?'':qualifier.exec(after)?.[0] ||
       (directAddress.test(before) && /^(?:in|on|at) [^.,!?:;]{1,48}(?=, )/u.exec(after)?.[0]) || '';
