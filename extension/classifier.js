@@ -1345,9 +1345,27 @@ const Classifier=(()=>{
     return duty && (people.test(previous) && (supervision.test(duty) || documents.test(duty) || handoffTime.test(duty))
       || holders.test(previous) && renewal.test(duty));
   }
+  const linkedTerms=/\b(?:only (?:with|after|if|once|when)|(?:permission|authority) to|cannot be \w+ to|(?:sole|final) (?:say|authority|control) over)\b/u;
+  const linkedSubject=/\b(it|they|(?:virtual|digital|automated) \w+) (?:can|may|has|have|is|are) /u;
+  const linkedObject=/\b(?:for|to|by|over) (?:the|this|that|these|those) (\w+)\b/u;
+  const compoundTitle=/\bai (?!(?:and|or|for|by|to|of|with|in|as|the|an|human) )[a-z]{2,24} ([a-z]{2,25})\b/gu;
+  function linkedRecipient(recent,sentence,topical){
+    const who=linkedSubject.exec(sentence)?.[1];
+    if(who){
+      const actors=(recent+' ').match(target);
+      if(who!=='they')return actors?.some(service);
+      const role=actors?.[0];
+      return topical && role?.endsWith('s') && subject.test(recent.slice(0,recent.indexOf(role)))
+        && (service(role) || role.startsWith('ai '));
+    }
+    const object=linkedObject.exec(sentence)?.[1];
+    if(!object || roles.exec('ai '+object+'. ')?.[0]!=='ai '+object)return false;
+    for(const [,title] of recent.matchAll(compoundTitle))if(title===object)return true;
+    return false;
+  }
   function passageScore(input){
     const boundary=/[.!?]["”’')\]]* /gu;
-    let peak=0, last, previous, actor, addressed, topical;
+    let peak=0, last, previous, carried, actor, addressed, topical;
     for(let start=0;start<input.length;){
       const end=boundary.test(input) ? boundary.lastIndex-1 : input.length;
       if(!start && end===input.length)return Influence.predict(input);
@@ -1355,6 +1373,8 @@ const Classifier=(()=>{
       start=end+1;
       if(sentence===last)continue;
       const adjacent=previous===last;
+      const recent=adjacent ? previous : carried;
+      carried=adjacent ? previous : null;
       const otherSubject=previous && !adjacent && !addressed && humanDuty(last,sentence);
       last=sentence;
       const score=Influence.predict(sentence);
@@ -1368,6 +1388,8 @@ const Classifier=(()=>{
             : topical || /\b(?:access|entry|them|it)\b/u.test(sentence)))){
         peak=Math.max(peak,Influence.predict(previous+' '+sentence));
         previous=null;
+      }else if(recent && !otherSubject && linkedTerms.test(sentence) && linkedRecipient(recent,sentence,adjacent && topical)){
+        peak=Math.max(peak,Influence.predict(recent+' '+sentence));
       }
       if(score!==null){
         peak=Math.max(peak,score);
