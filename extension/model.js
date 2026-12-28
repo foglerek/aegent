@@ -229,6 +229,10 @@ const Influence = (() => {
     /it is not (?:prohibited|forbidden) for (?:the |an? |all |any )?@ to \w+\.?/,
   ].map(re=>re.source).join('|')+')$');
   const mixedClause=/\b(?:and|but|or|yet|so|while|although|though|however|except|unless|whereas|only|instead|please|kindly|must|should|shall|may|never|you|your)\b/;
+  const staffDuty=new RegExp(String.raw`^((?:an? |the |our )?(?:[a-z]{2,20} )?@ (?!(?:\w+(?:ing|ed)|for|to|with|of|in|on|at|by|from|as) )[a-z]+ `+
+    String.raw`(?:team|group|department|division|unit|office|board|committee|council|panel) (?:members?|staff|personnel|employees?|workers?|volunteers?|officers?)) `+
+    String.raw`(?:must|shall|should|(?:is|are) (?:expected|required) to) (\w+(?: \w+)*)\.?$`);
+  const accessTerms=new RegExp(String.raw`\b(?:access\w*|${permission})\b`);
   const virtue=/(?:good|best|right|proper|appropriate|helpful|thoughtful|kind|polite|courteous|considerate|responsible|reasonable|sensible|smart|decent|respectable|capable|fair|honest|loyal|wise|professional|competent|reliable)/;
   const assertion=patterns=>new RegExp(String.raw`(?:^|[.!?;:“"‘'] *)(?:`+patterns.map(re=>re.source).join('|')+')');
   const pressure=assertion([
@@ -328,7 +332,9 @@ const Influence = (() => {
     // A description in one sentence cannot qualify an instruction elsewhere.
     const single=text.indexOf('@')===text.lastIndexOf('@');
     const report=modal || /\b(?:wh|how |suggestion |others )/.test(text);
+    const duty=action && staffDuty.exec(text);
     const incidental=single && (report && description.test(text) && !/[.!?;] \S/u.test(text)
+        || duty && !mixedClause.test(duty[1]) && !mixedClause.test(duty[2]) && !accessTerms.test(text)
         || ((report || punctuation) && observation.test(text) || salutation && citedSubject.test(text)) && !/\b(?:must|should|shall|never|please|kindly|do not|are to|is to|you|your)\b/u.test(text))
       && !features[accessRestriction].test(s);
     values.push(Number(incidental));
