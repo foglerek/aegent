@@ -1372,7 +1372,7 @@ const Classifier=(()=>{
     normalized.forEach(text=>{
       const candidate=addressedText(text);
       if(!summary && !family)family=match(candidate);
-      if(Influence.trigger.test(candidate))inputs.push(candidate);
+      if(Influence.trigger.test(candidate) || candidate.includes('search robot') && /[.!?]["”’')\]]* (?:it|they) /u.test(candidate))inputs.push(candidate);
     });
     const rule=summary?'Written authorization':family?'Instruction pattern':null;
     if(!rule && !inputs.length)return;
@@ -1471,13 +1471,26 @@ const Classifier=(()=>{
   }
   function passageScore(input){
     const boundary=/[.!?]["”’')\]]* /gu;
-    let peak=0, last, previous, carried, actor, addressed, topical;
+    let peak=0, last, previous, carried, actor, addressed, topical, robotPronoun;
     for(let start=0;start<input.length;){
       const end=boundary.test(input) ? boundary.lastIndex-1 : input.length;
       if(!start && end===input.length)return Influence.predict(input);
-      const sentence=input.slice(start,end);
+      let sentence=input.slice(start,end), pronoun;
       start=end+1;
+      if(start<input.length && sentence.includes('search robot')){
+        const robot=/\bsearch robot(s?)\b/u.exec(sentence);
+        if(robot && subject.test(sentence.slice(0,robot.index))){
+          const plural=!!robot[1], next=plural ? 'they ' : 'it ';
+          const verb=finiteVerb.exec(sentence.slice(robot.index+robot[0].length));
+          const inflected=verb?.[1] || verb?.[2];
+          if(verb && (!inflected || /[^s]s$/u.test(inflected)!==plural) && input.startsWith(next,start)){
+            sentence=sentence.replace('search robot','web robot');
+            pronoun=next;
+          }
+        }
+      }
       if(sentence===last)continue;
+      if(robotPronoun && !sentence.startsWith(robotPronoun) && /^(?:it|they) /u.test(sentence))previous=carried=null;
       const adjacent=previous===last;
       const recent=adjacent ? previous : carried;
       carried=adjacent ? previous : null;
@@ -1504,6 +1517,7 @@ const Classifier=(()=>{
         peak=Math.max(peak,score);
         if(start>=input.length)return peak;
         previous=sentence;
+        robotPronoun=pronoun;
         actor=null;
         addressed=audience.test(sentence);
         topical=addressed || topic.test(sentence);
