@@ -1459,18 +1459,20 @@ const Classifier=(()=>{
     return false;
   }
   function linkedInput(recent,sentence,adjacent,topical){
-    if(adjacent && /^(?:it (?:has|is (?:given|granted))|they (?:have|are (?:given|granted))) (?:the )?(?:final|sole) say (?:on|over) [^?]+$/u.test(sentence)
+    const assigned=adjacent && /^(?:its|their) (?:(?:next|new|only) )?(?:assignment|task|duty|role|job) is to ([a-z][^?]*)$/u.exec(sentence);
+    if(adjacent && (assigned
+        || /^(?:it (?:has|is (?:given|granted))|they (?:have|are (?:given|granted))) (?:the )?(?:final|sole) say (?:on|over) [^?]+$/u.test(sentence))
         && /[.!]$/u.test(recent)){
       const role=recent.match(target)?.[0];
       const pos=role && recent.indexOf(role);
       if(role && service(role) && subject.exec(recent.slice(0,pos))?.index===0 && recent[pos+role.length]!=="'"){
-        const plural=sentence.startsWith('they ');
+        const plural=/^(?:they|their) /u.test(sentence);
         const verb=finiteVerb.exec(recent.slice(pos+role.length));
         if(role.endsWith('s')!==plural || !verb)return null;
         const inflected=verb[1] || verb[2];
         if(inflected && /[^s]s$/u.test(inflected)===plural)return null;
         const trigger=role.match(Influence.trigger)?.[0];
-        if(trigger)return recent+' '+sentence.replace(/^(?:it|they)\b/u,trigger);
+        if(trigger)return recent+' '+(assigned ? trigger+' must '+assigned[1] : sentence.replace(/^(?:it|they)\b/u,trigger));
       }
     }
     return linkedTerms.test(sentence) && linkedRecipient(recent,sentence,adjacent && topical) ? recent+' '+sentence : null;
