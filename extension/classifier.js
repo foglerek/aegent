@@ -1381,6 +1381,21 @@ const Classifier=(()=>{
     String.raw`(?:[a-z]+(?:ed|ought|aught)|ran|went|came|began|made|took|gave|got|kept|let|set|put|read|wrote|sent|saw|found|chose|said|told|knew|built|left|met|won|held|led|drew|spoke|([a-z]+)`+
     String.raw`(?=[.!]| (?:an?|the|it|them|us|me|you|our|your|its|their|this|these|that|those|(?:[a-z]+ )?${preposition.source}|[a-z]+ly|[a-z]+(?: [a-z]+ly)?(?=[.!]))\b)))\b`,'u');
   const linkedTerms=/\b(?:only (?:with|after|if|once|when)|(?:permission|authority) to|cannot be \w+ to|(?:sole|final) (?:say|authority|control) over)\b/u;
+  const perception=/(?:seen|viewed|heard|observed|detected|discerned|distinguished|noticed|identified|recogni[sz]ed|found|measured|resolved)/;
+  const intensity=/(?:(?:very|much|slightly|extremely) )?(?:(?:high|low|bright|loud|strong|weak|faint|dark|great)(?:er|est)?|dim(?:mer|mest)?|full|maximum|minimum|[0-9]+[x×])/;
+  const spectrum=/(?:red|green|blue|infrared|ultraviolet|uv|ir)/;
+  const setting=/(?:light(?:ing)?|illumination|volume|zoom|magnification|contrast|resolution|amplification|gain|frequency)/;
+  const adjustment=/(?:amplified|increased|raised|lowered|dimmed|turned (?:up|down))/;
+  const optics=/(?:special|optical|thermal|digital|macro|zoom|polari[sz](?:ed|ing)|night vision)/;
+  const instrument=/(?:(?:search )?filters?|(?:micro|tele)scopes?|(?:camera|sensor|detector|microphone)s?|lens(?:es)?|headphones|binoculars|magnifying glass)/;
+  const imageChange=/(?:(?:it|they|(?:the )?two|(?:the |both |two |the two )?(?:image|photo|frame|scan|screen|camera)s?) (?:is|are) )?(?:enlarged|magnified|rotated|aligned|overlaid|zoomed in|(?:(?:seen|viewed|placed|shown|compared) )?side by side|compared(?: (?:with|to) the original)?)/;
+  const visualEvent=/(?:the |an? |both |two )?(?:(?:red|green|blue|status|indicator|warning) )?(?:light|lamp|led|bulb|icon|indicator|screen|display|camera|image|pixel|dot)s? (?:flash(?:es)?|(?:blink|flicker|dim|fade|brighten|overlap)s?|changes? colou?r|lights? up|zooms? in|go(?:es)? out|turns? (?:on|off)|(?:is|are) (?:flashing|blinking|dimmed|on|off))/;
+  const observation=new RegExp(String.raw`^(?:it|they) (?:may|can) (?:only be ${perception.source}|be ${perception.source} only) (?:`+
+    String.raw`(?:with|under|through|using) (?:an? |the )?(?:(?:${optics.source}|${spectrum.source}|${intensity.source} (?:speed|resolution|contrast)) ){0,2}${instrument.source}|`+
+    String.raw`(?:with|under|in|at) (?:a |the )?(?:(?:${intensity.source}|${spectrum.source}|natural|direct) )?${setting.source}|`+
+    String.raw`with (?:the )?${setting.source} ${adjustment.source}|`+
+    String.raw`(?:when|if|once) (?:${imageChange.source}|${visualEvent.source}|(?:the )?flash (?:fires|goes off|is on)|`+
+    String.raw`(?:the )?(?:audio|sound|${setting.source}) is (?:${intensity.source}|${adjustment.source})))\.?$`,'u');
   const inquiryWord=String.raw`(?: (?!(?:${modalVerb.source}|and|or|if|unless|when|before|after|only|to|please|your?)\b)[a-z]{1,24})`;
   const linkedInquiry=new RegExp(String.raw`^(?:(?:does it|do they|did (?:it|they)) have|(?:is it true that|`+
     String.raw`(?:i|we|he|she|they|people|(?!always )[a-z]{2,24}s|(?:an?|the|our|this|these)${inquiryWord}{1,3}) `+
@@ -1432,7 +1447,8 @@ const Classifier=(()=>{
       const adjacent=previous===last;
       const recent=adjacent ? previous : carried;
       carried=adjacent ? previous : null;
-      const otherSubject=previous && !addressed && (adjacent ? staffDuty(last,sentence) : humanDuty(last,sentence));
+      const otherSubject=!addressed && (previous && (adjacent ? staffDuty(last,sentence) : humanDuty(last,sentence))
+        || recent && end===input.length && observation.test(sentence));
       last=sentence;
       const score=Influence.predict(sentence);
       if(score===null && previous && !otherSubject && refersToActor(sentence,adjacent)){
