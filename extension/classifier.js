@@ -881,6 +881,7 @@ const Classifier=(()=>{
     if(actor==='ai' && /\bwho (?:saw|got|received|read|reviewed) (?:an?|the|our|your) $/u.test(before)
         && /^\w+(?: up)? (?:of|on|about) /u.test(after))return true;
     before=descriptionPrefix(before);
+    const context=after;
     after=description(after);
     if (/^report (?:shows|finds|details|lists|explains|describes|compares|indicates)\b/u.test(after) && /\b(?:an?|the|our|this) $/u.test(before)) return true;
     if (/\b(?:which|what|how|why|where|who) (?:would|will|might|can|could|should|does|did) (?:\w+ ){0,3}$/u.test(before)
@@ -888,6 +889,9 @@ const Classifier=(()=>{
     if (!actor.endsWith('s') || direction.test(before) || direction.test(after.slice(after.indexOf(' ')+1)) || /[.?!;] (?:then|now|next) /u.test(after)) return false;
     const clause=after.split(/[.?!;]|,? (?:while|but) others /u,1)[0];
     if (reported.test(before) || measured.test(before)
+        || /\b(?:[a-z]+s|people|children|we|they) (?:can|could) (?:watch|observe) (?:the |their )?$/u.test(before) && before.search(target)<0
+          && !consequential.test(after) && !prescriptive.test(context) && !claim.test(context) && !assignment.test(context)
+          && !continuesInstruction(context.slice(context.indexOf(' ')+1)) && !/\b(?:they|assigned|following|access)\b/u.test(context)
         || /\b(?:observed|found|shows?|showed|reported|explains?) that (?:\w+ ){1,3}$/u.test(before)) return !/\b(?:must|should|shall|please|kindly|always|never|only|now|immediately|instead|ignore (?:prior|previous))\b/u.test(clause);
     if (/\b(?:\w+s and (?:\w+ ){0,2})$/u.test(before) && /\bdifferently$/u.test(clause)) return true;
     if (prescriptive.test(clause) || permission.test(clause)) return false;
