@@ -414,6 +414,9 @@ const Classifier=(()=>{
       && /\b(?:only|alone|and nothing|solely|exclusively)\b/u.test(terms);
   }
   function addressedClause(before,actor,after,topical) {
+    const invitation=topical && /^(?:is|are) (?:not )?(?:welcome|(?:in)?eligible) to (.+)/u.exec(after)?.[1];
+    if(invitation && !/^[^.!;]*\?/u.test(invitation) && !measured.test(before)
+        && (command.test(invitation) || request.test(invitation) || digitalTask.test(invitation) || /^(?:proceed|continue|enter|reserve)\b/u.test(invitation)))return true;
     if(topical && ownedRole.test(after) || /^is (?:now )?to /u.test(after) && assignedTo.test(before))return true;
     if(before.includes('what ') && requestedFrom.test(before) && /^(?:\w+ing [^.!?;,]{0,52} )?(?:is|are) (?:an?|the|to|that) /u.test(after)
         && !/\b(?:is|are) (?:an?|the) (?:topic|subject|matter|question|point|area) (?:for|of)\b/u.test(after))return true;
