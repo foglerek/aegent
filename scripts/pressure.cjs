@@ -111,8 +111,15 @@ function measure(count,dense){
       queueMicrotask(()=>{
         const liveMs=performance.now()-start;
         const live=check(section,size);
-        window.result={readyMs,liveMs,rows:count,liveRows:size,early,
+        const result={readyMs,liveMs,rows:count,liveRows:size,early,
           blocked:initial.blocked+live.blocked+end,errors:initial.errors+live.errors+1-end+Number(early>0)};
+        const probes=[main.firstElementChild,last.querySelector('[role="button"]'),section.lastElementChild];
+        let frames=0;
+        requestAnimationFrame(function settle(){
+          if(++frames<6)return requestAnimationFrame(settle);
+          if(last.textContent || !probes.every(el=>el?.isConnected && visible(el)))result.errors++;
+          window.result=result;
+        });
       });
     });
   }

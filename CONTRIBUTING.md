@@ -96,7 +96,9 @@ The [classifier batches](scripts/classifier-bench.cjs) cover ordinary prose, acc
 
 CPU and memory include the browser, page, extension and verification code. The sampler reads Linux procfs or macOS ps roughly every 50 ms and at both boundaries. Short-lived processes can be missed. Summed resident sizes can count shared pages more than once. CPU time can exceed elapsed time on multiple cores.
 
-The suite checks every timed row and planted replacement. Separate fixtures pause an HTML stream across frames, upgrade an existing component with a deferred script, and check long text, deep nesting, open shadow trees and live edits. A premature frame or incorrect result fails independently of speed.
+The suite checks every timed row and planted replacement. After timing a live insertion it waits six more frames and checks that the first row, the final marker and the end of the inserted batch remain visible. CPU and memory sampling continues through this check. A renderer can fail after producing an apparently correct first frame.
+
+Separate fixtures pause an HTML stream across frames, upgrade an existing component with a deferred script, and check long text, deep nesting, open shadow trees and live edits. A premature frame or incorrect result fails independently of speed.
 
 For a larger local check, use `PRESSURE_ROWS=250000 PRESSURE_RUNS=3 npm run eval`. Allow several GiB of memory. Comparisons with `--base` require at least five measured runs per session.
 
