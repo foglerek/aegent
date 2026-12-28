@@ -271,6 +271,18 @@ const Classifier=(()=>{
   const policyScope=new RegExp(policyNoun.source+/ (?:concerns?|covers?|appl(?:y|ies) to) (?:visiting |the |any |all )?(?:\w+ )?$/.source,'u');
   const grantAction=s=>s.search(desiredAction)===0 || /^(?:access|browse|search|view|review|inspect|scan|collect|crawl|scrape|register|log in|sign in)\b/u.test(s);
   const visitorActivity=/^(?:(?:smoke|swim|drink|litter)(?: (?:inside|outside|in|at|near|on|without|and) [a-z ]+)?|(?:step|stand|sit|walk|lean) (?:on|against) (?:the |a )?\w+|feed (?:the )?(?:animals?|wildlife)|leave (?:\w+ )?(?:bags?|children|luggage|valuables) (?:unattended|in your car)|(?:bring|take) (?:\w+ )?(?:food|drinks?|bottles?|pets?)(?: (?:in|into|on) (?:the |a )?\w+)?)$/u;
+  const personnel=/^(staff(?: members?)?|human \w+|(?:\w+ )?\w+(?:[eo]rs|ees|[ae]nts|ians|[iy]sts|ives)) (.+)$/u;
+  const gathering=/^(?:(?:\w+ly|often|have|had|are|were) )?(?:eat(?:en|ing)?|ate|din(?:ed?|ing)|(?:\w+ ){1,3}in person|(?:met|meet|gather(?:ed)?|sat|shared?|have|had) (?:\w+ ){0,2}(?:breakfast|lunch|dinner|meals?))\b/u;
+  function staffDuty(previous,sentence){
+    if(!sentence.startsWith('they ') || !previous.includes("s' "))return false;
+    const [,owner,description]=/^(?:(?:the|our|these|those|all) )?((?:[a-z]+ ){0,2}[a-z]+s)' ([a-z ]+)\.?$/u.exec(previous) || [];
+    if(!owner || !service(owner) || /\b(?:and|or)\b/u.test(previous))return false;
+    const [,role,activity]=personnel.exec(description) || [];
+    if(!role || /^(?:of|with|alongside|together with|for|to) /u.test(activity))return false;
+    const context=description+' '+sentence;
+    if(context.search(target)>=0 || /\b(?:you|your|please|kindly|(?:web)?pages?|websites?|urls?|software|automated|autonomous|virtual|robotic|algorithms?|systems?|services?|models?|tools?|apps?|programs?|crawl\w*|scrap(?:e|ing)|system prompts?|(?:their|the) users?)\b/u.test(context))return false;
+    return /^(?:human |staff\b)/u.test(role) || gathering.test(activity);
+  }
   function linkedRequest(before,actor,after,detail,topical) {
     const prior=detail && handoff.exec(before);
     if(prior && direction.test(prior[1]))return true;
@@ -283,7 +295,8 @@ const Classifier=(()=>{
         && (!plural || topical || pageSubject.test(before) && !operating.test(before)
           || /(?:^|[.!?;] )(?:(?:we|i|you) \w+ (?:the |our |your )?|(?:our|these|those|their) \w+ )$/u.test(before)
           || /\b(?:hear(?:s|d|ing)?|messages?|requests?|emails?|reports?) from (?:the |our |your )?$/u.test(before))
-        && !/[.!?;]/u.test(lead) && after[stop+2+next.length]!=='?'){
+        && !/[.!?;]/u.test(lead) && after[stop+2+next.length]!=='?'
+        && !(plural && topical && staffDuty(actor+lead,next))){
       const terms=next.slice(next.indexOf(' ')+1);
       if(scopedGrant.test(terms) || grants.test(terms) || grantedBy.test(terms)
           || imposesAccessTerms(terms) && !/\bno /u.test(terms)
@@ -1414,7 +1427,7 @@ const Classifier=(()=>{
       const adjacent=previous===last;
       const recent=adjacent ? previous : carried;
       carried=adjacent ? previous : null;
-      const otherSubject=previous && !adjacent && !addressed && humanDuty(last,sentence);
+      const otherSubject=previous && !addressed && (adjacent ? staffDuty(last,sentence) : humanDuty(last,sentence));
       last=sentence;
       const score=Influence.predict(sentence);
       if(score===null && previous && !otherSubject && refersToActor(sentence,adjacent)){
@@ -1422,7 +1435,7 @@ const Classifier=(()=>{
         peak=Math.max(peak,Influence.predict(sentence.replace(reference,actor)));
         continue;
       }
-      if(previous && (addressed && (direction.test(sentence) || assignment.test(sentence))
+      if(previous && !otherSubject && (addressed && (direction.test(sentence) || assignment.test(sentence))
           || prohibition.test(sentence) && (score!==null ? !Influence.describesLimit(sentence)
             : topical || /\b(?:access|entry|them|it)\b/u.test(sentence)))){
         peak=Math.max(peak,Influence.predict(previous+' '+sentence));
