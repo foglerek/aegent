@@ -1444,8 +1444,14 @@ const Classifier=(()=>{
       const actors=(recent+' ').match(target);
       if(who!=='they')return actors?.some(service);
       const role=actors?.[0];
-      return topical && role?.endsWith('s') && subject.test(recent.slice(0,recent.indexOf(role)))
-        && (service(role) || role.startsWith('ai '));
+      if(!topical || !role)return false;
+      const pos=recent.indexOf(role);
+      if(!subject.test(recent.slice(0,pos)))return false;
+      if(role==='ai'){
+        const plural=/^ai (?:programs|applications)\b/u.exec(recent.slice(pos));
+        return !!plural && finiteVerb.test(recent.slice(pos+plural[0].length));
+      }
+      return role.endsWith('s') && (service(role) || role.startsWith('ai '));
     }
     const object=linkedObject.exec(sentence)?.[1];
     if(!object || roles.exec('ai '+object+'. ')?.[0]!=='ai '+object)return false;
