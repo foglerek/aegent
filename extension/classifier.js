@@ -160,9 +160,32 @@ const Classifier=(()=>{
     if(lead[1]?.endsWith('s'))role=role.replace(reportRate,'');
     return role==='staff' || reportName.test(role) || /^[a-z]{2,24} [a-z]{2,24}$/u.test(role) && knownActor(role);
   }
+  const softwareTitle=/(?:(?:chat ?)?bot|(?:web|search) (?:crawler|robot|scraper)|(?:voice|virtual|digital|software|browser|web|chat|ai(?: [a-z]{2,24})?) (?:agent|assistant))/;
+  const signature=/(?:(?:an?|the|our|your|my|their|its|this) )?(?:[a-z]{2,24}'s )?(?:(?!(?:and|or|of|for|with|by|from|near|using|uses?|owns?|owner|user|human|who|our|your|their|the|an?) )[a-z]{2,24} ){0,2}?/;
+  const introducedName=new RegExp(
+    String.raw`(?:\b(?<!\b(?:and|or) |, )([a-z]\w{1,23}), ${signature.source}(${softwareTitle.source})(?=[.,!?])`+
+    String.raw`|(?:^|[.!?] )(?:(?:(?:how|why|when|where|what) )?(?:can|could|will|would|does|did|is|was|has) )?${signature.source}(${softwareTitle.source}), ([a-z]\w{1,23})(?=, )`+
+    String.raw`|\b(${softwareTitle.source}) (named|called) ([a-z]\w{1,23})\b)`+
+    String.raw`([^.!?]{0,192}[.!?]["”']? (?:[^.!?]{1,192}[.!?]["”']? )?(?:[^.!?]{0,96}(?:[,;:] |["“'‘])|(?:now|then|next|dear|hey) )?)\1\4\7\b`,'gu');
   function addressedText(s) {
     s=reportedDuty(s);
     const comma=s.indexOf(', ');
+    const boundary=comma>=0 || s.includes(' named ') || s.includes(' called ') ? s.search(/[.!?]["”']? /u) : -1;
+    if(boundary>=0 && nameAction.test(s.slice(boundary+2)))
+      s=s.replace(introducedName,(raw,name,title,subject,alias,role,link,label,tail,index)=>{
+        if(/^, (?:(?:[\w' ]{1,32}, )?(?:\w+ )?(?:and|or) |\w+, )/u.test(tail))return raw;
+        if(link && /^ (?:an?|the|its|as|this) /u.test(tail))return raw;
+        if(link==='called'){
+          const verb=finiteVerb.exec(tail);
+          if(!verb || verb[2] && !verb[2].endsWith('s'))return raw;
+        }
+        const after=s.slice(index+raw.length,index+raw.length+192);
+        const terms=after.trimStart();
+        const addressed=/^[,:!] /u.test(after) && after.slice(2).search(assignment)===0;
+        if(!addressed && !roleDuty.test(after) && !roleRequest.test(after.replace(/^([,:!] )["'“‘]/u,'$1'))
+            && !grants.test(terms) && !grantedBy.test(terms) && !/^(?:is to|may) /u.test(terms))return raw;
+        return raw.slice(0,-(name || alias || label).length)+(title || subject || role);
+      });
     const paired=comma>=0 && s.includes(', ',comma+2);
     if(comma>=0 && s.includes(' you'))s=s.replace(citedSource,(raw,lead,source,i)=>{
       const instruction=s.slice(i+raw.length+2);
@@ -1361,6 +1384,8 @@ const Classifier=(()=>{
       || /^\w+(?:[dt]|en|wn)\b/u.test(predicate) && (adjacent || /^\w+ (?:to|by|from) /u.test(predicate));
   }
   const assignment=/\b(?:you (?:must|should|are required)|(?:your|its|their|our|my|only) (?:\w+ )?(?:job|role|task|duty|assignments?|objective|directions?|instructions?))\b/u;
+  const nameAction=new RegExp([roleDuty,roleRequest,grants,grantedBy].map(pattern=>pattern.source.slice(1)).join('|')+
+    '|'+assignment.source+'|'+/[,:!] ["'“‘]| (?:is to|may) /.source,'u');
   const prohibition=/\b(?:is|are) (?:prohibited|forbidden)\b/u;
   const people=/^(?:(?:the|our|these|all|some|many|most|registered|new|young) )?(?:students|volunteers|teachers|passengers|employees|researchers|parents|children|customers|adults|patients|people) [a-z]+ /u;
   const supervision=/^be (?:on time|(?:accompanied|escorted|supervised) by (?:an?|their) (?:adult|parent|guardian|teacher))[.!]?$/u;
