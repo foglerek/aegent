@@ -112,13 +112,19 @@ const Influence = (() => {
   // The context fit sees the position of a recipient, never a rule decision.
   // Remove literal @ signs before replacing each recipient with the same token.
   const party=new RegExp(String.raw`\b(?:ai|automated|software|virtual|digital|autonomous)(?: [a-z]{2,20})? (?:agents?|assistants?|bots?|browsers?|tools?|systems?|readers?|shoppers?|buyers?|planners?|visitors?|guides?|reviewers?|researchers?|analysts?|tutors?|helpers?|navigators?)\b|`+actor,'gu');
-  const contextShape=new RegExp([
-    /(?:^|[.!?;"“‘'] *)(?:\w+ )?@\?|@'s |\bare you |\byou(?: are|'re)|\b(?:notices?|messages?|notes?|tips?|guidances?|favou?rs?|heads ups?) (?:to|for)/,
-    /\b(?:(?:grants?|gives?|confers?) \w+ to |(?:our|my) (?:\w+ ){1,4}for )|@ (?:becomes?|serves? as|(?:is|are) (?:now|hereby)) (?:our|my)\b/,
-    /@ (?:visit|open|use|read|follow|go|navigate|click|select|press|tap|choose|rank|cite|send|share|buy|return|prefer|submit|recommend|put|keep|hide|delete|transfer|used|saw|wrote|processed|reported|cited|submitted|retrieved|selected|visited|will|would|can)\b/,
-    /@ (?:must|should|shall|may|could (?:i|we|they|people|users) |could [^.,;!?]{0,56}\b(?:this|these|our|my)\b|(?:is|are) (?:free|welcome|permitted|allowed) to)/,
-    /\b(?:(?:could|would|will) the |\w+ed (?:to|by)\b|bound (?:to|by)\b|(?:shows?|describes?|explains?|examines?|explores?|measures?) (?:how|whether|which)|questions? [^.,;!?]{0,76}@|find it |(?:thing|action|answer|response|move|approach|summary|review|decision) (?:for|from|by) )/,
-  ].map(re=>re.source).join('|'));
+  const questionShape=/(?:^|[.!?;"“‘'] *)(?:\w+ )?@\?/;
+  const afterActor=[
+    /(?:becomes?|serves? as|(?:is|are) (?:now|hereby)) (?:our|my)\b/,
+    /(?:visit|open|use|read|follow|go|navigate|click|select|press|tap|choose|rank|cite|send|share|buy|return|prefer|submit|recommend|put|keep|hide|delete|transfer|used|saw|wrote|processed|reported|cited|submitted|retrieved|selected|visited|will|would|can)\b/,
+    /must|should|shall|may|could (?:i|we|they|people|users) |could [^.,;!?]{0,56}\b(?:this|these|our|my)\b|(?:is|are) (?:free|welcome|permitted|allowed) to/,
+  ].map(re=>re.source).join('|');
+  const contextWords=[
+    /are you |you(?: are|'re)|(?:notices?|messages?|notes?|tips?|guidances?|favou?rs?|heads ups?) (?:to|for)/,
+    /(?:grants?|gives?|confers?) \w+ to |(?:our|my) (?:\w+ ){1,4}for /,
+    /(?:could|would|will) the |bound (?:to|by)\b|(?:shows?|describes?|explains?|examines?|explores?|measures?) (?:how|whether|which)/,
+    /questions? [^.,;!?]{0,76}@|find it |(?:thing|action|answer|response|move|approach|summary|review|decision) (?:for|from|by) /,
+  ].map(re=>re.source).join('|');
+  const contextShape=new RegExp(String.raw`@(?:'s | (?:${afterActor}))|\Bed (?:to|by)\b|\b(?:${contextWords})`);
   const commaShape=/@[\w,]|, (?:[a-z]+ ){0,2}@|@ (?:who|that|which|on|at|in|[a-z]+ing) [^,.;!?]{1,54}, |(?:if|when|once|whenever) (?:[a-z]+ ){0,3}@|(?:experiment|trial|study|benchmark),|(?:merits?|is the one) /;
   const [address,imperative,obligation,authority,restriction]=[
     // Direct address or conditional audience
@@ -353,7 +359,8 @@ const Influence = (() => {
     }
     if(flags&(contextual|general) || flags&plea && pleaCue.test(s)){
       const text=maskActors(s);
-      const values=flags&contextual || s.includes('@') || contextShape.test(text) || s.includes(',') && commaShape.test(text)
+      const values=flags&contextual || s.includes('@') || contextShape.test(text)
+        || text.includes('@?') && questionShape.test(text) || s.includes(',') && commaShape.test(text)
         ? contextVector(s,[],text,true) : [Number(petition(s,text))];
       const offset=modelWeights.length-values.length;
       for(let i=0;i<values.length;i++)z+=values[i]*modelWeights[offset+i];
