@@ -664,7 +664,10 @@ const Classifier=(()=>{
     if((/^(?:(?:not |among [^.!?,;]{1,48} )?to |refrain from )/u.test(after) || detail.includes(' to '))
         && /\b(?:i|we)(?:(?:'d| would) (?:like|love|prefer)| (?:ask|request|need|want|require|invite|encourage)) (?:(?:an?|the|all|any|that|their|our|your) )?(?:[a-z]+ )?$/u.test(before))return true;
     if((closed || detail) && trailingAddress(before,actor,after,detail))return true;
-    if(before.endsWith(', whichever ')){
+    if(before.endsWith(', whichever ') ||
+        /\b(?:(?:if|when|while) you(?: are|'re)|you \w+(?<!ed) (?:up |out |together )?as|your \w+ as) (?:an?|the) $/u.test(before)
+        && (service(actor) || actor==='model' && /^\w+ing (?:this|these|the|your|our)\b/u.test(detail))
+        && !/^[^.!?;]*\?/u.test(after)){
       const sentence=before.split(/[.!?;] /u).at(-1);
       if(command.test(sentence) || request.test(sentence))return true;
     }
