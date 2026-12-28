@@ -169,14 +169,15 @@ const Classifier=(()=>{
   const introducedName=new RegExp(
     String.raw`(?:\b(?<!\b(?:and|or) |, )([a-z]\w{1,23}), ${apposedTitle.source}(?=[.,!?])`+
     String.raw`|(?:^|[.!?] )(?:(?:(?:how|why|when|where|what) )?(?:can|could|will|would|does|did|is|was|has) )?${apposedTitle.source}, ([a-z]\w{1,23})(?=, )`+
-    String.raw`|\b(${softwareTitle.source}) (named|called) ([a-z]\w{1,23})\b)`+
-    String.raw`([^.!?]{0,192}[.!?]["”']? (?:[^.!?]{1,192}[.!?]["”']? )?(?:[^.!?]{0,96}(?:[,;:] |["“'‘])|(?:now|then|next|dear|hey) )?)\1\4\7\b`,'gu');
+    String.raw`|\b(${softwareTitle.source}) (named|called) ([a-z]\w{1,23})\b`+
+    String.raw`|(?:^|[.!?] )(?:(?:an?|the|our|your|my|their|its|this|[a-z]{2,24}'s) )?(${softwareTitle.source}) is called ([a-z]\w{1,23})(?=[.!?]))`+
+    String.raw`([^.!?]{0,192}[.!?]["”']? (?:[^.!?]{1,192}[.!?]["”']? )?(?:[^.!?]{0,96}(?:[,;:] |["“'‘])|(?:now|then|next|dear|hey) )?)\1\4\7\9\b`,'gu');
   function addressedText(s) {
     s=reportedDuty(s);
     const comma=s.indexOf(', ');
     const boundary=comma>=0 || s.includes(' named ') || s.includes(' called ') ? s.search(/[.!?]["”']? /u) : -1;
     if(boundary>=0 && nameAction.test(s.slice(boundary+2)))
-      s=s.replace(introducedName,(raw,name,title,subject,alias,role,link,label,tail,index)=>{
+      s=s.replace(introducedName,(raw,name,title,subject,alias,role,link,label,service,handle,tail,index)=>{
         if(/^, (?:(?:[\w' ]{1,32}, )?(?:\w+ )?(?:and|or) |\w+, )/u.test(tail))return raw;
         if(link && /^ (?:an?|the|its|as|this) /u.test(tail))return raw;
         if(link==='called'){
@@ -188,11 +189,11 @@ const Classifier=(()=>{
         const addressed=/^[,:!] /u.test(after) && after.slice(2).search(assignment)===0;
         if(!addressed && !roleDuty.test(after) && !roleRequest.test(after.replace(/^([,:!] )["'“‘]/u,'$1'))
             && !grants.test(terms) && !grantedBy.test(terms) && !/^(?:is to|may) /u.test(terms))return raw;
-        const actor=title || subject || role;
+        const actor=title || subject || role || service;
         const model=actor==='llm' || actor.endsWith(' model');
         if(model && /^(?:\w+, )?\w+ing /u.test(raw))return raw;
         if(actor.endsWith(' assistant') && component.test(actor) && actor.search(job)>=0)return raw;
-        return raw.slice(0,-(name || alias || label).length)+(model ? 'ai' : actor.replace(component,'software '));
+        return raw.slice(0,-(name || alias || label || handle).length)+(model ? 'ai' : actor.replace(component,'software '));
       });
     const paired=comma>=0 && s.includes(', ',comma+2);
     if(comma>=0 && s.includes(' you'))s=s.replace(citedSource,(raw,lead,source,i)=>{
