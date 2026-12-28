@@ -85,6 +85,7 @@ const Influence = (() => {
   const starts=cueGroups.map(group=>'('+group.map(re=>re.source.replace(/^\\b/,'')).join('|')+')');
   const words=Object.keys(lexicon).filter(word=>/^[a-z]/.test(word));
   const tokens=new RegExp('[!:>?,]|\\b(?:(?='+starts.join('|')+')\\w+|(?:'+words.join('|')+')\\b)','g');
+  const detailCue=new RegExp('\\b'+starts[0],'g');
   function scanCues(s) {
     let flags=0;
     for(let match; (match=tokens.exec(s));){
@@ -93,6 +94,14 @@ const Influence = (() => {
       else if(match[2])flags|=interaction;
       else if(match[3])flags|=machine;
       else if(match[4])flags|=activity;
+      if(!(flags&contextual))continue;
+      if(!(flags&detail)){
+        if(!(flags&interaction && flags&phrase))continue;
+        detailCue.lastIndex=tokens.lastIndex;
+        if(detailCue.test(s))flags|=detail;
+      }
+      tokens.lastIndex=0;
+      return flags;
     }
     if(flags&contextPhrase && /\b(?:(?:can|could|would|will) you|at most)\b/.test(s))flags|=contextual;
     if(flags&generalPhrase && /\b(?:go to|navigate to|heads ups?)\b/.test(s))flags|=general;
