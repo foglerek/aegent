@@ -11,7 +11,10 @@
   const isolated = block+','+skip;
   // Named controls can mask a form's methods and traversal properties.
   const element=Element.prototype;
-  const getter=(name,proto=Node.prototype)=>Function.call.bind(Object.getOwnPropertyDescriptor(proto,name).get);
+  const getter=(name,proto=Node.prototype)=>{
+    const {get}=Object.getOwnPropertyDescriptor(proto,name);
+    return node=>get.call(node);
+  };
   const nodeType=getter('nodeType'), nextSibling=getter('nextSibling'), firstChild=getter('firstChild');
   const parentNode=getter('parentNode'), parentElement=getter('parentElement'), connected=getter('isConnected');
   const localName=getter('localName',element), shadowRoot=getter('shadowRoot',element), namespace=getter('namespaceURI',element);
