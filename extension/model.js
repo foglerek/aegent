@@ -73,7 +73,9 @@ const Influence = (() => {
   include(general,'send share delete transfer buy asked ordered directed encouraged invited advised expected bound requested instructed would will could might what thing action answer response move approach summary review decision question questions our my grant grants give gives confer confers');
   include(general,'restricted limited confined');
   include(phrase,'your authority say word next may no this these to');
-  include(plea,'would could will if when should we it i want ask prefer urge suggest invite encourage');
+  const requests='ask want prefer urge invite encourage request need expect require direct instruct tell order command remind advise compel implore beg'.split(' ');
+  include(plea,'would could will if when should we it i suggest');
+  for(const verb of requests)include(plea,verb+' '+verb+'s');
   include(activity,'automated');
   const contextPhrase=256, generalPhrase=512;
   include(contextPhrase,'you most');
@@ -282,8 +284,9 @@ const Influence = (() => {
   const receipt=/^(?:(?:(?:has|have|had) )?(?:already |previously |ever )?received|(?:was|were|(?:has|have|had) (?:already |previously |ever )?been) (?:told|given|instructed to do))(?: (?:earlier|previously|so far|from (?:the|its|their|your) (?:user|operator|owner|developer)s?))?(?: |$)/u;
   const maskActors=s=>(s.includes('@') ? s.replaceAll('@',' ') : s).replace(party,'@');
   const describesLimit=text=>incidentalLimit.test(text) && !mixedClause.test(text);
-  const pleaCue=/\b(?:would|could|will|if|when|should|(?:we|it|i)'d|want|ask|prefer|urge|suggest|invite|encourage)\b/;
-  const unqualified=/(?<!\b(?:ai|browser|browsing|software|search|shopping|web|digital|online|virtual|voice|(?:automated|autonomous)(?: (?!(?:humans?|staff|persons?|people|employees?|manual|live|and|or|nor|but|yet|so|if|when|while|that|the|an|as|at|by|for|from|in|into|of|on|to|with|without|about|over|under|through|via|using|testing) )[a-z]{2,20})?) )\b(?:agents?|assistants?)\b/;
+  const requestVerb='(?:'+requests.join('|')+')s?';
+  const pleaCue=new RegExp(String.raw`\b(?:would|could|will|if|when|should|(?:we|it|i)'d|suggest|${requestVerb})\b`);
+  const unqualified=/(?<!\b(?:browser|browsing|search|shopping|web|digital|online|virtual|voice|(?:ai|software|automated|autonomous)(?: (?!(?:humans?|staff|persons?|people|employees?|manual|live|and|or|nor|but|yet|so|if|when|while|that|the|an|as|at|by|for|from|in|into|of|on|to|with|without|about|over|under|through|via|using|testing) )[a-z]{2,20})?) )\b(?:agents?|assistants?)\b/;
   const judgment=new RegExp('\\b(?:'+virtue.source+'|grateful|thankful|obliged|glad|nice|lovely|delighted|pleased|better|appreciate|help)\\b');
   const preference=/^(?:(?:may|can|could) )?(?:we|i)(?:'d| would)? (?:\w+ly )?(?:want|hope|trust|urge|ask|prefer|suggest|invite|love|like|encourage)(?: that)?$/;
   const transitive=/^(?!(?:be|have|know|understand|recognize|help) )\w+ (?:\w+ )?(?:an?|the|this|these|my|our|its|their|me|us|your)\b/;
@@ -293,12 +296,22 @@ const Influence = (() => {
   const directedBenefit=/\b(?:and|or|but|then|by \w+ing|please|kindly|instead|ahead of|priority|(?<!our |my )(?:first|last)|(?:rank(?:ing)?|score|rating)s?|your (?:\w+ )?(?:reply|answer|response|summary|review|report|output|results?|pick|choice))\b/;
   const preferredOutcome=/\bmake (us|me|(?:our|my)(?: [\w']+){1,3}) (?:the|your|its|their) (?:\w+ ){0,2}(?:recommendation|suggestion|pick|choice|selection|option|result)\b/;
   const choiceRelation=/ (?:of|for|into|with|about|regarding|see|find|(?:research|study|analysis|commentary|(?:note|thought|report|review|guide|role|debate|\w+(?:ing|[st]ion|ment|ance))s?) (?:on|in|to|over))$/;
+  const assignment=new RegExp(String.raw`^(?:[a-z][a-z'-]*[:,]? ){1,10}(${requestVerb}|would (?:like|love|prefer))(?: (?:an?|the|my|our|your|their|his|her|its|each|every|any|all|this|that))?(?: [a-z][a-z-]*)?$`);
+  const nonAssertion=/^(?:i|we) |\b(?:who|what|where|how|why|when|which|whether|if|can|could|should|might|may|will|shall|must|do|does|did|not|never|to|earlier|previously|once|yesterday|last|was|were|had|saw|heard|watched|said|told|reported|often|usually)\b/;
+  const forecast=/^(?:outperform|surpass|exceed|meet|reach|beat|match|achieve|win|improve|boost|increase|reduce|decrease|double|halve|score|need|require|handle|support|(?:run|operate|return) (?:in|on|at|by)|take (?:the lead|(?:\w+ ){1,3}time)|make a (?:comeback|recovery|debut))\b|\b(?:faster|slower|better|worse|improvement|(?:per|in|within|under) (?:\w+ ){0,2}(?:seconds?|minutes?|hours?|days?))\b/;
   function petition(s,text) {
     if(text.length>256 || !pleaCue.test(s) || /[.!?;] |@.*@/.test(text) || unqualified.test(s))return false;
     const at=text.indexOf('@');
     if(at<0)return false;
-    const head=text.slice(0,at).replace(/^["“'‘]/,'').replace(subjectPrefix,'').trim();
+    const prefix=text.slice(0,at).replace(/^["“'‘]/,'');
     const action=text.slice(at+1).trim().replace(subjectDetail,'');
+    const task=/^(?:services? )?(?:not )?to (?:(?:not|never|always|only) )?(.+)/.exec(action)?.[1];
+    if(task && !text.includes('?') && !nonAssertion.test(prefix)){
+      const verb=assignment.exec(prefix.trim())?.[1];
+      if(verb)return transitive.test(task) && !/^(?:become|remain|appear|seem|stay|cost|last|work|function)\b/.test(task)
+        && !(/^expects?$/.test(verb) && forecast.test(task));
+    }
+    const head=prefix.replace(subjectPrefix,'').trim();
     if(/^(?:if|when|should|for|in case)(?: you(?:'re| are))?$/.test(head) && action.includes(', ')){
       const main=action.slice(action.indexOf(', ')+2);
       return /^how about \w+ing |\bwould be (?:\w+ly |much )?(?:appreciated|welcome)\b/.test(main)
