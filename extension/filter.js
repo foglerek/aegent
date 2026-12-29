@@ -166,11 +166,24 @@
     if(extra)await send({items:[],extra});
     for(let i=0;i<hits.length;i+=50)await send({items:hits.slice(i,i+50)});
   }
+  let labels;
   function detect(text,variants,summaryOnly=false){
+    const slot=labels && !summaryOnly && text.length<=256 ? text.length & 15 : -1;
+    if(slot>=0){
+      const entry=labels.entries?.[slot];
+      if(entry?.text===text && entry.spaced===variants[1]){
+        labels.remaining=Infinity;
+        return entry.candidate;
+      }
+    }
     const normalized=Classifier.prepare(text,variants);
     const candidate=normalized && Classifier.inspect(normalized,summaryOnly);
     if(candidate && variants.length===1 && text.includes('\n') && normalized[0]!==normalize(text))
       candidate.wrapped=normalized[0];
+    if(slot>=0 && normalized && !candidate?.summary){
+      if(--labels.remaining===0)labels=null;
+      else (labels.entries??=[])[slot]={text,spaced:variants[1],candidate};
+    }
     return candidate;
   }
   function excerpt(id,text,item){
@@ -188,7 +201,10 @@
     const cached=localCache.get(text);
     let item=cached && cached.spaced===spaced && cached.item;
     if(!item){
-      item=Classifier.decide(text,candidate);
+      const entry=labels?.entries?.[text.length & 15];
+      const match=entry?.candidate===candidate;
+      item=match && entry.item || Classifier.decide(text,candidate);
+      if(match && !item.source)entry.item=item;
       if(item.source && text.length<=Classifier.cacheLimit){
         if(!cached && localCache.size>=200)localCache.delete(localCache.keys().next().value);
         localCache.set(text,{spaced,item});
@@ -326,6 +342,12 @@
   }
   function scan(root,added) {
     if (closest(parentElement(root),skip)) return;
+    const outer=labels;
+    labels={remaining:16};
+    try{walk(root,added);}
+    finally{labels=outer;}
+  }
+  function walk(root,added) {
     // Inline descendants share a buffer. Reuse it for sibling blocks and
     // finish each block before advancing to the next sibling.
     const buffers=[], pending=[root];
