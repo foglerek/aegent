@@ -1549,6 +1549,16 @@ const Classifier=(()=>{
     String.raw`(?:(?:an?|the|any|all|each|every|this|these|our|your|my|its|their|his|her|[a-z]{1,24}'s) (?:[a-z]{2,24}(?:'s)? )??)?${messageActor})`+
     String.raw`(?:,? (?:reads?|reading|said|says?|saying|(?:began|begins?|started|starts?)(?: with)?|was|is))?[.:,!?]? `+
     String.raw`(?:["“]([^"“”]{1,384})["”]|['‘]((?:[^'‘]|'(?=\p{L})){1,384})')`,'gu');
+  const sentenceScores=[];
+  function sentenceScore(sentence,inputLength){
+    if(inputLength>1024 || sentence.length>256)return Influence.predict(sentence);
+    const cached=sentenceScores[sentence.length];
+    if(cached?.sentence===sentence)return cached.score;
+    const score=Influence.predict(sentence);
+    if(!sentenceScores.length)Promise.resolve().then(()=>{sentenceScores.length=0;});
+    sentenceScores[sentence.length]={sentence,score};
+    return score;
+  }
   function passageScore(input){
     const boundary=/[.!?]["”’')\]]* /gu;
     let peak=0, last, previous, carried, actor, addressed, topical, robotPronoun;
@@ -1587,7 +1597,7 @@ const Classifier=(()=>{
       const otherSubject=!addressed && (previous && (adjacent ? staffDuty(last,sentence) : humanDuty(last,sentence))
         || recent && (end===input.length || adjacent && topical) && observation.test(sentence));
       last=sentence;
-      const score=Influence.predict(sentence);
+      const score=sentenceScore(sentence,input.length);
       if(score===null && previous && !otherSubject && refersToActor(sentence,adjacent)
           && !(adjacent && !topical && traineeDuty(previous,sentence))){
         if(intervening && workGroup.test(intervening) && reference.exec(sentence)[0]==='they'){
