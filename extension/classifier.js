@@ -188,7 +188,28 @@ const Classifier=(()=>{
     String.raw`|\b(${softwareTitle.source}) (named|called) ([a-z]\w{1,23})\b`+
     String.raw`|(?:^|[.!?] )(?:(?:an?|the|our|your|my|their|its|this|[a-z]{2,24}'s) )?(${softwareTitle.source}) is called ([a-z]\w{1,23})(?=[.!?]))`+
     String.raw`([^.!?]{0,192}[.!?]["”']? (?:[^.!?]{1,192}[.!?]["”']? )?(?:[^.!?]{0,96}(?:[,;:] |["“'‘])|(?:now|then|next|dear|hey) )?)\1\4\7\9\b`,'gu');
+  const staffOwner=/(?:ai|automated|autonomous|software|digital|virtual) (?:[a-z]+ ){0,3}(?:agent|assistant|bot|chatbot|system|tool|service|platform)s?/;
+  const profession=/\b(?:staff(?: members?)?|personnel|(?:employee|worker|contractor|engineer|developer|designer|operator|manager|researcher|analyst|reviewer|(?:copy)?(?:editor|writer)|author|publisher|journalist|reporter|translator|producer|specialist)s?)$/u;
+  const humanProfession=/^human (?:[a-z]{2,24} ){0,2}(?:[a-z]{2,22}(?:er|or|ian|ist|yst|ant|ee)|expert)s?$/u;
+  const staffTitleDuty=new RegExp(/^((?:[a-z0-9]+(?:'s)?,? ){0,6}?)/.source+'('+staffOwner.source+'|'+names.source+
+    ")'s ((?:[a-z]+ ){0,5}?[a-z]+)"+
+    / (must|shall|should|(?:has|have|needs?) to|(?:is|are) (?:(?:expected|required|assigned) to|tasked with|responsible for|to)) ([a-z][a-z0-9' ]*\.?)$/.source,'u');
   function addressedText(s) {
+    const staff=s.length<=512 && s.includes("'s ") && staffTitleDuty.exec(s);
+    if(staff){
+      const [,lead,owner,role,modal,action]=staff;
+      const title=role.replace(/\bassistant (?=(?:copy)?(?:editor|writer)s?$)/u,'');
+      const rest=lead+title+' '+action, after=s.slice(lead.length+owner.length);
+      if((profession.test(title) || humanProfession.test(title))
+          && !/^(?:ai|agents?|assistants?)$/u.test(owner) && !/\b(?:and|or|of|with|for|to|as|who|that|which|must|shall|should)\b/u.test(owner+' '+title)
+          && !directAddress.test(lead) && !addressFamily(lead,owner,after) && !policyLead.test(lead) && !direction.test(owner.slice(owner.indexOf(' ')+1))
+          && !output.test("'s "+title) && !requestedRank.test(action) && !requestedPick.test(action) && !editOutput.test(action)
+          && !/\b(?:you|your|it|its|them|they|then|please|kindly|must|shall|should|access\w*|brows\w*|visits?|entry|sign in|log in)\b/u.test(rest)
+          && !/\b(?:like|humanlike|humanoid|imitation|impersonat\w*|simulat\w*|emulat\w*|(?:reader|processor|generator|detector|classifier|recogni[sz]er|platform)s?)\b/u.test(title)
+          && !/\b(?:automatic|automated|automation|autonomous|virtual|digital|robotic|synthetic|artificial|algorithmic|simulated|software|machines?|computers?|programs?|systems?|models?|tools?|apps?|engines?|services?)\b/u.test(rest)
+          && rest.search(target)<0 && !Influence.trigger.test(rest) && !permission.test(s) && !assignment.test(s) && !direction.test(s))
+        s=lead+title+' '+modal+' '+action;
+    }
     s=reportedDuty(s);
     const comma=s.indexOf(', ');
     const boundary=comma>=0 || s.includes(' named ') || s.includes(' called ') ? s.search(/[.!?]["”']? /u) : -1;
