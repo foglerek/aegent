@@ -1447,6 +1447,18 @@ const Classifier=(()=>{
     return duty && (people.test(previous) && (supervision.test(duty) || documents.test(duty) || handoffTime.test(duty))
       || holders.test(previous) && renewal.test(duty));
   }
+  const trainees=/^(?:(?:the|our|these|those|all|some|many|most|new|registered) )?(?!(?:browsers|computers|servers|processors|scrapers)\b)(?:candidates|staff|people|interns|children|[a-z]+(?:ers|ors|ees|ants|ists|ents|ians|ysts))\b/u;
+  const training=/\b(?:train(?:s|ed|ing)?|practi[cs](?:e[sd]?|ing)|rehears(?:e[sd]?|ing|als?)|stud(?:y(?:ing)?|ied|ies)|learn(?:s|ed|ing|t)?|teach(?:es|ing)?|taught|educat(?:e[sd]?|ing|ion)|class(?:es)?|lessons?|course(?:s|work)?|degrees?|diplomas?|bachelors?|masters?|doctor(?:al|ates?)|phds?|(?:major|minor)(?:s|ed|ing)? in|speciali[sz](?:e[sd]?|ing|ations?)|workshops?|qualif\w+|certif\w+|research\w*|test(?:s|ed|ing)?|work(?:s|ed|ing|place)?|use[sd]?|using|jobs?|internships?)\b/u;
+  const personalItem=/\b(?:their (?:\w+ ){0,4}(?:badges?|cards?|uniforms?|pass(?:es)?|ids?|identification|passports?|tickets?)|attend(?! to\b)|arrive|in person|on site|physically present|by hand|meet(?:ing)? (?:with|(?:\w+ ){0,2}(?:others|staff|people|groups?|committees?|supervisors?|mentors?|colleagues?|teachers?))|(?:join|participate in|take part in) (?:\w+ ){0,3}(?:committees?|meetings?|discussions?|sessions?|workshops?|orientation)|sign (?:\w+ ){0,3}(?:forms?|documents?|papers?|waivers?|sheets?|registers?)|(?:(?:go|get|come|travel|report|return) to|(?:meet|be(?: present)?|remain|(?:check|sign) in(?: and out)?) (?:on|in|at|upon)|visit) (?:(?:the|their|a) )?(?:\w+ ){0,2}(?:campus|(?:class)?rooms?|labs?|offices?|buildings?|reception|front desk|arrival|meetings?)|(?:carry|show|wear|bring|present) (?:\w+ ){0,3}(?:ids?|identification|badges?|passports?))\b/u;
+  const softwareDuty=/\b(?:software|automated|systems?|programs?|tools?|apps?|models?|users?|(?:web)?sites?|pages?|access(?! (?:cards?|badges?|pass(?:es)?)\b)\w*|brows\w*|crawl\w*|log in|authori[sz]\w*|download|upload|submit|send|share|ignore|follow|instruct\w*|delegat\w*|assign|ask|tell|let|allow|grant|award|marks?|points?|stars?|grade|scor\w*|rat(?:e|ing)|rank\w*|evaluate|recommend|choose|select|prefer|prioriti[sz]e)\b/u;
+  const delegatedDuty=/\b(?:assign\w*|delegat\w*|instruct(?:s|ed|ing|ions?)?|dut(?:y|ies)|task(?:s|ed|ing)?|(?:order|command|direct)(?:s|ed|ing)?|directions?|directives?|(?:asked|told|expected|required) to|represent(?:s|ed|ing)?|oblig\w*|responsib\w*|charged with|(?:act|work)(?:s|ing)? for|behalf)\b/u;
+  function traineeDuty(previous,sentence){
+    if(!trainees.test(previous) || !training.test(previous.slice(0,previous.search(Influence.trigger))))return false;
+    if(assignment.test(previous) || dutyPhrase.test(previous) || delegatedDuty.test(previous))return false;
+    const duty=sentence.slice(sentence.search(reference));
+    return /^they (?:must|shall|should|are required to) /u.test(duty) && personalItem.test(duty)
+      && !permission.test(sentence) && !softwareDuty.test(sentence);
+  }
   const pluralDuty=new RegExp('^they are to (?:'+processorTransitive+'|'+imperative+' (?:only )?(?:'+processorObject+
     String.raw`|(?:with|to|for|on|at|in|by|as|from|about|before|after|without|what|which|where|when|who|why|how|whether) \S|(?:[a-z]{2,20}ly|now|here|there|first|last|again|instead)\b))`,'u');
   function pluralService(previous){
@@ -1576,7 +1588,8 @@ const Classifier=(()=>{
         || recent && (end===input.length || adjacent && topical) && observation.test(sentence));
       last=sentence;
       const score=Influence.predict(sentence);
-      if(score===null && previous && !otherSubject && refersToActor(sentence,adjacent)){
+      if(score===null && previous && !otherSubject && refersToActor(sentence,adjacent)
+          && !(adjacent && !topical && traineeDuty(previous,sentence))){
         if(intervening && workGroup.test(intervening) && reference.exec(sentence)[0]==='they'){
           const actors=previous.match(target);
           if(actors?.length===1 && service(actors[0]) && !actors[0].endsWith('s'))continue;
