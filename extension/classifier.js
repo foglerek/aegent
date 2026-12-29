@@ -1572,9 +1572,33 @@ const Classifier=(()=>{
     }
     return peak;
   }
+  const attributedQuote=/(?:^|[^\p{L}\d])(?:["“]([^"“”]{1,256})["”]|['‘]((?:[^'‘]|'(?=\p{L})){1,256})')[,!?]? (?=([^.!?;:"“”]{1,160})(?:[.!?;:]|$))/gu;
+  const delivery=/\b(?:(?:said|wrote|asked) (?!(?:to|for|with|about) )\p{L}+|says?|said|speaks?|spoke|spoken|speaking|talks?|talked|talking|whispers?|whispered|calls?|called|shouts?|shouted|writes?|wrote|written|asks?|asked|addressed|directed|put|posed|sent|delivered|relayed|passed|shared|typed|dictated|recorded|read|communicated|message|request|question|prompt|command|note|instruction|conversation|chat|exchange|words)(?: (?:it|this|that|directly|aloud))? (?:to|for|with) (.+)/u;
+  const directDelivery=/^(?!(?:then|again|next|now|later|also|and|but|at|on|in|by|after|before|from|\p{L}{4,}ly) )(?:[\p{L}']+ ){1,5}(?:asks?|asked|tells?|told|instructs?|instructed|orders?|ordered|commands?|commanded|prompts?|prompted|urges?|urged|directs?|directed|reminds?|reminded|warns?|warned) (?!(?:at|on|in|near|beside|during|before|after|by|from|while|when|if|whether|how|what|why) )(.+)/u;
+  const softwareHead=/(?<!\S)((?:chat)?bots?|crawlers?|llms?|language models?|chatgpt|claude|gemini|copilot|codex|(?:web|browser|browsing|search|voice|software|automated|autonomous|digital|virtual) (?:[a-z]+ ){0,2}(?:agents?|assistants?)|ai(?: (?:[a-z]+ ){0,2}(?:audio|operations|(?:agent|assistant|guide|presenter|voice|speaker|narrator|host|announcer|anchor|commentator|reader|system|tool|model|service|concierge|planner|aide|coach|scribe|reviewer)s?))?)$/u;
+  const spokenAction=/(?:^|[.!?;:,] )(?:play|mute|unmute|turn|jump|rewind|repeat|broadcast|announce|display|provide|find|fetch|order|book|schedule|cancel|promote|avoid|filter|limit|block|allow|prioritise|summarise|translate|review|compare|search)\b/u;
   function modelScore(inputs){
     let score=null;
-    for (const input of inputs) score=Math.max(score ?? 0, passageScore(input));
+    for(const input of inputs){
+      score=Math.max(score ?? 0,passageScore(input));
+      if(!/["“‘]|(?:^| )'/u.test(input))continue;
+      for(const [,double,single,attribution] of input.matchAll(attributedQuote)){
+        const quote=double || single;
+        if(!/\b(?:please|kindly)\?$/u.test(quote) && !spokenAction.test(quote)
+            && (!direction.test(quote) || /^(?:do you|you (?!must |should |shall |are to |need to |never ))[^.!?;]*[.!?;]?$/u.test(quote)))continue;
+        const indirect=delivery.exec(attribution)?.[1];
+        const destination=indirect ?? directDelivery.exec(attribution)?.[1];
+        if(!destination)continue;
+        const title=destination.split(/,| (?:at|on|in|near|beside|during|before|after|by|from|while|when|last|today|yesterday|earlier|later)\b/u,1)[0];
+        if(/\b(?:and|or|with|for|to|about|of|as|via|through|over|under|without|alongside|behind|around|between|among|above|below|opposite|across|past|inside|outside|like|regarding|concerning|who(?:m|se)?|which|where|(?<= )that|using|studying|holding|human|person)\b/u.test(title))continue;
+        const role=title.replace(/^(?:[\p{L}']+ ){0,4}[\p{L}]+(?:'s|s') /u,'');
+        const head=softwareHead.exec(role);
+        if(!head || !/^(?:\p{L}+ ){0,3}$/u.test(role.slice(0,head.index)))continue;
+        if(!indirect && /\b(?:is|was|are|were|not|me|us|him|them|you|(?!(?:an?|the|my|our|your|its|his|her|their) )\p{L}+ \p{L}+ing)\b/u.test(title.slice(0,-head[1].length)))continue;
+        const actor=Influence.trigger.exec(head[1])?.[0];
+        if(actor)score=Math.max(score,Influence.predict(actor+', '+quote));
+      }
+    }
     return score;
   }
   const cacheLimit=16000;
