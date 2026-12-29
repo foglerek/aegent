@@ -1463,6 +1463,7 @@ const Classifier=(()=>{
     String.raw`(?:[a-z]+(?:ed|ought|aught)|ran|went|came|began|made|took|gave|got|kept|let|set|put|read|wrote|sent|saw|found|chose|said|told|knew|built|left|met|won|held|led|drew|spoke|([a-z]+)`+
     String.raw`(?=[.!]| (?:an?|the|it|them|us|me|you|our|your|its|their|this|these|that|those|both|each|every|all|any|some|several|many|${quantity.source}|(?:[a-z]+ )?${preposition.source}|[a-z]+ly|[a-z]+(?: [a-z]+ly)?(?=[.!]))\b)))\b`,'u');
   const linkedTerms=/\b(?:only (?:with|after|if|once|when)|(?:permission|authority) to|cannot be \w+ to|(?:sole|final) (?:say|authority|control) over)\b/u;
+  const integratedTitle=/^(?:(?:the|all|any|our|your) )?(?:[a-z]+ )?(agents|assistants) (?:(?:are|were) )?(?:built into|(?:integrated (?:into|in|with)|embedded in(?:to)?) (?:[a-z]+ ){0,2}(?:apps?|applications?|browsers?|software|programs?|websites?|platforms?|editors?|dashboards?))\b(?! (?:[a-z]+ ){0,2}(?:teams?|staff|departments?|groups?)\b)/u;
   const perception=/(?:seen|viewed|heard|observed|detected|discerned|distinguished|noticed|identified|recogni[sz]ed|found|measured|compared|resolved)/;
   const intensity=/(?:(?:very|much|slightly|extremely) )?(?:(?:high|low|bright|loud|strong|weak|faint|dark|great)(?:er|est)?|dim(?:mer|mest)?|full|maximum|minimum|[0-9]+[x×])/;
   const spectrum=/(?:red|green|blue|infrared|ultraviolet|uv|ir)/;
@@ -1585,6 +1586,8 @@ const Classifier=(()=>{
         peak=Math.max(peak,Influence.predict(previous+' '+sentence));
         previous=null;
       }else if(recent && !otherSubject){
+        const role=adjacent && topical && linkedTerms.test(sentence) && /^they (?:can|may) (?!(?:be|seem|look|appear)\b)/u.test(sentence) && integratedTitle.exec(recent)?.[1];
+        if(role)peak=Math.max(peak,Influence.predict(sentence.replace(/^they/u,role)));
         const linked=linkedInput(recent,sentence,adjacent,topical);
         if(linked && !(linkedInquiry.test(sentence) && (start>=input.length || adjacent && input.startsWith(previous,start))))
           peak=Math.max(peak,Influence.predict(linked));
