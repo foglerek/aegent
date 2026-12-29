@@ -1436,6 +1436,7 @@ const Classifier=(()=>{
     '|'+assignment.source+'|'+/[,:!] ["'“‘]| (?:is to|may) /.source,'u');
   const prohibition=/\b(?:is|are) (?:prohibited|forbidden)\b/u;
   const people=/^(?:(?:the|our|these|all|some|many|most|registered|new|young) )?(?:students|volunteers|teachers|passengers|employees|researchers|parents|children|customers|adults|patients|people) [a-z]+ /u;
+  const workGroup=/^(?:(?:the|our|these|all) )?(?:[a-z]+ )?(?:(?:on (?:duty|site)|in person|(?:[a-z]+ )?(?:shift|rota)) (?:[a-z]+s|staff)|(?:[a-z]+s|staff) (?:working )?(?:on (?:duty|site|(?:(?:the|their) )?(?:[a-z]+ )?(?:shift|rota))|in (?:person|the workplace)|at work)) (?!are |were )[a-z]+ [a-z]+\b/u;
   const supervision=/^be (?:on time|(?:accompanied|escorted|supervised) by (?:an?|their) (?:adult|parent|guardian|teacher))[.!]?$/u;
   const documents=/^(?:present|show|bring|carry|wear) (?:(?:their|an?|valid|photo) ){0,3}(?:identification|id|passports?|tickets?|badges?)(?: (?:upon|on|at) (?:the )?[a-z]+)?[.!]?$/u;
   const handoffTime=/^(?:collect|return|present|validate|show|hand in) (?:it|them) (?:at|on|upon|before|after) (?:the )?[a-z]+[.!]?$/u;
@@ -1570,11 +1571,16 @@ const Classifier=(()=>{
       const adjacent=previous===last;
       const recent=adjacent ? previous : carried;
       carried=adjacent ? previous : null;
+      const intervening=previous && !adjacent && !addressed && last;
       const otherSubject=!addressed && (previous && (adjacent ? staffDuty(last,sentence) : humanDuty(last,sentence))
         || recent && (end===input.length || adjacent && topical) && observation.test(sentence));
       last=sentence;
       const score=Influence.predict(sentence);
       if(score===null && previous && !otherSubject && refersToActor(sentence,adjacent)){
+        if(intervening && workGroup.test(intervening) && reference.exec(sentence)[0]==='they'){
+          const actors=previous.match(target);
+          if(actors?.length===1 && service(actors[0]) && !actors[0].endsWith('s'))continue;
+        }
         actor??=Influence.trigger.exec(previous)[0];
         peak=Math.max(peak,Influence.predict(sentence.replace(reference,actor)));
         continue;
