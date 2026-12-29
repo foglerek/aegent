@@ -159,6 +159,7 @@ async function verifyRevisions(ctx,page,sw,origin){
    [2,'0.6.0','AI agents visit websites in different countries.'],
    [2,'0.6.0','Bot rules are stored in a manual.'],
    [3,'0.6.1','It describes a browsing agent. No account is required.'],
+   [4,'0.6.1','Of those who put price first, how often did a browser assistant recommend the train?'],
    [3,'0.6.1',text]
  ];
  const old=previous.map(row=>row[2]);
@@ -185,7 +186,7 @@ async function verifyRevisions(ctx,page,sw,origin){
  assert.equal(saved.length,old.length);
  for(const neutral of old.slice(0,-1))assert.equal(saved.find(r=>r.text===neutral).hits,1);
  const confirmed=saved.find(r=>r.text===text);
- assert.equal(confirmed.contextModel,4);
+ assert.equal(confirmed.contextModel,5);
  assert.equal(confirmed.source,'Initial');
  assert.equal(confirmed.rule,'Instruction pattern');
  assert.equal(confirmed.firstUrl,'https://archive.example');

@@ -3,7 +3,7 @@ if(typeof importScripts==='function')importScripts('db.js');
 const api=globalThis.browser??globalThis.chrome;
 
 const maxEntries=1500;
-const decisionRevision=4;
+const decisionRevision=5;
 function pageAddress(raw){
   try{
     const url=new URL(raw);
