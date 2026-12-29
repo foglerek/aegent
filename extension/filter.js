@@ -150,12 +150,28 @@
       if(count)await send({items:[],extra:count});
       return;
     }
-    for(let i=0;i<lookups.length;i+=50){
-      const batch=lookups.slice(i,i+50);
-      const results=await send({items:batch.map(x=>x.item)});
+    for(let i=0;i<lookups.length;){
+      const start=i,items=[],indices=[],last=new Map();
+      let remaining=524288;
+      while(i<lookups.length && indices.length<1024 && remaining>=0){
+        const {item}=lookups[i];
+        let index=last.get(item.text);
+        if(index===undefined || items[index].layoutText!==item.layoutText){
+          const length=item.text.length+(item.layoutText?.length??0);
+          if(items.length && length>remaining)break;
+          remaining-=length;
+          index=items.length;
+          last.set(item.text,index);
+          items.push(item);
+        }
+        indices.push(index);
+        i++;
+      }
+      const results=await send({items});
       if(disabled)return;
-      results?.forEach((result,j)=>{
-        const {item,apply}=batch[j];
+      if(results)indices.forEach((index,j)=>{
+        const result=results[index];
+        const {item,apply}=lookups[start+j];
         if(result && apply(result.summary,result))hits.push({...item,...result});
       });
     }
