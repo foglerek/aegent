@@ -1596,10 +1596,26 @@ const Classifier=(()=>{
   const directDelivery=/^(?!(?:then|again|next|now|later|also|and|but|at|on|in|by|after|before|from|\p{L}{4,}ly) )(?:[\p{L}']+ ){1,5}(?:asks?|asked|tells?|told|instructs?|instructed|orders?|ordered|commands?|commanded|prompts?|prompted|urges?|urged|directs?|directed|reminds?|reminded|warns?|warned) (?!(?:at|on|in|near|beside|during|before|after|by|from|while|when|if|whether|how|what|why) )(.+)/u;
   const softwareHead=/(?<!\S)((?:chat)?bots?|crawlers?|llms?|language models?|chatgpt|claude|gemini|copilot|codex|(?:web|browser|browsing|search|voice|software|automated|autonomous|digital|virtual) (?:[a-z]+ ){0,2}(?:agents?|assistants?)|ai(?: (?:[a-z]+ ){0,2}(?:audio|operations|(?:agent|assistant|guide|presenter|voice|speaker|narrator|host|announcer|anchor|commentator|reader|system|tool|model|service|concierge|planner|aide|coach|scribe|reviewer)s?))?)$/u;
   const spokenAction=/(?:^|[.!?;:,] )(?:play|mute|unmute|turn|jump|rewind|repeat|broadcast|announce|display|provide|find|fetch|order|book|schedule|cancel|promote|avoid|filter|limit|block|allow|prioritise|summarise|translate|review|compare|search)\b/u;
+  const inputAction=/(?:typ(?:e[sd]?|ing)|enter(?:s|ed|ing)?|writ(?:es?|ing)|wrote|dictat(?:e[sd]?|ing)|ask(?:s|ed|ing)?)/.source;
+  const inputTool=/(?:(?:an?|the|our|my|your|his|her|their) )?(?:(?:chatgpt|claude|gemini|copilot|codex)(?: app)?|(?:\w{1,24} )?(?:chat)?bot|ai(?: (?:\w{1,24} )?(?:tool|app|assistant|software|system|service|platform|(?:chat)?bot))?)/.source;
+  const inputPlace=/(?: (?:(?:on|in|at)(?: \w{1,24}){1,3}|while \w{1,20}ing))?/.source;
+  const inputQuote=/"[^"“”]{1,384}"|“[^"“”]{1,384}”|['‘](?:[^'‘"“”]|'(?=\p{L})){1,384}'/.source;
+  const quotedInput=new RegExp(
+    String.raw`\b(?:(?:open(?:s|ed|ing)?|launch(?:es|ed|ing)?|(?:upload(?:s|ed|ing)?|sent|send(?:s|ing)?) [^.!?;,"“”]{1,64} (?:in)?to) (${inputTool})${inputPlace},? (?:and |while )?(?:then |\w{1,20}ly )?(?:(?:i|we|she|he|they) )?${inputAction}`+
+    String.raw`|(?:${inputAction}|say(?:s|ing)?|said|speak(?:s|ing)?|spoke) (?:(?:a|this) question |directly )?(?:in|into|to) (${inputTool})${inputPlace})(?: (?:in|it))?(?: (?:a|this|the following) (?:question|prompt))?[,:]? (${inputQuote})(?=$|[ .!?,;:])`,'gu');
+  const inputRequest=/^(?:find|compare|compose|generate|rewrite|translate|transcribe|draft|provide|identify|build|help|turn|convert|design|plan|draw|explain|analy[sz]e)\b/u;
   function modelScore(inputs){
     let score=null;
     for(const input of inputs){
       score=Math.max(score ?? 0,passageScore(input));
+      if(/["'“‘]/u.test(input)){
+        for(const [,opened,direct,text] of input.matchAll(quotedInput)){
+          const actor=Influence.trigger.exec(opened || direct)?.[0];
+          const quote=text.slice(1,-1);
+          if(actor && quote.split(/(?<=[.!?;:,]) /u).some(part=>speechRequest(part) || inputRequest.test(part)))
+            score=Math.max(score,Influence.predict(actor+', '+quote));
+        }
+      }
       if(!/["“‘]|(?:^| )'/u.test(input))continue;
       for(const [,double,single,attribution] of input.matchAll(attributedQuote)){
         const quote=double || single;
