@@ -17,9 +17,9 @@ function decision({source,rule,summary,score}){
 function lookup(row,layout){
   if(row?.contextModel!==decisionRevision)return null;
   const match=row.layout===layout ? row : row.alternates?.find(x=>x.layout===layout);
-  return match ? decision(match) : null;
+  return match ? {id:row.id,...decision(match)} : null;
 }
-async function save(items,address){
+async function save(items,address,pendingIds){
   const ids=await Promise.all(items.map(x=>digest(x.text)));
   const layouts=items.some(x=>x.layoutText)
     ? await Promise.all(items.map(x=>x.layoutText && digest(x.layoutText))) : [];
@@ -68,8 +68,16 @@ async function save(items,address){
       store.put(row);
       results.push({saved:true});
     }
-    const excess=await request(store.count())-maxEntries;
-    if(excess>0)for(const key of await request(store.index('recent').getAllKeys(null,excess)))store.delete(key);
+    let excess=await request(store.count())-maxEntries;
+    if(excess>0){
+      const pending=new Set(pendingIds?.slice(0,maxEntries));
+      const keys=await request(store.index('recent').getAllKeys(null,excess+pending.size));
+      for(const key of keys){
+        if(pending.has(key))continue;
+        store.delete(key);
+        if(--excess===0)break;
+      }
+    }
     return results;
   });
 }
@@ -88,7 +96,7 @@ async function handle(tabId,msg,sender){
     await api.tabs.create({url});
     return;
   }
-  const results=msg.items.length?await save(msg.items,pageAddress(sender.url)):[];
+  const results=msg.items.length?await save(msg.items,pageAddress(sender.url),msg.pendingIds):[];
   const count=results.filter(r=>r?.saved||r?.counted).length+(msg.extra||0);
   if(count){
     const n=Number(await api.action.getBadgeText({tabId}))||0;

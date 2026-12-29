@@ -150,6 +150,7 @@
       if(count)await send({items:[],extra:count});
       return;
     }
+    const fresh=hits.length,pendingIds=new Set();
     for(let i=0;i<lookups.length;){
       const start=i,items=[],indices=[],last=new Map();
       let remaining=524288;
@@ -171,8 +172,12 @@
       if(disabled)return;
       if(results)indices.forEach((index,j)=>{
         const result=results[index];
+        if(!result)return;
+        const {id,...match}=result;
         const {item,apply}=lookups[start+j];
-        if(result && apply(result.summary,result))hits.push({...item,...result});
+        if(!apply(match.summary,match))return;
+        if(pendingIds.size<1500)pendingIds.add(id);
+        hits.push({...item,...match});
       });
     }
     // Include the edits queued during the initial lookup. Later edits still
@@ -180,7 +185,11 @@
     if(initial && ready===reveal && reports?.lookups.length)reports.ready=ready;
     else ready?.();
     if(extra)await send({items:[],extra});
-    for(let i=0;i<hits.length;i+=50)await send({items:hits.slice(i,i+50)});
+    for(let i=0;i<hits.length;i+=50){
+      const message={items:hits.slice(i,i+50)};
+      if(i<fresh && pendingIds.size)message.pendingIds=[...pendingIds];
+      await send(message);
+    }
   }
   let labels;
   function detect(text,variants,summaryOnly=false){
