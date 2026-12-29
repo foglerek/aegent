@@ -1559,10 +1559,10 @@ const Classifier=(()=>{
     sentenceScores[sentence.length]={sentence,score};
     return score;
   }
-  function passageScore(input){
+  function passageScore(input,embeddedQuote){
     const boundary=/[.!?]["”’')\]]* /gu;
     let peak=0, last, previous, carried, actor, addressed, topical, robotPronoun;
-    if(/["“‘]| '/u.test(input) && messageNoun.test(input)){
+    if(embeddedQuote && messageNoun.test(input)){
       for(const [,received,address,double,single] of input.matchAll(deliveredQuote)){
         const addressee=received || address;
         const trigger=Influence.trigger.exec(addressee)?.[0];
@@ -1649,8 +1649,9 @@ const Classifier=(()=>{
   function modelScore(inputs){
     let score=null;
     for(const input of inputs){
-      score=Math.max(score ?? 0,passageScore(input));
-      if(/["'“‘]/u.test(input)){
+      const embeddedQuote=/["“‘]| '/u.test(input);
+      score=Math.max(score ?? 0,passageScore(input,embeddedQuote));
+      if(embeddedQuote){
         for(const [,opened,direct,text] of input.matchAll(quotedInput)){
           const actor=Influence.trigger.exec(opened || direct)?.[0];
           const quote=text.slice(1,-1);
@@ -1658,7 +1659,7 @@ const Classifier=(()=>{
             score=Math.max(score,Influence.predict(actor+', '+quote));
         }
       }
-      if(!/["“‘]|(?:^| )'/u.test(input))continue;
+      if(!embeddedQuote && input[0]!=="'")continue;
       for(const [,double,single,attribution] of input.matchAll(attributedQuote)){
         const quote=double || single;
         if(!/\b(?:please|kindly)\?$/u.test(quote) && !spokenAction.test(quote)
