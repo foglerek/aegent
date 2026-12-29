@@ -10,6 +10,8 @@ Aegent temporarily hides the document while checking the site setting. On filter
 
 ## Where data goes
 
+Aegent follows the [Chrome Web Store’s Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use) for the data it accesses in Chrome.
+
 The extension runs its rules and model on your device. It sends no page content, browsing activity, analytics or model inputs to the developer, advertisers or external services. It does not sell data or use your history to train models. Text matches are used for filtering, badge counts and, if enabled, review and repeat detection. Opening a link to GitHub takes you to an external site subject to its own privacy practices.
 
 ## Inspection and site controls
