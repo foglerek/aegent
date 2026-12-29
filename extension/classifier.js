@@ -213,7 +213,8 @@ const Classifier=(()=>{
     s=reportedDuty(s);
     const comma=s.indexOf(', ');
     const boundary=comma>=0 || s.includes(' named ') || s.includes(' called ') ? s.search(/[.!?]["”']? /u) : -1;
-    if(boundary>=0 && nameAction.test(s.slice(boundary+2)))
+    if(boundary>=0 && (comma<0 || /, (?:[a-z]\w{1,23}, |[^,!?]*(?:llm|model|bot|crawler|scraper|agent|assistant)[.,!?])| (?:named|called) /u.test(s))
+        && nameAction.test(s.slice(boundary+2)))
       s=s.replace(introducedName,(raw,name,title,subject,alias,role,link,label,service,handle,tail,index)=>{
         if(/^, (?:(?:[\w' ]{1,32}, )?(?:\w+ )?(?:and|or) |\w+, )/u.test(tail))return raw;
         if(link && /^ (?:an?|the|its|as|this) /u.test(tail))return raw;
