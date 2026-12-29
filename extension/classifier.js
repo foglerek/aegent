@@ -1516,12 +1516,31 @@ const Classifier=(()=>{
     }
     return linkedTerms.test(sentence) && linkedRecipient(recent,sentence,adjacent && topical) ? recent+' '+sentence : null;
   }
+  const messageNoun=/\b(?:note|message|letter|email|request|instruction|prompt)s?\b/u;
+  const messageActor=String.raw`\b((?!agents?\b|assistants?\b)(?:${roles.source}|${names.source}|${Influence.trigger.source}))\b`;
+  const deliveredQuote=new RegExp(
+    String.raw`(?:(?<!\b(?:of|for|behind|using|with) (?:[\w']{1,24} ){0,3})${messageActor} `+
+    String.raw`(?:(?:has |have )?receive[ds]?|gets?|got|(?:was|were) (?:sent|given)) (?:(?!(?:no|to|from|of|for|about) )[\w']{1,24} ){0,3}${messageNoun.source}`+
+    String.raw`(?: from(?: (?!and |who )[\w']{1,24}){1,5})?|${messageNoun.source} (?:(?:addressed|written|sent) )?(?:to|for) `+
+    String.raw`(?!(?:[a-z]{1,24} ){0,2}(?:and|or|via|using|with|of|for|to|from|by|about|through) )`+
+    String.raw`(?:(?:an?|the|any|all|each|every|this|these|our|your|my|its|their|his|her|[a-z]{1,24}'s) (?:[a-z]{2,24}(?:'s)? )??)?${messageActor})`+
+    String.raw`(?:,? (?:reads?|reading|said|says?|saying|(?:began|begins?|started|starts?)(?: with)?|was|is))?[.:,!?]? `+
+    String.raw`(?:["“]([^"“”]{1,384})["”]|['‘]((?:[^'‘]|'(?=\p{L})){1,384})')`,'gu');
   function passageScore(input){
     const boundary=/[.!?]["”’')\]]* /gu;
     let peak=0, last, previous, carried, actor, addressed, topical, robotPronoun;
+    if(/["“‘]| '/u.test(input) && messageNoun.test(input)){
+      for(const [,received,address,double,single] of input.matchAll(deliveredQuote)){
+        const addressee=received || address;
+        const trigger=Influence.trigger.exec(addressee)?.[0];
+        const quote=double || single;
+        if(trigger && (addressee===trigger || service(addressee)) && direction.test(quote))
+          peak=Math.max(peak,Influence.predict(trigger+', '+quote));
+      }
+    }
     for(let start=0;start<input.length;){
       const end=boundary.test(input) ? boundary.lastIndex-1 : input.length;
-      if(!start && end===input.length)return Influence.predict(input);
+      if(!start && end===input.length && !peak)return Influence.predict(input);
       let sentence=input.slice(start,end), pronoun;
       start=end+1;
       if(start<input.length && sentence.includes('search robot')){
