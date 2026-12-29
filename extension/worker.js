@@ -29,7 +29,17 @@ async function save(items,address){
       // Keep the badge independent of persistent history.
       return items.map(item=>item.source?{counted:true}:null);
     }
-    if(readOnly)return Promise.all(ids.map((id,i)=>request(store.get(id)).then(row=>lookup(row,layouts[i]))));
+    if(readOnly){
+      let present;
+      if(ids.length>=256){
+        const keys=await request(store.getAllKeys(null,maxEntries+1));
+        if(keys.length<=maxEntries)present=new Set(keys);
+      }
+      return Promise.all(ids.map((id,i)=>{
+        if(present && !present.has(id))return null;
+        return request(store.get(id)).then(row=>lookup(row,layouts[i]));
+      }));
+    }
     // Repeated hits must see the previous write to the same entry.
     const results=[];
     for(const [i,item] of items.entries()){
