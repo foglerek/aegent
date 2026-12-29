@@ -3,7 +3,7 @@ if(typeof importScripts==='function')importScripts('db.js');
 const api=globalThis.browser??globalThis.chrome;
 
 const maxEntries=1500;
-const decisionRevision=3;
+const decisionRevision=5;
 function pageAddress(raw){
   try{
     const url=new URL(raw);
@@ -11,36 +11,56 @@ function pageAddress(raw){
   }catch{}
   return 'Embedded frame';
 }
-function lookup(row){
-  return row?.contextModel===decisionRevision?
-    {source:row.source,rule:row.rule,summary:row.summary,score:row.score}:null;
+function decision({source,rule,summary,score}){
+  return {source,rule,summary,score};
 }
-async function save(items,address){
+function lookup(row,layout){
+  if(row?.contextModel!==decisionRevision)return null;
+  const match=row.layout===layout ? row : row.alternates?.find(x=>x.layout===layout);
+  return match ? {id:row.id,...decision(match)} : null;
+}
+async function save(items,address,pendingIds){
   const ids=await Promise.all(items.map(x=>digest(x.text)));
+  const layouts=items.some(x=>x.layoutText)
+    ? await Promise.all(items.map(x=>x.layoutText && digest(x.layoutText))) : [];
   const readOnly=items.every(item=>!item.source);
   return transaction(readOnly?'readonly':'readwrite',async (store,settings)=>{
     if(!await request(settings.get('history'))){
       // Keep the badge independent of persistent history.
       return items.map(item=>item.source?{counted:true}:null);
     }
-    if(readOnly)return Promise.all(ids.map(id=>request(store.get(id)).then(lookup)));
+    if(readOnly){
+      let present;
+      if(ids.length>=256){
+        const keys=await request(store.getAllKeys(null,maxEntries+1));
+        if(keys.length<=maxEntries)present=new Set(keys);
+      }
+      return Promise.all(ids.map((id,i)=>{
+        if(present && !present.has(id))return null;
+        return request(store.get(id)).then(row=>lookup(row,layouts[i]));
+      }));
+    }
     // Repeated hits must see the previous write to the same entry.
     const results=[];
     for(const [i,item] of items.entries()){
-      const id=ids[i];
+      const id=ids[i],layout=layouts[i];
       let row=await request(store.get(id));
       if(!item.source){
-        results.push(lookup(row));
+        results.push(lookup(row,layout));
         continue;
       }
       const now=Date.now();
       row??={id,text:item.text,first:now,firstUrl:address,hits:0,urls:[],version:api.runtime.getManifest().version};
       if(row.contextModel!==decisionRevision){
         row.contextModel=decisionRevision;
-        row.source=item.source;
-        row.rule=item.rule;
-        row.score=item.score;
-        row.summary=item.summary;
+        Object.assign(row,decision(item));
+        delete row.alternates;
+        if(layout)row.layout=layout;
+        else delete row.layout;
+      }else if(row.layout!==layout && !lookup(row,layout)){
+        const alternates=row.alternates??=[];
+        alternates.unshift({layout,...decision(item)});
+        if(alternates.length>10)alternates.pop();
       }
       row.last=now;
       row.hits++;
@@ -48,8 +68,16 @@ async function save(items,address){
       store.put(row);
       results.push({saved:true});
     }
-    const excess=await request(store.count())-maxEntries;
-    if(excess>0)for(const key of await request(store.index('recent').getAllKeys(null,excess)))store.delete(key);
+    let excess=await request(store.count())-maxEntries;
+    if(excess>0){
+      const pending=new Set(pendingIds?.slice(0,maxEntries));
+      const keys=await request(store.index('recent').getAllKeys(null,excess+pending.size));
+      for(const key of keys){
+        if(pending.has(key))continue;
+        store.delete(key);
+        if(--excess===0)break;
+      }
+    }
     return results;
   });
 }
@@ -68,7 +96,7 @@ async function handle(tabId,msg,sender){
     await api.tabs.create({url});
     return;
   }
-  const results=msg.items.length?await save(msg.items,pageAddress(sender.url)):[];
+  const results=msg.items.length?await save(msg.items,pageAddress(sender.url),msg.pendingIds):[];
   const count=results.filter(r=>r?.saved||r?.counted).length+(msg.extra||0);
   if(count){
     const n=Number(await api.action.getBadgeText({tabId}))||0;

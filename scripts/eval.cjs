@@ -4,6 +4,7 @@ const {execFileSync}=require('node:child_process');
 const assert=require('node:assert/strict');
 const {chrome,firefox,server,readPairs,sets,rows,denseRows,runs,bytes,denseBytes,setBenchmark}=require('./pressure.cjs');
 const {measure}=require('./resources.cjs');
+const {historySamples,validHistory}=require('./history-bench.cjs');
 const {page}=require('./classifier-bench.cjs');
 const {budgets,median,slower,mistakes,confusion,compareCases}=require('./gates.cjs');
 const {targets,compareFixtures}=require('./fixtures.cjs');
@@ -42,6 +43,9 @@ async function session(engine,source,build,url){
     }
     sample.warmup=await collect('large',sample.samples);
     sample.denseWarmup=await collect('dense',sample.dense);
+    sample.paint=[];
+    sample.paintWarmup=await collect('paint',sample.paint);
+    assert([sample.paintWarmup,...sample.paint].every(v=>v.paintMs>0),name+' did not report first contentful paint');
     sample.edges=await visit('edges');
     sample.edits=await visit('edits');
     if(build==='candidate' || fs.existsSync(path.join(source,'classifier.js'))){
@@ -49,6 +53,7 @@ async function session(engine,source,build,url){
       sample.classifier=await visit('benchmark');
     }
   },source,true);
+  await historySamples(engine,source,sample,url);
   return sample;
 }
 
@@ -78,8 +83,9 @@ function summarize(name,sessions){
   const previousFailures=report.failures.length;
   for(const s of current){
     if(s.stream.errors || s.deferred.errors || s.edges.errors.length || s.edits.errors)fail('stream, deferred scripts, isolated edits or edge fixture failed');
-    if([s.warmup,...s.samples,s.denseWarmup,...s.dense].some(v=>v.errors || v.early))fail('incorrect or premature frame');
+    if([s.warmup,...s.samples,s.denseWarmup,...s.dense,s.paintWarmup,...s.paint].some(v=>v.errors || v.early))fail('incorrect or premature frame');
   }
+  for(const s of sessions)if(!validHistory(s))fail(s.build+' incorrect first frame with saved decisions');
   result.behaviorPassed=report.failures.length===previousFailures;
   summary.push('','| Median per batch | Base | Candidate | Change |','|---|---:|---:|---:|');
   function compare(label,extract,budget){
@@ -94,7 +100,9 @@ function summarize(name,sessions){
   for(const [key,label] of Object.entries({readyMs:'First filtered frame (ms)',liveMs:'Live insertion (ms)',cpuMs:'Tree CPU (ms)',peakMiB:'Peak summed RSS (MiB)'})){
     compare(label,s=>s.samples.map(v=>v[key]),budgets[key]);
     compare('AI mentions / '+label,s=>s.dense.map(v=>v[key]),budgets[key]);
+    if(key!=='liveMs')compare('History / '+label,s=>s.history.map(v=>v[key]),budgets[key]);
   }
+  compare('First contentful paint (ms)',s=>s.paint.map(v=>v.paintMs),budgets.readyMs);
   compare('Six isolated edits (ms)',s=>s.edits.times,budgets.editsMs);
   compare('2,049 adjacent text nodes (ms)',s=>s.edits.fragments,budgets.editsMs);
   for(const key of Object.keys(current[0].classifier)){
@@ -110,6 +118,7 @@ function summarize(name,sessions){
   summary.push('','Stages are timed independently. The performance check uses total batch time.','','</details>');
   summary.push('','Mixed page with '+rows+' rows, '+Math.min(rows,5000)+' live rows and '+current[0].samples[0].blocked+' replacements per sample. '+
     'The AI mentions page uses '+denseRows+' rows and '+current[0].dense[0].blocked+' replacements.','');
+  summary.push('A separate temporary profile checks 5,000 rows with history on, including a saved decision in the last row.','');
 }
 
 async function main(){
@@ -146,7 +155,7 @@ async function main(){
     const md=summary.join('\n')+'\n';
     console.log(md);
     fs.mkdirSync(output,{recursive:true});
-    fs.writeFileSync(path.join(output,'metrics.json'),JSON.stringify(report,null,2)+'\n');
+    fs.writeFileSync(path.join(output,'metrics.json'),JSON.stringify(report)+'\n');
     fs.writeFileSync(path.join(output,'summary.md'),md);
     if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,md);
   }

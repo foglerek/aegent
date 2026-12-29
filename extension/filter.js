@@ -11,7 +11,10 @@
   const isolated = block+','+skip;
   // Named controls can mask a form's methods and traversal properties.
   const element=Element.prototype;
-  const getter=(name,proto=Node.prototype)=>Function.call.bind(Object.getOwnPropertyDescriptor(proto,name).get);
+  const getter=(name,proto=Node.prototype)=>{
+    const {get}=Object.getOwnPropertyDescriptor(proto,name);
+    return node=>get.call(node);
+  };
   const nodeType=getter('nodeType'), nextSibling=getter('nextSibling'), firstChild=getter('firstChild');
   const parentNode=getter('parentNode'), parentElement=getter('parentElement'), connected=getter('isConnected');
   const localName=getter('localName',element), shadowRoot=getter('shadowRoot',element), namespace=getter('namespaceURI',element);
@@ -147,13 +150,34 @@
       if(count)await send({items:[],extra:count});
       return;
     }
-    for(let i=0;i<lookups.length;i+=50){
-      const batch=lookups.slice(i,i+50);
-      const results=await send({items:batch.map(x=>x.item)});
+    const fresh=hits.length,pendingIds=new Set();
+    for(let i=0;i<lookups.length;){
+      const start=i,items=[],indices=[],last=new Map();
+      let remaining=524288;
+      while(i<lookups.length && indices.length<1024 && remaining>=0){
+        const {item}=lookups[i];
+        let index=last.get(item.text);
+        if(index===undefined || items[index].layoutText!==item.layoutText){
+          const length=item.text.length+(item.layoutText?.length??0);
+          if(items.length && length>remaining)break;
+          remaining-=length;
+          index=items.length;
+          last.set(item.text,index);
+          items.push(item);
+        }
+        indices.push(index);
+        i++;
+      }
+      const results=await send({items});
       if(disabled)return;
-      results?.forEach((result,j)=>{
-        const {item,apply}=batch[j];
-        if(result && apply(result.summary,result))hits.push({...item,...result});
+      if(results)indices.forEach((index,j)=>{
+        const result=results[index];
+        if(!result)return;
+        const {id,...match}=result;
+        const {item,apply}=lookups[start+j];
+        if(!apply(match.summary,match))return;
+        if(pendingIds.size<1500)pendingIds.add(id);
+        hits.push({...item,...match});
       });
     }
     // Include the edits queued during the initial lookup. Later edits still
@@ -161,11 +185,31 @@
     if(initial && ready===reveal && reports?.lookups.length)reports.ready=ready;
     else ready?.();
     if(extra)await send({items:[],extra});
-    for(let i=0;i<hits.length;i+=50)await send({items:hits.slice(i,i+50)});
+    for(let i=0;i<hits.length;i+=50){
+      const message={items:hits.slice(i,i+50)};
+      if(i<fresh && pendingIds.size)message.pendingIds=[...pendingIds];
+      await send(message);
+    }
   }
+  let labels;
   function detect(text,variants,summaryOnly=false){
+    const slot=labels && !summaryOnly && text.length<=256 ? text.length & 15 : -1;
+    if(slot>=0){
+      const entry=labels.entries?.[slot];
+      if(entry?.text===text && entry.spaced===variants[1]){
+        labels.remaining=Infinity;
+        return entry.candidate;
+      }
+    }
     const normalized=Classifier.prepare(text,variants);
-    return normalized && Classifier.inspect(normalized,summaryOnly);
+    const candidate=normalized && Classifier.inspect(normalized,summaryOnly);
+    if(candidate && variants.length===1 && text.includes('\n') && normalized[0]!==normalize(text))
+      candidate.wrapped=normalized[0];
+    if(slot>=0 && normalized && !candidate?.summary){
+      if(--labels.remaining===0)labels=null;
+      else (labels.entries??=[])[slot]={text,spaced:variants[1],candidate};
+    }
+    return candidate;
   }
   function excerpt(id,text,item){
     const row={id,text:text.slice(0,32000),truncated:text.length>32000,
@@ -175,20 +219,24 @@
     if(text.length>Classifier.cacheLimit)return {...row,score:item.score};
     return {...row,get score(){return item.score;}};
   }
-  function evaluate(text,candidate,node,key,apply){
+  function evaluate(text,candidate,node,key,apply,spaced){
     if(!candidate)return;
     let memo=seen.get(node);
-    if(memo?.[key]===text && !candidate.rule)return;
-    let item=localCache.get(text);
+    if(memo?.[key]===text && memo.spaced===spaced && !candidate.rule)return;
+    const cached=localCache.get(text);
+    let item=cached && cached.spaced===spaced && cached.item;
     if(!item){
-      item=Classifier.decide(text,candidate);
+      const entry=labels?.entries?.[text.length & 15];
+      const match=entry?.candidate===candidate;
+      item=match && entry.item || Classifier.decide(text,candidate);
+      if(match && !item.source)entry.item=item;
       if(item.source && text.length<=Classifier.cacheLimit){
-        if(localCache.size>=200)localCache.delete(localCache.keys().next().value);
-        localCache.set(text,item);
+        if(!cached && localCache.size>=200)localCache.delete(localCache.keys().next().value);
+        localCache.set(text,{spaced,item});
       }
     }
     function remove(useNotice,matchInfo=item){
-      if(memo?.[key]===text)memo[key]=undefined;
+      if(memo?.[key]===text && memo.spaced===spaced)memo[key]=memo.spaced=undefined;
       const id=session+'-'+(sequence+1);
       if(!apply(useNotice,id))return false;
       sequence++;
@@ -208,7 +256,9 @@
       // fixed list of inspected attributes, text, comments and term pairs.
       if(!memo)seen.set(node,memo={});
       memo[key]=text;
+      memo.spaced=spaced;
     }
+    if(spaced || candidate.wrapped)item.layoutText=spaced ?? candidate.wrapped;
     enqueue(item,remove);
   }
   function cleanAttr(el,key) {
@@ -301,6 +351,7 @@
     svg.setAttribute('viewBox','0 0 16 16');
     svg.setAttribute('width','20');
     svg.setAttribute('height','20');
+    svg.setAttribute('display','block');
     // Simplified toolbar shield, isolated from page SVG and path styles.
     for (const [fill,d] of [
       ['#8045ed','M7.25 .25Q8 0 8.75 .25L14 2Q15 2.3 15 3.5V6Q15 12.5 8 16Q1 12.5 1 6V3.5Q1 2.3 2 2Z'],
@@ -316,6 +367,12 @@
   }
   function scan(root,added) {
     if (closest(parentElement(root),skip)) return;
+    const outer=labels;
+    labels={remaining:16};
+    try{walk(root,added);}
+    finally{labels=outer;}
+  }
+  function walk(root,added) {
     // Inline descendants share a buffer. Reuse it for sibling blocks and
     // finish each block before advancing to the next sibling.
     const buffers=[], pending=[root];
@@ -348,6 +405,7 @@
           if (next && matches(next,'p,div') && !matches(next,skip)) pairTerms(next);
         }
       }
+      const spaced=variants[1];
       const candidate=detect(text,variants);
       variants.length=0;
       if (!candidate || !nodes[0].isConnected) {
@@ -363,7 +421,7 @@
         nodes.forEach((n,i)=>{n.data=summary && i===0 ? notice : '';});
         if (!summary && anchor) markBlocked(anchor,id);
         return true;
-      });
+      },spaced);
     }
     while (pending.length) {
       const n=pending.pop();

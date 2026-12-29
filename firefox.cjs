@@ -4,10 +4,14 @@ const fs=require('node:fs');
 const {stage,driver}=require('./scripts/gecko.cjs');
 const id=require('./scripts/firefox.json').browser_specific_settings.gecko.id;
 const cached='AI research conference';
+const earlier='Of those who put price first, how often did a browser assistant recommend the train?';
+const stale='It describes a browsing agent. No account is required.';
 
+const layout=require('./scripts/history-layout.cjs');
 const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','text/html');
-  if(req.url==='/cached')return res.end(`<p>${cached}</p><p>Keep me</p><script>
+  if(layout.pages.has(req.url))return res.end(layout.pages.get(req.url));
+  if(req.url==='/cached')return res.end(`<p>${cached}</p><p>${stale}</p><aside>${earlier}</aside><script>
     let changes=0, timer;
     addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
       const late=document.createElement('p');
@@ -44,22 +48,30 @@ server.listen(0,'127.0.0.1',async()=>{
       let releaseWrites;
       writes=new Promise(resolve=>{releaseWrites=resolve;});
       const originalSave=save;
-      save=async(items,address)=>{
+      save=async(items,...args)=>{
         if(items.some(item=>item.text.startsWith('${cached}') && !item.source))
           await new Promise(resolve=>setTimeout(resolve,450));
-        return originalSave(items,address);
+        return originalSave(items,...args);
       };
       api.runtime.onMessage.addListener((msg,sender)=>{
         if(msg.finishWrites){
           releaseWrites();
           writes.then(async()=>{
             await save([{text:'${cached}',source:'Detected',score:0.94,rule:'Influence model',summary:false}],new URL(sender.url).origin);
+            for(const [text,contextModel] of [['${stale}',3],['${earlier}',4]]){
+              const id=await digest(text);
+              await transaction('readwrite',store=>request(store.put({id,text,contextModel,
+                source:'Detected',score:0.99,rule:'Influence model',hits:1,urls:[]})));
+            }
             const key='site:127.0.0.1';
             const data=await api.storage.local.get(key);
             await api.tabs.sendMessage(sender.tab.id,{flushed:!data[key] && !unsaved.size});
           });
         }
         if(msg.testPopup)api.action.openPopup();
+        if(msg.fillHistory){
+          (${layout.fillHistory})('${layout.oldest}').then(()=>api.tabs.sendMessage(sender.tab.id,{filled:true}));
+        }
         if(msg.start){
           const tabId=sender.tab.id;
           queues.get(tabId).then(async()=>{
@@ -80,6 +92,7 @@ server.listen(0,'127.0.0.1',async()=>{
     fs.appendFileSync(path.join(ext,'filter.js'),`
       addEventListener('finishWrites',()=>browser.runtime.sendMessage({finishWrites:true}));
       addEventListener('testPopup',()=>browser.runtime.sendMessage({testPopup:true}));
+      addEventListener('fillHistory',()=>browser.runtime.sendMessage({fillHistory:true}));
       browser.runtime.onMessage.addListener(result=>{
         if(result.pageInfo)return;
         if(result.badge==='OFF'){
@@ -154,7 +167,19 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(await read('return document.documentElement.dataset.first'),'');
     const updates=await read('return Number(document.documentElement.dataset.changes)');
     assert(updates>0 && updates<60,'Firefox must reveal the page while the feed is still updating');
-    assert.equal(await read('return document.querySelectorAll("p")[1].innerText'),'Keep me');
+    assert.equal(await read('return document.querySelectorAll("p")[1].innerText'),stale);
+    assert.equal(await read('return document.querySelector("aside").textContent'),earlier);
+    await call('/url',{url:origin+'/split'});
+    await call('/element',{using:'css selector',value:'html[data-result*="isprohibited"][data-result*="mention our hotel"]'});
+    await call('/url',{url:origin+'/flat'});
+    await call('/element',{using:'css selector',value:'html[data-result*="rows"]'});
+    assert.deepEqual(await read('return Array.from(document.querySelectorAll(".layout"),p=>p.textContent)'),layout.visible);
+    await read("window.dispatchEvent(new Event('fillHistory'))");
+    await call('/element',{using:'css selector',value:'html[data-result*="filled"]'});
+    await call('/url',{url:origin+'/capacity'});
+    await call('/element',{using:'css selector',value:'html[data-result*=\'"badge":"51"\']'});
+    assert.equal(await read('return document.querySelectorAll("#oldest [role=button]").length'),1);
+    layout.checkHistory(await read('return JSON.parse(document.documentElement.dataset.result).rows'),origin);
     await call('/url',{url:origin+'/another'});
     await expectFiltering(true);
     const marker=await call('/element',{using:'css selector',value:'p [role="button"]'});

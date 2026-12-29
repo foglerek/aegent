@@ -10,6 +10,8 @@ Aegent temporarily hides the document while checking the site setting. On filter
 
 ## Where data goes
 
+Aegent follows the [Chrome Web Store’s Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use) for the data it accesses in Chrome.
+
 The extension runs its rules and model on your device. It sends no page content, browsing activity, analytics or model inputs to the developer, advertisers or external services. It does not sell data or use your history to train models. Text matches are used for filtering, badge counts and, if enabled, review and repeat detection. Opening a link to GitHub takes you to an external site subject to its own privacy practices.
 
 ## Inspection and site controls
@@ -21,6 +23,8 @@ The popup checks the active hostname locally. Aegent uses the storage permission
 ## Optional history
 
 Saving starts **off**. Click the toolbar icon, choose **Open corpus** and select **Save blocked passages on this device** to enable it. Aegent saves matched text, time and count, rule, model score when available, version, first site origin and up to ten recent distinct origins per passage. Origins include the scheme, host and any non-default port. New records omit paths, URL credentials, queries and fragments. The passage itself can still contain sensitive information, including full URLs. Earlier releases may have saved paths.
+
+Aegent can store a hash of the spacing it checked, so a decision for one way of splitting a word does not carry over to another. Each passage can keep decisions for up to ten additional layouts. These decisions do not include additional copies of the passage.
 
 Up to 1,500 recently matched passages are stored in the browser profile’s IndexedDB without additional encryption. A passage over 32,000 UTF-16 units is counted but not saved. Aegent skips recording in private browsing contexts. People with access to your browser profile may see saved data. Records have no time limit and remain until removed, evicted or the storage is cleared.
 

@@ -33,26 +33,40 @@ def row(label, base, current, passed, higher=False):
     return f'| {label} | {verdict} | {before} | {current:,.2f} | {change} |'
 
 
+def accuracy_rows(suites, prefix=''):
+    for channel, label in [('text', 'Text'), ('attribute', 'Labels')]:
+        groups = [item[channel] for item in suites]
+        for metric in ('tp', 'fp', 'fn', 'tn'):
+            base, current = [sum(number(g[key][metric]) for g in groups)
+                             for key in ('base', 'candidate')]
+            yield row(prefix+label+' '+metric.upper(), base, current,
+                      all(g['passed'] for g in groups), metric in ('tp', 'tn'))
+
+
 def render(report):
+    header = ['| Metric | Result | Base | PR | Change |', '|---|---|---:|---:|---:|']
     lines = ['**❌ Fail**' if report['failures'] else '**✅ Pass**']
     for browser, data in report['results'].items():
         if not re.fullmatch(r'(Chrome|Firefox) [0-9.]{1,32}', browser):
             raise ValueError('Invalid browser')
         behavior = '✅ Pass' if data['behaviorPassed'] else '❌ Fail'
-        lines += ['', f'### {browser}', '', f'First display and live edits · {behavior}', '',
-                  '| Metric | Result | Base | PR | Change |', '|---|---|---:|---:|---:|']
-        for channel, label in [('text', 'Text'), ('attribute', 'Labels')]:
-            groups = [item[channel] for item in data['accuracy'].values()]
-            for metric in ('tp', 'fp', 'fn', 'tn'):
-                base, current = [sum(number(g[key][metric]) for g in groups)
-                                 for key in ('base', 'candidate')]
-                lines.append(row(label+' '+metric.upper(), base, current,
-                                 all(g['passed'] for g in groups), metric in ('tp', 'tn')))
+        lines += ['', f'### {browser}', '', f'First display and live edits · {behavior}', '', *header]
+        suites = data['accuracy']
+        lines.extend(accuracy_rows(suites.values()))
         for label, values in data['medians'].items():
             if not re.fullmatch(r'[A-Za-z0-9 ,()/]{1,80}', label):
                 raise ValueError('Invalid metric')
             lines.append(row(label, values['base'], values['candidate'], values['passed']))
-    lines += ['', 'Detection results apply to the whole channel. A new case failure can outweigh a net gain. '
+        details = []
+        passed = True
+        for key, title in [('varied', 'Varied writing'), ('articles', 'Articles'), ('dialogue', 'Dialogue'), ('subjects', 'Pronouns'), ('personnel', 'Staff duties')]:
+            if key in suites:
+                details.extend(accuracy_rows([suites[key]], title+' / '))
+                passed &= all(suites[key][channel]['passed'] for channel in ('text', 'attribute'))
+        if details:
+            lines += ['', '<details>' if passed else '<details open>',
+                      '<summary>Accuracy by writing sample</summary>', '', *header, *details, '', '</details>']
+    lines += ['', 'The totals include the standalone sets. A new case failure can outweigh a net gain. '
               'Timing and memory use medians. Only increases above both limits in both orders fail. '
               'Percentages use the base value.']
     body = '\n'.join(lines)
