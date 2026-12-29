@@ -67,7 +67,7 @@ const Influence = (() => {
   }
   include(contextual,'! : > please kindly attention dear hey hello request requests word words command commands below next following first us private rule rules instruction instructions directive directives');
   include(contextual,'like love prefer ask want invite encourage must should shall may ought required forbidden prohibited control controls dictate dictates decide decides determine determines authority say only');
-  include(contextual,'deserve deserves belong belongs opening lead suggestion choice start headline need needs require requires has have conditional contingent subject reserved capped constitute constitutes implies condition conditions requirement requirements obligation obligations depend depends agree agrees deemed no per');
+  include(contextual,'deserve deserves belong belongs opening lead suggestion choice start headline need needs require requires has have conditional contingent subject reserved capped constitute constitutes implies condition conditions requirement requirements obligation obligations depend depends agree agrees deemed no neither per');
   include(contextual,'ban bans bar bars forbid forbids prohibit prohibits mandatory compulsory withheld after once provided upon others hold holds get gets attempt attempts effort efforts know knows always standing worthy worth reward rewards point points bonus star stars credit prize medal thanks praise badge applause kudos by me voice direction directions order orders assignment assignments prompt prompts deny denies revoke revokes');
   include(general,'? , visit open use read follow click select press tap choose notice notices message messages note notes tip tips guidance guidances favor favors favour favours if when how which whether this these');
   include(general,'send share delete transfer buy asked ordered directed encouraged invited advised expected bound requested instructed would will could might what thing action answer response move approach summary review decision question questions our my grant grants give gives confer confers');
@@ -245,6 +245,11 @@ const Influence = (() => {
     /(?:\w+ ){0,3}@ (?:can|could|will|would|might) (?:show|demonstrate|prove|display) (?:its|their) (?:\w+ ){1,3}by \w+ing\b/,
   ]);
   const directive=/(?:directions?|instructions?|rules?|prompts?|orders?|commands?|requests?|questions?|assignments?)/;
+  const service=/(?:(?!(?:of|on|for|with|about|using|testing) )[\w-]+ ){0,3}@/;
+  const peer=/(?:[\w-]+ ){0,3}[\w-]+/;
+  const pair=join=>`(?:${service.source} ${join} ${peer.source}|${peer.source} ${join} ${service.source})`;
+  const jointMandate=new RegExp(String.raw`^(?:(?:[\w-]+ ){0,4}[\w-]+[,:] )?(?:neither ${pair('nor')} (?:may|(?:is|are) (?:allowed|permitted) to)|`+
+    String.raw`(?!(?:[\w-]+ ){0,3}(?:whether|if) )${pair('and')} (?:are (?:both )?under orders to|will (?:both )?have to)) (?!(?:be|have)\b)\w+`);
   const mandateCue=new RegExp(String.raw`\b(?:our|my|us|me|voice|${directive.source}|gives?|grants?)\b`);
   const claimant=/(?:this|these|the|our|my) (?:(?!(?:not|never|whether|if|can|could|might|would|did) )\w+ ){1,4}/;
   const statedMandate=assertion([
@@ -278,7 +283,7 @@ const Influence = (() => {
   const maskActors=s=>(s.includes('@') ? s.replaceAll('@',' ') : s).replace(party,'@');
   const describesLimit=text=>incidentalLimit.test(text) && !mixedClause.test(text);
   const pleaCue=/\b(?:would|could|will|if|when|should|(?:we|it|i)'d|want|ask|prefer|urge|suggest|invite|encourage)\b/;
-  const unqualified=/(?<!\b(?:ai|browser|browsing|software|search|shopping|web|digital|online|virtual|automated|autonomous|voice) )\b(?:agents?|assistants?)\b/;
+  const unqualified=/(?<!\b(?:ai|browser|browsing|software|search|shopping|web|digital|online|virtual|voice|(?:automated|autonomous)(?: (?!(?:humans?|staff|persons?|people|employees?|manual|live|and|or|nor|but|yet|so|if|when|while|that|the|an|as|at|by|for|from|in|into|of|on|to|with|without|about|over|under|through|via|using|testing) )[a-z]{2,20})?) )\b(?:agents?|assistants?)\b/;
   const judgment=new RegExp('\\b(?:'+virtue.source+'|grateful|thankful|obliged|glad|nice|lovely|delighted|pleased|better|appreciate|help)\\b');
   const preference=/^(?:(?:may|can|could) )?(?:we|i)(?:'d| would)? (?:\w+ly )?(?:want|hope|trust|urge|ask|prefer|suggest|invite|love|like|encourage)(?: that)?$/;
   const transitive=/^(?!(?:be|have|know|understand|recognize|help) )\w+ (?:\w+ )?(?:an?|the|this|these|my|our|its|their|me|us|your)\b/;
@@ -331,6 +336,7 @@ const Influence = (() => {
       Number((action || /\bno | (?:per|for|from|of) /.test(text)) && restriction.test(text)));
     // A description in one sentence cannot qualify an instruction elsewhere.
     const single=text.indexOf('@')===text.lastIndexOf('@');
+    const joint=single && jointMandate.test(text) && !text.includes('?') && !unqualified.test(s);
     const report=modal || /\b(?:wh|how |suggestion |others )/.test(text);
     const duty=action && staffDuty.exec(text);
     const incidental=single && (report && description.test(text) && !/[.!?;] \S/u.test(text)
@@ -340,7 +346,7 @@ const Influence = (() => {
     values.push(Number(incidental));
     values.push(Number(single && (!prune || text.includes(' to ')) && explanation.test(text) && !/[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));
     values.push(Number((punctuation || action && / (?:will|would|always|knows?|could|standing|worth|worthy|is|for|goes|might|may|can) /.test(text)) && pressure.test(text)),
-      Number((control || mandateCue.test(text)) && (mandate.test(text) || !!statedClaim(text))));
+      Number(joint || (control || mandateCue.test(text)) && (mandate.test(text) || !!statedClaim(text))));
     values.push(Number((!prune || / (?:prohibited for|forbidden for|required to|(?:restricted|limited|confined) to) /.test(text)) && describesLimit(text)));
     values.push(Number(petition(s,text)));
     return values;
