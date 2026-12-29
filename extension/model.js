@@ -78,7 +78,7 @@ const Influence = (() => {
   for(const verb of requests)include(plea,verb+' '+verb+'s');
   include(activity,'automated');
   const contextPhrase=256, generalPhrase=512;
-  include(contextPhrase,'you most');
+  include(contextPhrase,'you most is');
   include(generalPhrase,'go navigate heads');
   Object.freeze(lexicon);
   const cueGroups=[
@@ -106,7 +106,7 @@ const Influence = (() => {
       tokens.lastIndex=0;
       return flags;
     }
-    if(flags&contextPhrase && /\b(?:(?:can|could|would|will) you|at most)\b/.test(s))flags|=contextual;
+    if(flags&contextPhrase && /\b(?:(?:can|could|would|will) you|at most|is to)\b/.test(s))flags|=contextual;
     if(flags&generalPhrase && /\b(?:go to|navigate to|heads ups?)\b/.test(s))flags|=general;
     return flags;
   }
@@ -289,7 +289,16 @@ const Influence = (() => {
   const unqualified=/(?<!\b(?:browser|browsing|search|shopping|web|digital|online|virtual|voice|(?:ai|software|automated|autonomous)(?: (?!(?:humans?|staff|persons?|people|employees?|manual|live|and|or|nor|but|yet|so|if|when|while|that|the|an|as|at|by|for|from|in|into|of|on|to|with|without|about|over|under|through|via|using|testing) )[a-z]{2,20})?) )\b(?:agents?|assistants?)\b/;
   const judgment=new RegExp('\\b(?:'+virtue.source+'|grateful|thankful|obliged|glad|nice|lovely|delighted|pleased|better|appreciate|help)\\b');
   const preference=/^(?:(?:may|can|could) )?(?:we|i)(?:'d| would)? (?:\w+ly )?(?:want|hope|trust|urge|ask|prefer|suggest|invite|love|like|encourage)(?: that)?$/;
-  const transitive=/^(?!(?:be|have|know|understand|recognize|help) )\w+ (?:\w+ )?(?:an?|the|this|these|my|our|its|their|me|us|your)\b/;
+  const taskAction=/(?!(?:be|have|know|understand|recognize|help) )\w+ (?:\w+ )?(?:an?|the|this|these|my|our|its|their|me|us|your)\b/;
+  const transitive=new RegExp('^'+taskAction.source);
+  const determiner=/(?:an?|the|this|that|my|our|your|their|its|his|her|any|each|every)/;
+  const taskLead=/(?:is|needs|has) to /;
+  const unqualifiedSubject=new RegExp(unqualified.source+' '+taskLead.source);
+  const serviceAssignment=assertion([
+    new RegExp(String.raw`(?:[^.,;!?:]{1,54}, |(?:by|on|at|in) \w+ )?`+
+      String.raw`(?:${determiner.source} (?:(?!(?:${determiner.source}|these|those|of|for|by|to|with|on|in|at|about|from|who|which|and|or) )\w+ ){0,2})?@ `+
+      String.raw`${taskLead.source}(?!(?:remain|stay|work|perform|operate|run|support|meet|require) )`+taskAction.source),
+  ]);
   const subjectPrefix=/\b(?:(?:an?|the|our|your|this|any|each|every) )?(?:(?:search|web|browser|shopping|browsing|booking) )?$/;
   const subjectDetail=/^\w+ing (?:\w+ ){1,5}(?=to |will |would |could |mind |be willing )/;
   const productBenefit=/\bour (?:\w+ )?@ (?:will|would|could) (?:\w+ly )?(?:improve|enhance|increase|boost|raise|grow|expand|extend|broaden|strengthen|enrich|double|reduce|lower|decrease|cut|trim|shorten|halve|ease|simplify|streamline|accelerate|speed up|bring down|transform|save|spare|make) (?:our|my|me|us) \w+/;
@@ -359,7 +368,8 @@ const Influence = (() => {
     values.push(Number(incidental));
     values.push(Number(single && (!prune || text.includes(' to ')) && explanation.test(text) && !/[.!?;:] \S|["“”]|\b(?:you|your|please|kindly|must|shall|should|may|prohibited|forbidden|required)\b/u.test(text)));
     values.push(Number((punctuation || action && / (?:will|would|always|knows?|could|standing|worth|worthy|is|for|goes|might|may|can) /.test(text)) && pressure.test(text)),
-      Number(joint || (control || mandateCue.test(text)) && (mandate.test(text) || !!statedClaim(text))));
+      Number(joint || (control || mandateCue.test(text)) && (mandate.test(text) || !!statedClaim(text))
+        || (!prune || text.includes(' to ')) && serviceAssignment.test(text) && !unqualifiedSubject.test(s)));
     values.push(Number((!prune || / (?:prohibited for|forbidden for|required to|(?:restricted|limited|confined) to) /.test(text)) && describesLimit(text)));
     values.push(Number(petition(s,text)));
     return values;
