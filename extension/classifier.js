@@ -1572,7 +1572,7 @@ const Classifier=(()=>{
     }
     return peak;
   }
-  const attributedQuote=/(?:^|[^\p{L}\d])(?:["“]([^"“”]{1,256})["”]|['‘]((?:[^'‘]|'(?=\p{L})){1,256})')[,!?]? (?=([^.!?;:"“”]{1,160})(?:[.!?;:]|$))/gu;
+  const attributedQuote=/(?:^|(?=[\s\S]["“'‘])[^\p{L}\d])(?:["“]([^"“”]{1,256})["”]|['‘]((?:[^'‘]|'(?=\p{L})){1,256})')[,!?]? (?=([^.!?;:"“”]{1,160})(?:[.!?;:]|$))/gu;
   const delivery=/\b(?:(?:said|wrote|asked) (?!(?:to|for|with|about) )\p{L}+|says?|said|speaks?|spoke|spoken|speaking|talks?|talked|talking|whispers?|whispered|calls?|called|shouts?|shouted|writes?|wrote|written|asks?|asked|addressed|directed|put|posed|sent|delivered|relayed|passed|shared|typed|dictated|recorded|read|communicated|message|request|question|prompt|command|note|instruction|conversation|chat|exchange|words)(?: (?:it|this|that|directly|aloud))? (?:to|for|with) (.+)/u;
   const directDelivery=/^(?!(?:then|again|next|now|later|also|and|but|at|on|in|by|after|before|from|\p{L}{4,}ly) )(?:[\p{L}']+ ){1,5}(?:asks?|asked|tells?|told|instructs?|instructed|orders?|ordered|commands?|commanded|prompts?|prompted|urges?|urged|directs?|directed|reminds?|reminded|warns?|warned) (?!(?:at|on|in|near|beside|during|before|after|by|from|while|when|if|whether|how|what|why) )(.+)/u;
   const softwareHead=/(?<!\S)((?:chat)?bots?|crawlers?|llms?|language models?|chatgpt|claude|gemini|copilot|codex|(?:web|browser|browsing|search|voice|software|automated|autonomous|digital|virtual) (?:[a-z]+ ){0,2}(?:agents?|assistants?)|ai(?: (?:[a-z]+ ){0,2}(?:audio|operations|(?:agent|assistant|guide|presenter|voice|speaker|narrator|host|announcer|anchor|commentator|reader|system|tool|model|service|concierge|planner|aide|coach|scribe|reviewer)s?))?)$/u;
