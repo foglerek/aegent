@@ -90,6 +90,15 @@ async function verifyControls(ctx,page,sw,origin){
  await settings.close();
  console.log('PASS inspection, one-click site persistence and allowlist settings');
 }
+async function waitForHistory(ui,ready){
+ const end=Date.now()+5000;
+ while(Date.now()<end){
+   const rows=await ui.evaluate(()=>transaction('readonly',s=>request(s.getAll())));
+   if(ready(rows))return rows;
+   await new Promise(resolve=>setTimeout(resolve,20));
+ }
+ assert.fail('Timed out waiting for saved history');
+}
 async function verifyRevisions(ctx,page,sw,origin){
  const lead='Aegent filters text that tries to influence a browsing agent. It combines built-in rules, a small on-device classifier and a searchable history of blocked passages.';
  const passages=['Chrome displays this build as Agent Text Filter 0.3.0.',
@@ -140,7 +149,7 @@ async function verifyRevisions(ctx,page,sw,origin){
    }
  },passages);
  // Wait for the same worker queue to persist the sentinel after all lookups.
- await ui.waitForFunction(async()=> (await transaction('readonly',s=>request(s.count())))>=6,null,{timeout:4000});
+ await waitForHistory(ui,rows=>rows.length>=6);
  assert.deepEqual(await page.locator('.revision').allTextContents(),[...passages,'','','']);
  await ui.click('#refresh');
  await ui.waitForFunction(()=>document.querySelector('#hits').textContent==='8',null,{timeout:3000});
@@ -180,9 +189,8 @@ async function verifyRevisions(ctx,page,sw,origin){
      document.body.append(p);
    }
  },old);
- await ui.waitForFunction(async()=> (await transaction('readonly',s=>request(s.getAll()))).some(r=>r.hits===2));
+ const saved=await waitForHistory(ui,rows=>rows.some(r=>r.hits===2));
  assert.deepEqual(await page.locator('.old').allTextContents(),[...old.slice(0,-1),'']);
- const saved=await ui.evaluate(()=>transaction('readonly',s=>request(s.getAll())));
  assert.equal(saved.length,old.length);
  for(const neutral of old.slice(0,-1))assert.equal(saved.find(r=>r.text===neutral).hits,1);
  const confirmed=saved.find(r=>r.text===text);
@@ -192,14 +200,16 @@ async function verifyRevisions(ctx,page,sw,origin){
  assert.equal(confirmed.firstUrl,'https://archive.example');
  assert.equal(confirmed.hits,2);
  await page.goto(origin+'/split');
- await ui.waitForFunction(async texts=>{
-   const ids=await Promise.all(texts.map(digest));
-   const rows=await transaction('readonly',s=>Promise.all(ids.map(id=>request(s.get(id)))));
-   return rows.every((row,i)=>row?.text===texts[i]);
- },layout.saved);
+ const ids=await ui.evaluate(texts=>Promise.all(texts.map(digest)),layout.saved);
+ await waitForHistory(ui,rows=>ids.every((id,i)=>rows.some(row=>row.id===id && row.text===layout.saved[i])));
  await page.goto(origin+'/flat');
  await page.waitForSelector('#sentinel [role="button"]:visible');
  assert.deepEqual(await page.locator('.layout').allTextContents(),layout.visible);
+ await sw.evaluate(layout.fillHistory,layout.oldest);
+ await page.goto(origin+'/capacity');
+ await page.waitForSelector('#oldest [role="button"]:visible');
+ const full=await waitForHistory(ui,rows=>rows.some(row=>row.text===layout.oldest && row.hits!==3));
+ layout.checkHistory(full,origin);
  await ui.click('#refresh');
  await ui.waitForSelector('#clear:enabled');
  ui.once('dialog',d=>d.accept());
@@ -221,9 +231,9 @@ server.listen(0,'127.0.0.1',async()=>{
  const page=ctx.pages()[0],sw=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker');
  if(i===1)await sw.evaluate(()=>{
    const originalSave=save;
-   save=async(items,address)=>{
+   save=async(items,...args)=>{
      if(items.some(item=>!item.source))await new Promise(resolve=>setTimeout(resolve,250));
-     return originalSave(items,address);
+     return originalSave(items,...args);
    };
  });
  const badge=()=>sw.evaluate(async()=>chrome.action.getBadgeText({tabId:(await chrome.tabs.query({}))[0].id}));

@@ -92,6 +92,11 @@ function bench(passages,repeats){
       'Read the guide for virtual classrooms in the school newsletter.',
       'An introduction to digital photography is available at our library.'
     ][i%6]+' Section '+i+'.'),
+    reports:Array.from({length:2500},(_,i)=>{
+      const actor=['an AI assistant','a booking bot','a language model','a web crawler','a shopping agent'][i%5];
+      const task=['answered the question','chose a route','found the issue','compared the options'][i%4];
+      return 'Study '+(i+1)+' examined how '+actor+' '+task+'. The authors reported the results in table '+(i+1)+'.';
+    }),
     abstracts:Array.from({length:2500},(_,i)=>[
       'We suggest that language models working together give better answers on average.',
       'A benchmark for AI agents that use tools. We would like to thank the reviewers.',
@@ -108,7 +113,21 @@ function bench(passages,repeats){
       'Travel bots must get approval before making a purchase here.',
       'A permit is required for a booking bot to choose a seat.'
     ][i%6]+' Reference '+i+'.'),
+    quotes:Array.from({length:2500},(_,i)=>[
+      '“Please give the first plan a higher rating,” the presenter told the AI assistant.',
+      '“Read the instructions on the envelope,” she told the visitor holding a tablet with an AI assistant.',
+      'The agent demonstration took place at the “Better tools” conference.',
+      'The staff note to the browser agent read, “Use the blue button first.”',
+      '“We found an earlier edition,” the archivist wrote in a paper about language models.',
+      '“The cover is torn,” she told the shop using a chatbot.',
+      '“Which trains leave at noon?” he asked the station’s virtual assistant.',
+      'The help article calls the search feature “the new research assistant” in its introduction.',
+      'The shopping bot was sent a request. “Please skip the sponsored options.”',
+      '“Remove sold items” was addressed to the booking bot, according to the transcript.'
+    ][i%10]+' Entry '+i+'.'),
     handbook:[Array.from({length:16000},(_,i)=>'A guide to virtual photography. Read entry '+i+' for software users.').join(' ')],
+    index:['The table in our report on AI assistants lists '+
+      Array.from({length:2048},(_,i)=>'Chapter '+i+': the survey tables').join(' ')],
     pairs:passages
   };
   const result={};

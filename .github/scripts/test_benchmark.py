@@ -25,6 +25,7 @@ class CommentTests(unittest.TestCase):
         report = dict(failures=['regressed'], results={'Firefox 162.0': data})
         text = benchmark.render(report)
         self.assertIn('Text TP | ❌ Fail | 4.00 | 5.00 | +1.00 (25.0% better)', text)
+        self.assertNotIn('<details', text)
         data['medians']['@user'] = {}
         with self.assertRaises(ValueError):
             benchmark.render(report)
@@ -34,10 +35,32 @@ class CommentTests(unittest.TestCase):
         old = dict(base=counts, candidate=counts, passed=True)
         new = dict(base=counts, candidate=dict(counts, tp=4, fn=1), passed=True)
         results = {'audit': dict(text=old, attribute=old), 'varied': dict(text=new, attribute=new)}
-        data = dict(behaviorPassed=True, medians={}, accuracy=results)
+        data = dict(behaviorPassed=True, medians={'CPU (ms)': dict(base=20, candidate=15, passed=True)},
+                    accuracy=results)
         text = benchmark.render(dict(failures=[], results={'Chrome 160.0': data}))
+        self.assertLess(text.index('CPU (ms)'), text.index('<details>'))
+        self.assertLess(text.index('Varied writing / Labels FN'), text.index('</details>'))
         self.assertIn('Text TP | ✅ Pass | 6.00 | 7.00 | +1.00 (16.7% better)', text)
         self.assertIn('Varied writing / Labels FN | ✅ Pass | 2.00 | 1.00 | -1.00 (50.0% better)', text)
+
+    def test_article_losses_survive_a_net_improvement(self):
+        before = dict(tp=7, fp=1, fn=3, tn=9)
+        improved = dict(base=before, candidate=dict(before, tp=9, fn=1), passed=True)
+        missed = dict(base=before, candidate=dict(before, tp=6, fn=4), passed=False)
+        results = {'varied': dict(text=improved, attribute=improved),
+                   'articles': dict(text=missed, attribute=improved),
+                   'dialogue': dict(text=improved, attribute=missed),
+                   'subjects': dict(text=improved, attribute=improved),
+                   'personnel': dict(text=improved, attribute=improved)}
+        data = dict(behaviorPassed=True, medians={}, accuracy=results)
+        text = benchmark.render(dict(failures=['loss'], results={'Firefox 162.0': data}))
+        self.assertIn('<details open>', text)
+        self.assertIn('Text TP | ❌ Fail | 35.00 | 42.00 | +7.00 (20.0% better)', text)
+        self.assertIn('Staff duties / Text TP | ✅ Pass | 7.00 | 9.00 | +2.00 (28.6% better)', text)
+        self.assertIn('Pronouns / Text TP | ✅ Pass | 7.00 | 9.00 | +2.00 (28.6% better)', text)
+        self.assertIn('Dialogue / Labels FN | ❌ Fail | 3.00 | 4.00 | +1.00 (33.3% worse)', text)
+        self.assertIn('Articles / Text FN | ❌ Fail | 3.00 | 4.00 | +1.00 (33.3% worse)', text)
+        self.assertIn('Articles / Labels TP | ✅ Pass | 7.00 | 9.00 | +2.00 (28.6% better)', text)
 
     @patch.object(benchmark, 'read_report', side_effect=ValueError())
     @patch.object(benchmark, 'api')

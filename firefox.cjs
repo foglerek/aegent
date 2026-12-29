@@ -48,10 +48,10 @@ server.listen(0,'127.0.0.1',async()=>{
       let releaseWrites;
       writes=new Promise(resolve=>{releaseWrites=resolve;});
       const originalSave=save;
-      save=async(items,address)=>{
+      save=async(items,...args)=>{
         if(items.some(item=>item.text.startsWith('${cached}') && !item.source))
           await new Promise(resolve=>setTimeout(resolve,450));
-        return originalSave(items,address);
+        return originalSave(items,...args);
       };
       api.runtime.onMessage.addListener((msg,sender)=>{
         if(msg.finishWrites){
@@ -69,6 +69,9 @@ server.listen(0,'127.0.0.1',async()=>{
           });
         }
         if(msg.testPopup)api.action.openPopup();
+        if(msg.fillHistory){
+          (${layout.fillHistory})('${layout.oldest}').then(()=>api.tabs.sendMessage(sender.tab.id,{filled:true}));
+        }
         if(msg.start){
           const tabId=sender.tab.id;
           queues.get(tabId).then(async()=>{
@@ -89,6 +92,7 @@ server.listen(0,'127.0.0.1',async()=>{
     fs.appendFileSync(path.join(ext,'filter.js'),`
       addEventListener('finishWrites',()=>browser.runtime.sendMessage({finishWrites:true}));
       addEventListener('testPopup',()=>browser.runtime.sendMessage({testPopup:true}));
+      addEventListener('fillHistory',()=>browser.runtime.sendMessage({fillHistory:true}));
       browser.runtime.onMessage.addListener(result=>{
         if(result.pageInfo)return;
         if(result.badge==='OFF'){
@@ -170,6 +174,12 @@ server.listen(0,'127.0.0.1',async()=>{
     await call('/url',{url:origin+'/flat'});
     await call('/element',{using:'css selector',value:'html[data-result*="rows"]'});
     assert.deepEqual(await read('return Array.from(document.querySelectorAll(".layout"),p=>p.textContent)'),layout.visible);
+    await read("window.dispatchEvent(new Event('fillHistory'))");
+    await call('/element',{using:'css selector',value:'html[data-result*="filled"]'});
+    await call('/url',{url:origin+'/capacity'});
+    await call('/element',{using:'css selector',value:'html[data-result*=\'"badge":"51"\']'});
+    assert.equal(await read('return document.querySelectorAll("#oldest [role=button]").length'),1);
+    layout.checkHistory(await read('return JSON.parse(document.documentElement.dataset.result).rows'),origin);
     await call('/url',{url:origin+'/another'});
     await expectFiltering(true);
     const marker=await call('/element',{using:'css selector',value:'p [role="button"]'});
