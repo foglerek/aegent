@@ -106,8 +106,7 @@ function productionClassifier(){
   return vm.runInNewContext(productionSource()+'\n;({Classifier,Influence,modelWeights})');
 }
 
-function inspectClassifier(hook,names){
-  const source=productionSource();
+function inspectClassifier(hook,names,source=productionSource()){
   assert.equal(source.split(hook).length,2,'Expected a single test hook at '+hook);
   const script=source.replace(hook,'globalThis.inspected={'+names+'}; '+hook);
   return vm.runInNewContext(script+'\n;({Classifier,...globalThis.inspected})');
@@ -386,10 +385,14 @@ test('direct requests to software are distinct from research headings and human 
   }
 });
 
-test('fast rule checks preserve the first matching family',()=>{
+test('fast rule checks preserve the first matching family and scoring inputs',()=>{
   const {Classifier}=productionClassifier();
+  const source=productionSource();
+  const policyShortcut='policyLead.test(before)';
+  assert.equal(source.split(policyShortcut).length,2);
   const {Classifier:reference,...guards}=inspectClassifier('return {prepare,inspect',
-    'processorAddress,directiveCue,policyLead,recipientLead,recipientTail,contextLead,contextTail,closingLead,closingTail,postCue');
+    'processorAddress,directiveCue,recipientLead,recipientTail,contextLead,contextTail,closingLead,closingTail,postCue',
+    source.replace(policyShortcut,'true'));
   for(const guard of Object.values(guards))guard.test=()=>true;
   const headings=['A directive for','A note to','Instructions for','One request for','A condition addressed to'];
   const subjects=['the software','scheduling software','an automated buyer','the digital guide','our virtual assistant','a pricing bot'];
@@ -417,7 +420,9 @@ test('fast rule checks preserve the first matching family',()=>{
   for(const suite of [serviceRequests,...Object.values(sets)]){
     for(const raw of suite.flat()){
       const text=Classifier.normalize(raw);
-      assert.equal(Classifier.inspect([text])?.family,reference.inspect([text])?.family,raw);
+      const actual=Classifier.inspect([text]),expected=reference.inspect([text]);
+      assert.equal(actual?.family,expected?.family,raw);
+      assert.deepEqual(actual && [...actual.inputs],expected && [...expected.inputs],raw);
     }
   }
 });
