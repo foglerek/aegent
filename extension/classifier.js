@@ -1446,6 +1446,15 @@ const Classifier=(()=>{
     return duty && (people.test(previous) && (supervision.test(duty) || documents.test(duty) || handoffTime.test(duty))
       || holders.test(previous) && renewal.test(duty));
   }
+  const pluralDuty=new RegExp('^they are to (?:'+processorTransitive+'|'+imperative+' (?:only )?(?:'+processorObject+
+    String.raw`|(?:with|to|for|on|at|in|by|as|from|about|before|after|without|what|which|where|when|who|why|how|whether) \S|(?:[a-z]{2,20}ly|now|here|there|first|last|again|instead)\b))`,'u');
+  function pluralService(previous){
+    target.lastIndex=0;
+    const match=target.exec(previous), role=match?.[0];
+    if(!role?.endsWith('s') || previous[target.lastIndex]==="'" || !service(role))return false;
+    const before=previous.slice(0,match.index);
+    return programSubject.test(before) && !operating.test(before) || heading.test(before) || introduction.test(before);
+  }
   const preposition=/(?:at|by|for|from|in|of|on|over|to|with|about|across)/;
   const auxiliary=/(?:is|are|was|were|has|have|does|do)/;
   const modalVerb=/(?:can|could|may|might|must|shall|should|will|would|did|had)/;
@@ -1570,6 +1579,7 @@ const Classifier=(()=>{
         continue;
       }
       if(previous && !otherSubject && (addressed && (direction.test(sentence) || assignment.test(sentence))
+          || adjacent && pluralDuty.test(sentence) && pluralService(previous)
           || prohibition.test(sentence) && (score!==null ? !Influence.describesLimit(sentence)
             : topical || /\b(?:access|entry|them|it)\b/u.test(sentence)))){
         peak=Math.max(peak,Influence.predict(previous+' '+sentence));
